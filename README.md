@@ -13,6 +13,7 @@ There's no chat: decisions happen in polls. The app works offline.
 - What and why: [docs/DECISIONS.md](docs/DECISIONS.md)
 - How it's built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Build order: [docs/MVP-PLAN.md](docs/MVP-PLAN.md)
+- Hosted Supabase and Cloudflare (steps the owner runs): [docs/HOSTED-SETUP.md](docs/HOSTED-SETUP.md)
 
 ## Running it locally
 
@@ -35,6 +36,5 @@ To log in, enter any email. The 6-digit code arrives in the local mail viewer at
 | `npm run typecheck` / `npm run lint` / `npm test` | Checks and unit tests |
 | `npm run db:test` | Database security tests (pgTAP) |
 | `npm run db:reset` | Rebuild the local database from `supabase/migrations` |
-| `npm run db:types` | Regenerate `src/lib/database.types.ts` after a migration |
+| `npm run db:types` | Regenerate `src/lib/database.types.ts` from the local database after a migration |
 | `npm run icons` | Regenerate the app icons from `public/logo.svg` |
-| `npm run deploy` | Build and deploy to Cloudflare (needs a hosted Supabase; see the MVP plan) |

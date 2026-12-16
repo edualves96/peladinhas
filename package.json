@@ -19,8 +19,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript > src/lib/database.types.ts",
-    "deploy": "npm run build && wrangler deploy"
+    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

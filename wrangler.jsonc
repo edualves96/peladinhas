@@ -1,5 +1,6 @@
 // Cloudflare deploy: static assets only, served as a single-page app.
-// Deploy with `npm run deploy` (needs `npx wrangler login` once, and a hosted Supabase in .env.production.local).
+// Deployed by Cloudflare Workers Builds from GitHub (see docs/HOSTED-SETUP.md). The Supabase URL and key are
+// Cloudflare build variables. There is no local deploy: a build on this PC points at the local Supabase.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "peladinhas",
