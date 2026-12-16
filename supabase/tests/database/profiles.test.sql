@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(9);
 
 -- Three auth users: Ana and Bruno have profiles, Carla doesn't yet.
 insert into auth.users (id, email) values
@@ -13,6 +13,23 @@ insert into auth.users (id, email) values
 insert into public.profiles (id, display_name, position) values
   ('11111111-1111-1111-1111-111111111111', 'Ana', 'mid'),
   ('22222222-2222-2222-2222-222222222222', 'Bruno', 'gk');
+
+-- Data API grants: the hosted project only exposes what is granted explicitly.
+select table_privs_are('public', 'profiles', 'authenticated', array['SELECT', 'INSERT', 'UPDATE'],
+  'logged-in players can read, create and update profiles (RLS picks the rows)');
+select table_privs_are('public', 'profiles', 'anon', array[]::text[],
+  'logged-out visitors have no access to profiles');
+select ok(
+  not exists (
+    select 1 from pg_default_acl d
+    join pg_namespace n on n.oid = d.defaclnamespace
+    cross join lateral aclexplode(d.defaclacl) a
+    where d.defaclrole = 'postgres'::regrole and n.nspname = 'public'
+      and a.grantee in ('anon'::regrole, 'authenticated'::regrole)
+      and a.privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'EXECUTE')
+  ),
+  'new tables and functions in public are not exposed to the app until granted'
+);
 
 -- Act as Ana.
 set local role authenticated;

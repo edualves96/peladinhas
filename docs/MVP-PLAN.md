@@ -19,12 +19,14 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-16):**
 - **Done and tested locally:** the app, login with a code, first-login profile, the offline app shell and the profile security tests. The CI config is added and runs on the first push.
-- **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the hosted Supabase project, merging M0 into `main`, connecting Cloudflare to GitHub, and installing on your phone.
+- **Hosted Supabase ready:** project `dxdrhmvlftbhbjshyiyk` (Ireland, free plan) has both migrations, and Supabase's security and performance checks show no warnings.
+- **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the login email templates, merging M0 into `main`, connecting Cloudflare to GitHub, the Site URL, and installing on your phone.
   - The hosted project lives in your second Supabase account. Claude reaches it through a connection set up only for this project folder.
   - An email provider isn't needed for M0: Supabase's built-in sender reaches your own address. It's needed before your group joins in M1.
 - **Decided:**
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
   - Local Supabase uses ports 55321–55329, so it can run alongside AIMentoring's local stack.
+  - New Supabase projects don't expose tables to the app until they're granted, so every migration grants what it needs. Migration `20261216110000_data_api_grants` makes the local database behave the same way.
   - Deploys come from Cloudflare Workers Builds on each push. The Supabase URL and key are Cloudflare build variables, and there's no local deploy command.
 
 ## M1 — Teams

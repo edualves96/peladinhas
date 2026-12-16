@@ -8,8 +8,8 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 
 ## Order
 
-1. [Sign in the project's Supabase connection](#1-sign-in-the-projects-supabase-connection) (you, once)
-2. [Create the project and its database](#2-create-the-project-and-its-database) (Claude)
+1. [Sign in the project's Supabase connection](#1-sign-in-the-projects-supabase-connection) (you, once) ✅
+2. [Create the project and its database](#2-create-the-project-and-its-database) (Claude) ✅
 3. [Set up the login email](#3-set-up-the-login-email) (you)
 4. [Merge M0 into `main`](#4-merge-m0-into-main) (you)
 5. [Connect Cloudflare to GitHub](#5-connect-cloudflare-to-github) (you, with values from Claude)
@@ -28,11 +28,19 @@ The connection is already added to this folder's Claude settings (local scope, n
 
 ## 2. Create the project and its database
 
-Claude does this through the connection:
-- creates the project if it doesn't exist yet (`peladinhas`, Paris, free plan), after confirming the cost (€0) with you;
-- applies the database changes in `supabase/migrations`, and again after each milestone that adds some;
-- runs Supabase's security and performance checks;
-- gives you the project URL and publishable key for step 5.
+Claude does this through the connection: applies the database changes in `supabase/migrations` (again after each milestone that adds some), runs Supabase's security and performance checks, and gives you the values for step 5.
+
+**Done on 2026-12-16:**
+
+| | |
+| --- | --- |
+| Project | The one you created in the new account: ref `dxdrhmvlftbhbjshyiyk`, Ireland (`eu-west-1`), free plan |
+| Project URL | `https://dxdrhmvlftbhbjshyiyk.supabase.co` |
+| Publishable key | `sb_publishable_dLeGSfXQGObwA2-xIpcw_g_JWQkzTwY` |
+| Database changes | `20261216100000_profiles` and `20261216110000_data_api_grants`, recorded under the same versions as the files |
+| Supabase's checks | Security and performance: no warnings |
+
+The project still has its default name. You can rename it to `peladinhas` under **Project Settings → General**; nothing depends on the name.
 
 ## 3. Set up the login email
 
@@ -77,12 +85,12 @@ Every push to `main` will then deploy the app, and every other branch gets a pre
    | Build command | `npm run build` |
    | Deploy command | `npx wrangler deploy` (the default) |
 
-3. Under **Build variables**, add these two with the values Claude gives you in step 2. Use build variables, not runtime **Variables and secrets**: the app reads them while it's being built.
+3. Under **Build variables**, add these two. Use build variables, not runtime **Variables and secrets**: the app reads them while it's being built.
 
    | Name | Value |
    | --- | --- |
-   | `VITE_SUPABASE_URL` | The project URL, `https://<ref>.supabase.co` |
-   | `VITE_SUPABASE_PUBLISHABLE_KEY` | The publishable key, `sb_publishable_…` |
+   | `VITE_SUPABASE_URL` | `https://dxdrhmvlftbhbjshyiyk.supabase.co` |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_dLeGSfXQGObwA2-xIpcw_g_JWQkzTwY` |
 
    If preview builds have their own settings (**Settings → Builds → Previews**), add the same two variables there.
 4. Deploy. When the build finishes, the app's address is shown, for example `https://peladinhas.<your-subdomain>.workers.dev`.
