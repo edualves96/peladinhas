@@ -21,9 +21,10 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 The connection is already added to this folder's Claude settings (local scope, not in the repo). It needs your sign-in once.
 
 1. In your browser, log in to supabase.com with the **new** account. If you're logged in with the original account, log out first: the sign-in uses whichever account the browser is logged in to.
-2. Start a new Claude Code session in `D:\DEV\WEB\Peladinhas`. A session only loads connections when it starts.
+2. Start a new Claude Code session with the folder set to `D:\DEV\WEB\Peladinhas` exactly, not `D:\DEV\WEB`. The connection belongs to that folder, and a session only loads connections when it starts.
 3. In that session, type `/mcp`, choose **supabase-peladinhas**, then sign in.
 4. When Supabase asks which organization to give access to, choose the new account's organization.
+5. Ask Claude to check the connection. Before changing anything, Claude confirms that `supabase-peladinhas` sees only the new organization, and that the original connection still sees AIMentoring.
 
 ## 2. Create the project and its database
 
