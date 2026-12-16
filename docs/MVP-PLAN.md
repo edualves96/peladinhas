@@ -18,7 +18,7 @@ Each milestone ends with something you can install and use. The real group start
 **Done when:** you install the app on your phone from the HTTPS link and log in with a code.
 
 **Status (2026-12-16):**
-- **Done and tested locally:** the app, login with a code, first-login profile, the offline app shell, the profile security tests and CI.
+- **Done and tested locally:** the app, login with a code, first-login profile, the offline app shell and the profile security tests. The CI config is added and runs on the first push.
 - **Still to do:** the hosted Supabase project, the SMTP provider and the Cloudflare deploy. These are blocked because the Supabase account has reached its free project limit (2 active projects).
 - **Decided:**
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
