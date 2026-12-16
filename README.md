@@ -13,3 +13,28 @@ There's no chat: decisions happen in polls. The app works offline.
 - What and why: [docs/DECISIONS.md](docs/DECISIONS.md)
 - How it's built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Build order: [docs/MVP-PLAN.md](docs/MVP-PLAN.md)
+
+## Running it locally
+
+You need Node 22+ and Docker Desktop (running).
+
+```bash
+npm install
+npm run db:start          # local Supabase on ports 55321–55329
+cp .env.example .env.local
+# then put API_URL and PUBLISHABLE_KEY from `npx supabase status` into .env.local
+npm run dev               # http://localhost:5173
+```
+
+To log in, enter any email. The 6-digit code arrives in the local mail viewer at http://127.0.0.1:55324.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | App with hot reload (no service worker) |
+| `npm run build && npm run preview` | Production build with the offline service worker, on http://localhost:4173 |
+| `npm run typecheck` / `npm run lint` / `npm test` | Checks and unit tests |
+| `npm run db:test` | Database security tests (pgTAP) |
+| `npm run db:reset` | Rebuild the local database from `supabase/migrations` |
+| `npm run db:types` | Regenerate `src/lib/database.types.ts` after a migration |
+| `npm run icons` | Regenerate the app icons from `public/logo.svg` |
+| `npm run deploy` | Build and deploy to Cloudflare (needs a hosted Supabase; see the MVP plan) |

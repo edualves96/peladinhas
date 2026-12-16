@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* Tokens from the approved mockup: dark first, one lime accent. */
+@theme {
+  --color-bg: #0b0e13;
+  --color-surface: #151a21;
+  --color-surface-2: #1c222b;
+  --color-line: #262d38;
+  --color-ink: #f1f3f6;
+  --color-soft: #c9d1dc;
+  --color-muted: #98a2b3;
+  --color-accent: #c8f03c;
+  --color-accent-hover: #e2ff7a;
+  --color-warn: #f2b54a;
+  --color-warn-ink: #f6d58e;
+  --color-warn-bg: #2a2312;
+  --color-warn-line: #5c4a1e;
+  --color-danger: #f07a6a;
+
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

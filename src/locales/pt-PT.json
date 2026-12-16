@@ -1,0 +1,61 @@
+{
+  "app": {
+    "name": "Peladinhas",
+    "tagline": "Quem vai à peladinha? Responde aqui.",
+    "loading": "A carregar…"
+  },
+  "offline": {
+    "banner": "Sem ligação. Estás a ver os dados guardados.",
+    "needed": "Precisas de internet para isto."
+  },
+  "login": {
+    "emailLabel": "Email",
+    "emailPlaceholder": "o.teu@email.pt",
+    "sendCode": "Enviar código",
+    "sending": "A enviar…",
+    "hint": "Sem palavra-passe: enviamos-te um código por email.",
+    "codeSentTo": "Enviámos um código de 6 dígitos para {{email}}.",
+    "codeLabel": "Código",
+    "enter": "Entrar",
+    "checking": "A verificar…",
+    "otherEmail": "Usar outro email",
+    "resend": "Reenviar código",
+    "resendIn": "Reenviar em {{seconds}} s",
+    "invalidEmail": "Escreve um email válido.",
+    "invalidCode": "Código errado ou expirado. Tenta outra vez.",
+    "tooMany": "Demasiadas tentativas. Espera um pouco e tenta de novo.",
+    "genericError": "Algo correu mal. Tenta outra vez."
+  },
+  "profile": {
+    "title": "Como te chamam no campo?",
+    "subtitle": "É assim que os teus colegas te vão ver.",
+    "nameLabel": "Nome",
+    "namePlaceholder": "Ex.: João M.",
+    "nameError": "Entre 2 e 40 caracteres.",
+    "positionLabel": "Posição preferida",
+    "positions": {
+      "gk": "Guarda-redes",
+      "def": "Defesa",
+      "mid": "Médio",
+      "fwd": "Avançado"
+    },
+    "save": "Continuar",
+    "saving": "A guardar…",
+    "loadError": "Não conseguimos carregar o teu perfil. Liga-te à internet e tenta outra vez.",
+    "retry": "Tentar outra vez"
+  },
+  "home": {
+    "hello": "Olá, {{name}}",
+    "noTeamTitle": "Ainda não tens equipa",
+    "noTeamBody": "Em breve vais poder criar uma equipa ou entrar com um link de convite.",
+    "signOut": "Sair"
+  },
+  "install": {
+    "title": "Instala a app",
+    "iosSteps": "No iPhone, toca em Partilhar e depois em «Adicionar ao ecrã principal». Só assim recebes notificações."
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "back": "Voltar ao início"
+  }
+}

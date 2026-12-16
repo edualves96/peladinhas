@@ -1,0 +1,11 @@
+// Cloudflare deploy: static assets only, served as a single-page app.
+// Deploy with `npm run deploy` (needs `npx wrangler login` once, and a hosted Supabase in .env.production.local).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "peladinhas",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
