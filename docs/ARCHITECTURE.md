@@ -1,0 +1,174 @@
+# Peladinhas — Architecture (MVP)
+
+How the MVP is built. The product decisions are in [DECISIONS.md](DECISIONS.md) and the build order is in [MVP-PLAN.md](MVP-PLAN.md).
+
+## Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| App | Vite + React + TypeScript, single-page app | Everything runs in the browser, so the app opens and navigates with no connection |
+| Routing | TanStack Router | Type-safe routes; pairs with TanStack Query |
+| Data | TanStack Query, with its cache saved to IndexedDB | The last known data shows instantly, even offline |
+| Offline writes | Our own outbox in IndexedDB | Votes, poll votes and "already paid" marks are queued and sent when the connection is back |
+| Styling | Tailwind CSS 4, with tokens taken from the mockup | Same look as the approved mockup: dark, one lime accent, Barlow Condensed + Inter |
+| PWA | vite-plugin-pwa (`injectManifest`) | Offline app shell plus our own service worker code for push |
+| Translations | i18next, `pt-PT` first | Every string goes through a translation key from day one, so adding English later is cheap |
+| Backend | Supabase: Postgres + PostGIS, Auth, Row Level Security, Edge Functions, pg_cron, pg_net | One managed backend; PostGIS answers the "near me" question |
+| Hosting | Cloudflare (static assets), over HTTPS | Free for a static app; iPhone install and push both need HTTPS |
+| Payments (v2) | Stripe Checkout (card + MB WAY) | Not in the MVP |
+
+## Repository layout
+
+```
+peladinhas/
+  docs/                       decisions, architecture, plan
+  public/                     icons, manifest assets
+  src/
+    app/                      routes and layout (bottom nav, offline banner)
+    features/
+      auth/                   email code login, profile setup
+      teams/                  team, members, roles, invites
+      events/                 games, trainings, attendance votes, guests
+      polls/
+      money/                  pitch costs, shares, paid / confirmed
+      players/                "Aberto para jogo", find a player, invites
+      lineups/                balance sides
+      notifications/          inbox, push subscription, install guide
+    lib/                      supabase client, outbox, query persistence, dates
+    locales/pt-PT.json        (en.json later)
+    sw.ts                     service worker: precache + push + notification click
+  supabase/
+    migrations/               SQL, one file per change
+    functions/                Edge Functions (send-push, reminders, …)
+    tests/                    pgTAP tests for RLS and database functions
+```
+
+## Data model
+
+Every table lives in `public` with RLS switched on. Helper functions live in a `private` schema that the API doesn't expose.
+
+**IDs are `uuid` and the client generates them, as UUIDv7.** A row created offline (a vote, a poll created at the pitch) needs its ID before it reaches the server. UUIDv7 is time-ordered, so the indexes stay compact. Rows the server creates itself (events from pg_cron, notifications, guests) use a database default; which one is decided in M0.
+
+**Types:**
+- Timestamps are `timestamptz`.
+- Money is an integer number of cents.
+- Fixed value sets use `text` with a `check` constraint.
+- Every foreign key column gets an index.
+
+### People and teams
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `profiles` | `id` (= `auth.users.id`), `display_name`, `position` (`gk/def/mid/fwd`), `locale` | Created on first login |
+| `player_locations` | `user_id` PK, `area_label`, `location geography(Point)`, `open_for_match`, `max_distance_km` (2/5/10), `available_days` (`smallint[]`, 0 = Monday) | **Only the owner can read it.** A trigger snaps `location` to a ~1 km grid before saving (see Privacy) |
+| `teams` | `id`, `name`, `city`, `admin_id`, `captain_id`, `max_members` (15), `trial_ends_at`, `subscription_status` | One admin and exactly one captain, who can be the same person. The billing columns exist but aren't enforced until v2 |
+| `team_members` | PK (`team_id`, `user_id`), `joined_at` | A trigger blocks joining past `max_members`. Guests never live here |
+| `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read or write it |
+| `team_invites` | `id`, `team_id`, `code` (random, unique), `expires_at`, `max_uses`, `uses` | Joining goes through the `join_team(code)` function |
+
+### Games and attendance
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `venues` | `id`, `team_id`, `name`, `address`, `location geography(Point)`, `surface` | The exact pitch location. GiST index |
+| `event_series` | `id`, `team_id`, `kind` (`game/training`), `weekday`, `start_time`, `duration`, `venue_id`, `min_players`, `cost_cents`, `rsvp_deadline_before`, `timezone` (`Europe/Lisbon`), `active` | "Every Thursday at 21:00" |
+| `events` | `id`, `team_id`, `series_id`, `kind`, `starts_at`, `ends_at`, `venue_id`, `min_players` (default 10), `cost_cents`, `rsvp_deadline`, `status` (`scheduled/cancelled`) | **Each occurrence is a real row**, created 4 weeks ahead by a daily pg_cron job. Unique (`series_id`, `starts_at`), so the job can run safely more than once. Index (`team_id`, `starts_at`) |
+| `rsvps` | PK (`event_id`, `user_id`), `status` (`going/maybe/not_going`), `client_updated_at`, `synced_at` | Written only through `set_rsvp()`, which ignores a vote older than the one already stored |
+| `event_guests` | `id`, `event_id`, `name`, `user_id` (when the guest came from find-a-player), `added_by` | Counts toward "Vou", never toward the member limit |
+| `player_invites` | `id`, `event_id`, `invited_user_id`, `invited_by`, `status` (`pending/accepted/declined/expired/cancelled`) | Unique (`event_id`, `invited_user_id`). Accepting creates the `event_guests` row |
+| `event_lineups` | `event_id`, `side` (`bibs/no_bibs`), `user_id` or `guest_id`, `confirmed_at` | Balance sides (M7) |
+
+### Polls, money, notifications
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `polls` | `id`, `team_id`, `created_by`, `question`, `closes_at` | Single choice in the MVP |
+| `poll_options` | `id`, `poll_id`, `label`, `position` | |
+| `poll_votes` | PK (`poll_id`, `user_id`), `option_id`, `client_updated_at` | The later vote wins, as with `rsvps` |
+| `expenses` | `id`, `team_id`, `event_id`, `kind` (`pitch/other`; `subscription` in v2), `description`, `total_cents`, `paid_by` | "I paid €50 for the pitch" |
+| `expense_shares` | `id`, `expense_id`, `user_id` or `guest_id`, `amount_cents`, `status` (`owed/claimed_paid/confirmed`) | The member taps "Já paguei" and the payer confirms. Money never moves through the app |
+| `notifications` | `id`, `user_id`, `type`, `payload jsonb`, `created_at`, `read_at` | The bell inbox, and the source for every push |
+| `push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `last_used_at` | One per device. Deleted when the push service answers 404 or 410 |
+
+## Security (Row Level Security)
+
+- **Helper functions** live in `private`: `is_team_member(team_id)`, `is_team_staff(team_id)` (admin or captain), `is_team_admin(team_id)` and `can_see_event(event_id)`.
+  - They are `security definer`, check `auth.uid()` inside, and run with `set search_path = ''`.
+  - Policies call them wrapped as `(select …)`, so each runs once per query rather than once per row.
+- **Who can do what:**
+
+| Action | Who |
+|---|---|
+| See a team, its events, polls and money | Its members |
+| Create, edit or cancel games, series and venues | Admin or captain |
+| Create polls | Admin or captain (default; could later become a team setting) |
+| Vote, RSVP, "Já paguei" | Each member, for their own row only |
+| Confirm a payment | The person who paid the expense, or the admin |
+| Change the captain, hand over admin, remove members | Admin |
+| Set player scores (`member_ratings`) | Captain. The captain and admin can read them; members can't |
+| Find a player and send invites | Any member (rate-limited: at most 15 pending invites per event) |
+
+- **Exception for invited players:** a player invited from outside the team can read *only that event and its venue* while their invite is pending or accepted. `can_see_event` covers this case.
+- **Tests:** every policy gets a pgTAP test in `supabase/tests/` that checks both what is allowed and what is refused. The privacy rules are the most important to test.
+
+## Privacy: find a player
+
+Supabase exposes every table through its API, so privacy has to be enforced by the database, not by the screens.
+
+1. The location sits in `player_locations`, which **only its owner can read**. No policy lets anyone else select from it.
+2. A database trigger snaps the point to a grid of about 1 km (`ST_SnapToGrid` at 0.01°) before saving, so a precise home address is never stored, even if the app sends one.
+3. Searching goes through the `find_open_players(event_id, radius_km)` function.
+   - It runs as `security definer` and first checks that the caller is a member of the event's team.
+   - It returns players who:
+     - have "Aberto para jogo" on;
+     - are within the radius of the venue, and also within their *own* maximum distance;
+     - are free on that weekday;
+     - aren't already on the team or invited.
+   - For each player it returns only the display name, position, games played and a **distance range** ("~3 km"). It never returns coordinates.
+4. Switching "Aberto para jogo" off removes the player from search immediately.
+
+## Login
+
+**Email with a 6-digit code (Supabase email OTP), not a magic link.**
+
+On iPhone, an app installed to the home screen has its own storage, separate from Safari. A magic link tapped in Mail opens in Safari, so the installed app would stay logged out. With a code, the user types it into the installed app itself.
+
+Setup: the Magic Link email template uses `{{ .Token }}`. The app calls `signInWithOtp({ email })`, then `verifyOtp({ email, token, type: 'email' })`.
+
+Supabase's built-in email sender is only meant for testing. Before the real group joins, connect a proper SMTP provider (to be decided in M0; default: Resend).
+
+## Offline
+
+| What | How |
+|---|---|
+| App shell (HTML, JS, CSS, fonts, icons) | Precached by the service worker; opens with no connection |
+| Data (my teams, upcoming events with votes, open polls, money) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner |
+| Writes (attendance votes, poll votes, "Já paguei") | Shown on screen at once, then saved to the outbox with a client time. Sent when the connection is back, when the app opens or on the `online` event. Background Sync is a bonus where supported; iPhone doesn't have it |
+| Conflicts | A vote is one row per person, so the later client time wins. Payment statuses only move forward |
+| Online-only actions | Find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
+
+## Notifications
+
+1. Something happens: a new game or poll, a deadline approaching, an invite, the sides published, a game cancelled.
+2. A row goes into `notifications`, written by a database trigger or function, so it never depends on the sender's phone.
+3. A database webhook (pg_net) calls the `send-push` Edge Function. It sends Web Push with VAPID keys to each of that user's devices and deletes any subscription that no longer works.
+4. **Reminders:** pg_cron runs every 15 minutes and calls the `reminders` function.
+   - It reminds non-responders 24 h and 3 h before the deadline.
+   - At the deadline it tells the captain and admin "Faltam X" if the game is short.
+5. **Email fallback** for people with no push subscription: one email per notification type, grouped together.
+6. **iPhone:** onboarding detects Safari outside the installed app and shows the "Partilhar › Adicionar ao ecrã principal" steps. Push permission is only asked for after a tap, inside the installed app.
+
+The Web Push library for Deno is picked and tested at the start of M3.
+
+## Balance sides (M7)
+
+Players are shared out from the highest score to the lowest, each going to the side with the lower total. A few rounds of swaps then shrink the difference. The goalkeepers are split between the sides. "Baralhar" reruns it with ties broken at random. Guests without a score count as the team's average score.
+
+Scores are private (see `member_ratings`), so only the captain and admin run the balancing. It is a `security definer` database function that checks the caller is staff. It saves the result in `event_lineups`, which members can read **without any scores**. The captain's Balance screen shows the scores; a member's view of the sides doesn't.
+
+## Testing and CI
+
+- **Vitest:** the outbox, date and repeat logic, cost splitting and the balancing algorithm.
+- **pgTAP** (through `supabase test db`): every RLS policy and database function, privacy first.
+- **Playwright:** login with code → join team → vote offline → come back online and check the vote synced.
+- **GitHub Actions:** type-check, lint, unit tests and database tests on every push.

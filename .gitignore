@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# env (keys never go in git)
+.env
+.env.local
+.env.*.local
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# tests
+coverage/
+playwright-report/
+test-results/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log

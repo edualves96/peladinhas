@@ -1,0 +1,110 @@
+# Peladinhas — MVP plan
+
+**Goal:** your real group uses Peladinhas instead of WhatsApp to decide who's coming each week, and the app keeps working offline.
+
+How it's built: [ARCHITECTURE.md](ARCHITECTURE.md). Why: [DECISIONS.md](DECISIONS.md). Look: [the mockup](https://claude.ai/artifact/4CF4eeopWqnpBqgCQsnZ6z).
+
+Each milestone ends with something you can install and use. The real group starts using the app at **M3**.
+
+## M0 — Foundations
+
+- Connect this folder to `github.com/edualves96/peladinhas`, commit the docs, add CI (GitHub Actions).
+- Vite + React + TypeScript, Tailwind 4 with the mockup's colours and fonts, TanStack Router and Query, i18next (`pt-PT`).
+- PWA: manifest, icons, service worker with an offline app shell, and the "Sem ligação" banner.
+- Supabase: a local stack through the CLI, plus a hosted project (free plan). Migration 1: `profiles` and the `private` helper schema.
+- Login with a 6-digit email code, then a first-login screen for name and position.
+- Deploy to Cloudflare over HTTPS, with a preview link for each push.
+
+**Done when:** you install the app on your phone from the HTTPS link and log in with a code.
+
+## M1 — Teams
+
+- Create a team (the trial date is stored, nothing is charged).
+- Invite link with "Partilhar no WhatsApp" and "Copiar link". Opening it while logged out goes through login, then joins.
+- Member list with the Admin badge and the single Capitão badge.
+  - The admin can make someone captain, hand over admin, or remove a member.
+  - **Captain's player score:** the captain gives each member a score from 1 to 10, shown on the member in the Equipa list. Only the captain and admin can see scores; the database refuses everyone else.
+- Limit of 15 members, enforced by the database. Leave a team.
+- Team switcher in the header, for players in more than one team.
+- RLS and pgTAP tests for all of the above.
+
+**Done when:** your group's 10–15 players are in the team on their phones.
+
+## M2 — Games and attendance
+
+- Venues: name, address and a map pin, plus "Abrir no mapa" (opens Google or Apple Maps).
+- One-off games and weekly series ("todas as quintas às 21:00"). The pg_cron job creates the next 4 weeks.
+- Attendance poll: Vou / Talvez / Não vou, a minimum (default 10, the captain can change it), and a deadline.
+  - More than 10 saying "Vou" is fine.
+- Who's coming, grouped by answer. Guests are added by name.
+- Cancel a game.
+- **Offline voting:** the outbox, the "por enviar" state, and syncing when the connection is back.
+- Home screen as in the mockup: next game card, "A seguir", bottom navigation.
+
+**Done when:** the group answers Thursday's game in the app, including someone who votes with no signal and syncs later.
+
+## M3 — Notifications ⭐ the real group starts here
+
+- Push subscription per device. Install guide for iPhone. Permission is asked for only after a tap.
+- The bell inbox (`notifications` table).
+- Alerts for:
+  - a new game or training;
+  - a game cancelled;
+  - reminders to people who haven't answered, 24 h and 3 h before the deadline;
+  - "Faltam X" to the captain and admin at the deadline;
+  - the "Lembrar" button to nudge non-responders by hand.
+- Email fallback for people without push. The SMTP provider is connected here.
+
+**Done when:** nobody has to ask "quem vai?" on WhatsApp for a whole month.
+
+## M4 — Polls
+
+- Admin or captain creates a poll: question, 2–6 options, closing date.
+- Members vote (offline too), change their vote, and see bars with who voted what.
+- Notifications when a poll is created and before it closes. The "Lembrar quem falta" button.
+
+**Done when:** the next team decision (the Natal dinner, the kit) is made in a poll.
+
+## M5 — Pitch money
+
+- After a game, record the cost: "Paguei €50 pelo campo". It is split across everyone who said "Vou", guests included: €5 each.
+- Each person sees "Deves €5 ao João" and taps "Já paguei". The payer confirms. A reminder goes to anyone who still owes.
+- Payments screen: what's owed per game, the history, and a balance per member.
+
+**Done when:** the person who paid the pitch stops chasing people by hand.
+
+## M6 — Find a player
+
+- Profile: the "Aberto para jogo" switch, approximate area, maximum distance and days available.
+- "Encontrar jogador perto de mim" on a game that's short of players: the distance filter, Convidar on each player, Convidar todos.
+- The invited player gets a push, sees that game only, and accepts or declines. Accepting adds them as a guest of that game.
+- Privacy tests: nobody can read another person's location, and the search returns only a distance range.
+
+**Done when:** a short game gets filled by someone from outside the group.
+
+## M7 — Balance sides
+
+- The algorithm (captain's scores, goalkeepers on both sides, "Baralhar") and the Coletes / Sem coletes screen. The captain sees the scores; members only see which side they're on.
+- Confirm sends everyone a push saying which side they're on.
+
+**Done when:** the captain makes the sides in the app on the day of the game.
+
+## Not in the MVP
+
+- **v2:** billing (Stripe Checkout with card and MB WAY, the trial actually enforced, extra places, the €10 split shown to members).
+- **v3:** matches against other teams, results, scorers and player stats.
+- **v4:** tournaments.
+- **Later:** English, Google login, chat (never 😄).
+
+## Decisions to make along the way (each has a default)
+
+| When | Decision | Default |
+|---|---|---|
+| M0 | Hosting | Cloudflare |
+| M0 | Who creates the Supabase project (free plan) | Claude creates it with the Supabase connector, under your organisation, once you say yes |
+| M0 | Email sender (SMTP) for login codes and notifications | Resend |
+| M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
+| M0 | Free plan room | Check how many Supabase projects your organisation already has (AIMentoring uses one), since the free plan limits active projects |
+| M2 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
+| M3 | Web Push library for the Edge Function | Picked after a quick test |
+| M4 | Who can create polls | Admin and captain (could later become a team setting) |

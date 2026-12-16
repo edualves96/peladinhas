@@ -1,0 +1,113 @@
+# Peladinhas — Product decisions
+
+Status: discovery. Last updated 2026-12-16.
+
+## Concept
+
+- A PWA for casual 5-a-side football ("peladinhas") and the teams that play it.
+- A **team** is both things:
+  - a group of friends who split into two sides every week (MVP);
+  - a squad that plays other teams (v3) and enters tournaments (v4).
+- **No chat.** Decisions happen through polls, and WhatsApp stays for the banter. Invites are shared as a link, usually through WhatsApp.
+- It must work **offline as well as online**.
+- The owner has a real group ready to be the first users.
+
+## Roles
+
+- **Admin**: owns the team, pays the subscription, and can change every member's role.
+- **Captain**: exactly one per team. The captain can also be the admin.
+- **Member**.
+- A user can belong to several teams.
+
+## Games and the attendance poll
+
+- A game or training has a date, a time and a location (the pitch), and can repeat weekly.
+- The **attendance poll** offers Vou / Não vou / Talvez and shows the game location.
+  - There is **no cap**: more than 10 people saying "Vou" is fine.
+  - 10 is the **minimum** for 5-a-side.
+- When there aren't enough players, members can tap **"Encontrar jogador perto de mim"**.
+  - It searches users across the whole app who have **"Aberto para jogo"** switched on and live near the game location.
+  - The team sends an invite, and the player accepts or declines.
+- **Generic polls** exist too: any question, with several options.
+- **Team balancing**: split the confirmed players into two even sides. It comes late in the MVP.
+- Results and per-player stats are a future feature.
+
+## Notifications
+
+- Web push, with email as a backup.
+- Onboarding has a guided "install the app" step, because iPhone only delivers web push after Add to Home Screen (iOS 16.4+).
+
+## Money
+
+- **Subscription:** €10/month per team, with a 15-day free trial.
+  - The admin pays through Stripe Checkout (card and MB WAY).
+  - Monthly because more features will be added over time.
+- **The split is tracking only.** The app shows each member their share ("Deves €1 ao admin"), and members pay the admin directly.
+- **Pitch rental is tracking only** (who has paid, who owes). The app never holds or moves money between members.
+- **Team size:** up to 15 members. Extra slots are paid (price to be decided).
+- **Guests** (one-off players with no account) don't count towards the limit and don't need an account.
+- **Tournaments (v4):** Peladinhas teams get a discount on entry.
+- **Why one payer:** Stripe's EEA card rate is about 1.5% + €0.25 per charge.
+  - Ten €1 charges cost about €2.65 in fees.
+  - One €10 charge costs about €0.40.
+
+## Privacy (find a player)
+
+- "Aberto para jogo" is opt-in. Switching it off removes the user from search.
+- Only an approximate home location is stored (rounded to roughly 1 km).
+- Other users see a distance range ("~3 km"), never an address.
+
+## Phases
+
+| Phase | Scope |
+|---|---|
+| MVP | Teams, members and roles, invite link, games and trainings (repeating), attendance poll, generic polls, find a player nearby, push notifications, pitch-money tracking, team balancing |
+| v2 | Billing: trial, €10/month, extra slots, split shown to members |
+| v3 | Matches against other teams: challenge, accept, result, scorers, player stats |
+| v4 | Tournaments: league, groups or knockout, referees, scorers, tables, entry fees with a Peladinhas discount |
+
+## Stack
+
+- **Vite + React + TypeScript single-page app**, not Next.js. An offline-first app is simpler when the whole app runs in the browser and moving between screens never needs a server.
+- **Tailwind CSS 4.**
+- **vite-plugin-pwa** (Workbox) for the offline app shell and web push.
+- **Supabase:**
+  - Postgres, with PostGIS for the "near me" search;
+  - Auth and Row Level Security;
+  - Edge Functions for Stripe webhooks, sending push and scheduled reminders.
+- **TanStack Query** with its cache saved in IndexedDB, plus an outbox for writes made offline (votes, payment marks) that syncs when the connection is back. A vote is one row per user, so the last write wins.
+- **Online only:** find a player, payments, invites, sign-up.
+- **Stripe Checkout** (card and MB WAY) for the subscription.
+- Revisit a sync engine (for example PowerSync) when match stats need to be entered offline at the pitch.
+
+## Design direction
+
+- References: FotMob, Flashscore and SofaScore. Borrow their qualities, not their branding: dark mode first, dense card lists, data up front, one accent colour.
+- Own palette and logo.
+- UI language: PT-PT first, English later.
+
+## Accepted with the mockup (2026-12-16)
+
+These were open questions. The mockup assumed an answer for each, and the owner approved it.
+
+- **One admin per team**, plus exactly one captain, who can be the same person.
+- A player found through "find a player" joins **that one game as a guest**, not the team.
+- When more than 10 say "Vou", the extra players **take turns coming on**.
+- Extra places are sold in **packs of +5**.
+
+## Captain's player score (decided by the owner, 2026-12-16)
+
+- The captain gives each member a **score from 1 to 10**. It is used to balance the sides.
+- **Only the captain and the admin can see the scores.** Members see the balanced sides without anyone's score.
+- The database enforces this: scores live in their own table, readable only by the captain and the admin (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+## Decided during planning (2026-12-16, to be confirmed by the owner)
+
+- **The captain can change the minimum** for each game (default 10; 12 for 6-a-side, 14 for 7-a-side).
+- Login is a **6-digit email code**, not a magic link, so it works inside the installed app on iPhone. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Still open
+
+- The price of the +5 places pack (v2).
+
+The build plan is in [MVP-PLAN.md](MVP-PLAN.md).
