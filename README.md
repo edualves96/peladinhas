@@ -13,7 +13,7 @@ There's no chat: decisions happen in polls. The app works offline.
 - What and why: [docs/DECISIONS.md](docs/DECISIONS.md)
 - How it's built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Build order: [docs/MVP-PLAN.md](docs/MVP-PLAN.md)
-- Hosted Supabase and Cloudflare (steps the owner runs): [docs/HOSTED-SETUP.md](docs/HOSTED-SETUP.md)
+- Hosted Supabase and Cloudflare setup, and who does each step: [docs/HOSTED-SETUP.md](docs/HOSTED-SETUP.md)
 
 ## Running it locally
 

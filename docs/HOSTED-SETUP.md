@@ -1,61 +1,41 @@
-# Hosted setup (your steps)
+# Hosted setup
 
-The hosted Supabase project lives in your second Supabase account. Claude doesn't connect to that account: its Supabase connector stays on your original one. So anything that touches the hosted project is listed here for you to run, and Claude adds to this file whenever a milestone needs something new.
+The hosted Supabase project lives in your second Supabase account. Claude reaches it through a Supabase connection that exists only for this project folder, called `supabase-peladinhas`. Your other projects keep the original Supabase connection.
 
-What you can paste to Claude: the **project URL** and the **publishable key** (`sb_publishable_…`). Both are public by design and end up inside the app anyway.
-Never paste: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key or the **connection string**.
+Each step says who does it. Claude adds to this file whenever a milestone needs something new.
+
+Never paste into the chat: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key or the **connection string**. The project URL and the publishable key (`sb_publishable_…`) are fine. They're public by design.
 
 ## Order
 
-1. [Create the Supabase project](#1-create-the-supabase-project)
-2. [Apply the database changes](#2-apply-the-database-changes)
-3. [Set up the login email](#3-set-up-the-login-email)
-4. [Merge M0 into `main`](#4-merge-m0-into-main)
-5. [Connect Cloudflare to GitHub](#5-connect-cloudflare-to-github)
-6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address)
-7. [Install on your phone and log in](#7-install-on-your-phone-and-log-in)
+1. [Sign in the project's Supabase connection](#1-sign-in-the-projects-supabase-connection) (you, once)
+2. [Create the project and its database](#2-create-the-project-and-its-database) (Claude)
+3. [Set up the login email](#3-set-up-the-login-email) (you)
+4. [Merge M0 into `main`](#4-merge-m0-into-main) (you)
+5. [Connect Cloudflare to GitHub](#5-connect-cloudflare-to-github) (you, with values from Claude)
+6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you)
+7. [Install on your phone and log in](#7-install-on-your-phone-and-log-in) (you, then Claude checks)
 
-## 1. Create the Supabase project
+## 1. Sign in the project's Supabase connection
 
-In the new account's dashboard, choose **New project**:
+The connection is already added to this folder's Claude settings (local scope, not in the repo). It needs your sign-in once.
 
-| Field | Value |
-| --- | --- |
-| Name | `peladinhas` |
-| Region | Paris (`eu-west-3`) |
-| Database password | Click **Generate a password** and save it in your password manager. You need it in step 2. |
-| Plan | Free |
+1. In your browser, log in to supabase.com with the **new** account. If you're logged in with the original account, log out first: the sign-in uses whichever account the browser is logged in to.
+2. Start a new Claude Code session in `D:\DEV\WEB\Peladinhas`. A session only loads connections when it starts.
+3. In that session, type `/mcp`, choose **supabase-peladinhas**, then sign in.
+4. When Supabase asks which organization to give access to, choose the new account's organization.
 
-Leave the other options as they are.
+## 2. Create the project and its database
 
-## 2. Apply the database changes
-
-Do this now, and again whenever Claude says a milestone added database changes. It only applies the changes that are new.
-
-1. In the project dashboard, click **Connect** at the top, choose **Session pooler**, and copy the connection string. It looks like:
-   `postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-…-eu-west-3.pooler.supabase.com:5432/postgres`
-2. Replace `[YOUR-PASSWORD]`, brackets included, with the password from step 1. If the password has symbols such as `@ : / ? #`, the command fails. Then reset it to letters and digits only, under **Project Settings → Database**.
-3. In PowerShell, go to the project folder:
-
-   ```powershell
-   cd D:\DEV\WEB\Peladinhas
-   ```
-
-4. Preview what will change, without changing anything:
-
-   ```powershell
-   npx supabase db push --dry-run --db-url "PASTE-THE-CONNECTION-STRING-HERE"
-   ```
-
-5. Apply it. The command lists the changes and asks you to confirm. Answer `Y`.
-
-   ```powershell
-   npx supabase db push --db-url "PASTE-THE-CONNECTION-STRING-HERE"
-   ```
-
-Don't run `npx supabase login` or `npx supabase link` for this project. The Supabase CLI on this PC already has a login, most likely your original account, and logging in again would replace it. `--db-url` needs no login.
+Claude does this through the connection:
+- creates the project if it doesn't exist yet (`peladinhas`, Paris, free plan), after confirming the cost (€0) with you;
+- applies the database changes in `supabase/migrations`, and again after each milestone that adds some;
+- runs Supabase's security and performance checks;
+- gives you the project URL and publishable key for step 5.
 
 ## 3. Set up the login email
+
+The connection can't change login settings, so these are dashboard steps.
 
 The app logs in with a 6-digit code instead of a link. On an iPhone, a link in an email opens in Safari, not in the installed app, so the login wouldn't reach the app.
 
@@ -71,7 +51,7 @@ The app logs in with a 6-digit code instead of a link. On an iPhone, a link in a
 2. Go to **Authentication → Sign In / Providers → Email**. Check that **Email OTP Length** is **6**. The app only accepts 6 digits.
 
 Until we set up an email provider (before your group joins, in M1), Supabase's built-in sender has two limits:
-- It only sends to members of your new Supabase organisation, so for now log in with the email of the new Supabase account.
+- It only sends to members of your new Supabase organization, so for now log in with the email of the new Supabase account.
 - It only sends a few emails an hour, so don't keep pressing "Reenviar código".
 
 ## 4. Merge M0 into `main`
@@ -96,12 +76,12 @@ Every push to `main` will then deploy the app, and every other branch gets a pre
    | Build command | `npm run build` |
    | Deploy command | `npx wrangler deploy` (the default) |
 
-3. Under **Build variables**, add these two. Use build variables, not runtime **Variables and secrets**: the app reads them while it's being built.
+3. Under **Build variables**, add these two with the values Claude gives you in step 2. Use build variables, not runtime **Variables and secrets**: the app reads them while it's being built.
 
    | Name | Value |
    | --- | --- |
-   | `VITE_SUPABASE_URL` | The project URL, `https://<ref>.supabase.co` (**Project Settings → Data API**) |
-   | `VITE_SUPABASE_PUBLISHABLE_KEY` | The publishable key, `sb_publishable_…` (**Project Settings → API Keys**) |
+   | `VITE_SUPABASE_URL` | The project URL, `https://<ref>.supabase.co` |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | The publishable key, `sb_publishable_…` |
 
    If preview builds have their own settings (**Settings → Builds → Previews**), add the same two variables there.
 4. Deploy. When the build finishes, the app's address is shown, for example `https://peladinhas.<your-subdomain>.workers.dev`.
