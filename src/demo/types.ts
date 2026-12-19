@@ -1,0 +1,185 @@
+import type { Database } from '@/lib/database.types'
+
+// Demo build only. The demo keeps one in-browser "database" shaped after the tables in
+// docs/ARCHITECTURE.md, so the screens built on it carry over when each milestone moves
+// its data to Supabase.
+
+export type Position = 'gk' | 'def' | 'mid' | 'fwd'
+export type RsvpStatus = 'going' | 'maybe' | 'not_going'
+export type ShareStatus = 'owed' | 'claimed_paid' | 'confirmed'
+export type Profile = Database['public']['Tables']['profiles']['Row']
+
+export interface DemoTeam {
+  id: string
+  name: string
+  city: string
+  admin_id: string
+  captain_id: string
+  max_members: number
+  created_at: string
+  trial_ends_at: string
+  plan_active: boolean
+}
+
+export interface DemoMember {
+  team_id: string
+  user_id: string
+  joined_at: string
+}
+
+/** The captain's player score, 1 to 10. Only the captain and admin can read it. */
+export interface DemoRating {
+  team_id: string
+  user_id: string
+  score: number
+  rated_by: string
+  updated_at: string
+}
+
+export interface DemoVenue {
+  id: string
+  team_id: string
+  name: string
+  area: string
+  surface: string
+}
+
+export interface DemoEvent {
+  id: string
+  team_id: string
+  kind: 'game' | 'training'
+  starts_at: string
+  ends_at: string
+  venue_id: string
+  min_players: number
+  cost_cents: number
+  rsvp_deadline: string
+  /** Shown as text, e.g. "todas as quintas". */
+  repeats: string
+}
+
+export interface DemoRsvp {
+  event_id: string
+  user_id: string
+  status: RsvpStatus
+  updated_at: string
+}
+
+/** Someone playing one game without being a member. Counts toward "Vou", never toward the limit. */
+export interface DemoGuest {
+  id: string
+  event_id: string
+  name: string
+  position: Position | null
+  /** Set when the guest came from "find a player". */
+  user_id: string | null
+  added_by: string
+}
+
+/** Players elsewhere in the app with "Aberto para jogo" switched on. */
+export interface DemoOpenPlayer {
+  id: string
+  display_name: string
+  position: Position
+  distance_km: number
+  attendance_pct: number
+}
+
+export interface DemoInvite {
+  id: string
+  event_id: string
+  invited_user_id: string
+  status: 'pending' | 'accepted'
+  created_at: string
+}
+
+/** Sides for one game. Entries are "u:<user id>" for members and "g:<guest id>" for guests. */
+export interface DemoLineup {
+  event_id: string
+  bibs: string[]
+  no_bibs: string[]
+  confirmed_at: string
+}
+
+export interface DemoPoll {
+  id: string
+  team_id: string
+  created_by: string
+  question: string
+  closes_at: string
+  created_at: string
+}
+
+export interface DemoPollOption {
+  id: string
+  poll_id: string
+  label: string
+  position: number
+}
+
+export interface DemoPollVote {
+  poll_id: string
+  user_id: string
+  option_id: string
+}
+
+export interface DemoExpense {
+  id: string
+  team_id: string
+  event_id: string
+  description: string
+  total_cents: number
+  paid_by: string
+  created_at: string
+}
+
+export interface DemoShare {
+  id: string
+  expense_id: string
+  user_id: string | null
+  guest_id: string | null
+  amount_cents: number
+  status: ShareStatus
+}
+
+/** "Aberto para jogo" settings, plus a made-up history so the profile isn't empty. */
+export interface DemoPrefs {
+  user_id: string
+  open_for_match: boolean
+  max_distance_km: 2 | 5 | 10
+  /** 0 = Monday. */
+  available_days: number[]
+  area_label: string
+  past_games: number
+  attendance_pct: number | null
+}
+
+export interface DemoDb {
+  profiles: Record<string, Profile>
+  teams: DemoTeam[]
+  members: DemoMember[]
+  ratings: DemoRating[]
+  venues: DemoVenue[]
+  events: DemoEvent[]
+  rsvps: DemoRsvp[]
+  guests: DemoGuest[]
+  openPlayers: DemoOpenPlayer[]
+  invites: DemoInvite[]
+  lineups: DemoLineup[]
+  polls: DemoPoll[]
+  pollOptions: DemoPollOption[]
+  pollVotes: DemoPollVote[]
+  expenses: DemoExpense[]
+  shares: DemoShare[]
+  prefs: DemoPrefs[]
+  /** Things already reminded, e.g. "event:<id>" or "poll:<id>". Nothing is really sent. */
+  reminders: string[]
+}
+
+export interface DemoState {
+  version: 3
+  /** When the sample data was last lined up with today (see rollForward). */
+  anchored_at: string
+  signedInAs: string | null
+  db: DemoDb
+}

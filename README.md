@@ -42,10 +42,21 @@ To log in, enter any email. The 6-digit code arrives in the local mail viewer at
 
 ## Demo on GitHub Pages
 
-A version of the app that needs no server, for showing it to people: https://edualves96.github.io/peladinhas/
+A version of the whole app that needs no server, for showing it to people: https://edualves96.github.io/peladinhas/
 
-- It opens logged in as a sample player, "Jogador Demo". **Sair** goes to a demo login screen with no email: **Entrar como Jogador Demo**, or **Entrar como jogador novo**, which goes through the first-login name and position screen.
-- Everything stays in that browser (`localStorage`). Nothing is sent anywhere, and Supabase isn't part of the build.
-- It's the real app built with `--mode demo`. That swaps in `src/lib/demoClient.ts` for the Supabase client and the demo login screen for the code login, adds a "Demonstração" banner, and serves everything from `/peladinhas/`.
+- It opens as **Jogador Demo**, admin and captain of the sample team "Quintas FC". Everything in the mockup works:
+  - attendance (Vou / Talvez / Não vou);
+  - find a player, whose invitees accept after a moment and join as guests;
+  - balance sides from the captain's scores;
+  - members and roles, with the captain's 1–10 score;
+  - polls (vote or create one);
+  - payments (register the pitch, mark who paid, activate the plan);
+  - profile and "Aberto para jogo".
+- **Sair** goes to a demo login with two buttons: **Entrar como Jogador Demo**, or **Entrar como jogador novo**. A new player joins Quintas FC as a plain member, so they see no scores and get the member payments view.
+- Everything stays in that browser (`localStorage`). Nothing is sent anywhere, and Supabase isn't part of the build. **Perfil → Repor demonstração** starts it over. Dates are worked out from today, so the next game is always ahead.
+- How it's built:
+  - It's the real app built with `--mode demo`. `src/lib/demoMode.ts` reads the mode at build time.
+  - `src/demo/` holds the in-browser data, shaped after the tables in `docs/ARCHITECTURE.md`, and the same permission rules.
+  - The screens read it through `src/data/queries.ts`. As each milestone lands, its hooks switch to Supabase and the screens move into the real app.
+  - The normal build contains none of this.
 - `npm run publish:demo` pushes `dist-demo/` to the `gh-pages` branch, replacing what was there.
-

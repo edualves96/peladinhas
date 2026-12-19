@@ -8,6 +8,7 @@ import { DemoLoginPage } from '@/features/auth/DemoLoginPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfileSetupPage } from '@/features/profile/ProfileSetupPage'
 import { useProfile } from '@/features/profile/useProfile'
+import { useDemoLiveData } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
 import { ProfileContext } from './profileContext'
@@ -45,7 +46,14 @@ function SignedIn({ userId }: { userId: string }) {
 
   return (
     <ProfileContext.Provider value={profile.data}>
+      {IS_DEMO && <DemoLiveData />}
       <Outlet />
     </ProfileContext.Provider>
   )
+}
+
+/** Demo build: refreshes the screens when the in-browser data changes. */
+function DemoLiveData() {
+  useDemoLiveData()
+  return null
 }
