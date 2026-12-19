@@ -34,7 +34,9 @@ export default defineConfig(({ mode }) => {
           start_url: base,
           scope: base,
           display: 'standalone',
-          orientation: 'portrait',
+          // Any orientation: the app also has a wide layout for computers and tablets.
+          orientation: 'any',
+          categories: ['sports', 'social'],
           background_color: '#0B0E13',
           theme_color: '#0B0E13',
           icons: [

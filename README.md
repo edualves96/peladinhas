@@ -53,7 +53,8 @@ A version of the whole app that needs no server, for showing it to people: https
   - payments (register the pitch, mark who paid, activate the plan);
   - profile and "Aberto para jogo".
 - **Sair** goes to a demo login with two buttons: **Entrar como Jogador Demo**, or **Entrar como jogador novo**. A new player joins Quintas FC as a plain member, so they see no scores and get the member payments view.
-- Everything stays in that browser (`localStorage`). Nothing is sent anywhere, and Supabase isn't part of the build. **Perfil → Repor demonstração** starts it over. Dates are worked out from today, so the next game is always ahead.
+- Everything stays in that browser (`localStorage`). Nothing is sent anywhere, and Supabase isn't part of the build. **Recomeçar**, in the demo banner on every screen (also on the demo login and in Perfil), puts everything back to how it started. Dates are worked out from today, so the next game is always ahead.
+- It works on phones and computers: bottom tabs on a phone, a side menu and wider screens from 1024 px. **Instalar app** opens the browser's install dialog (Chrome, Edge, Android) or shows the steps (iPhone, Safari on Mac).
 - How it's built:
   - It's the real app built with `--mode demo`. `src/lib/demoMode.ts` reads the mode at build time.
   - `src/demo/` holds the in-browser data, shaped after the tables in `docs/ARCHITECTURE.md`, and the same permission rules.

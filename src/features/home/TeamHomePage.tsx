@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { LoadingScreen, Panel, RsvpButtons, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
 import { IconChevron, IconPlus, IconWallet } from '@/components/icons'
+import { InstallButton } from '@/components/InstallButton'
 import { Card, Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
 import { resetDemo, useAction, useHome } from '@/data/queries'
 import type { EventCardVM } from '@/demo/api'
@@ -20,102 +21,113 @@ export function TeamHomePage() {
 
   const header = (
     <header className="flex items-center justify-between px-4 pb-2.5 pt-3.5">
-      <Logo />
+      <span className="lg:hidden">
+        <Logo />
+      </span>
+      <h1 className="m-0 hidden font-display text-[32px] font-bold leading-none lg:block">{t('nav.home')}</h1>
       <span className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-3 text-[13px] font-semibold">{data.team.name}</span>
     </header>
   )
 
   return (
     <TabScreen header={header}>
-      {data.nextGame ? (
-        <NextGameCard card={data.nextGame} onRsvp={(s) => setRsvp.mutate([data.nextGame!.id, s])} />
-      ) : (
-        <Card>{t('teamHome.noGames')}</Card>
-      )}
-
-      {data.upcoming.length > 0 && (
-        <section aria-labelledby="as" className="flex flex-col gap-2">
-          <SectionLabel id="as" className="mt-1">
-            {t('teamHome.upNext')}
-          </SectionLabel>
-          {data.upcoming.map((e) => (
-            <Link
-              key={e.id}
-              to="/jogo/$eventId"
-              params={{ eventId: e.id }}
-              className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-muted"
-            >
-              <div className="w-10 shrink-0 text-center">
-                <div className="text-[11px] font-semibold text-muted">{weekdayShort(e.startsAt)}</div>
-                <div className="font-display text-2xl font-bold leading-none">{new Date(e.startsAt).getDate()}</div>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[15px] font-semibold">
-                  {t(e.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · {time(e.startsAt)}
-                </div>
-                <div className="mt-0.5 truncate text-xs text-muted">
-                  {t('teamHome.eventLine', { venue: e.venueName, going: e.going, mine: t(`teamHome.mine.${e.myStatus ?? 'none'}`) })}
-                </div>
-              </div>
-              <IconChevron className="text-muted" />
-            </Link>
-          ))}
-        </section>
-      )}
-
-      <section aria-labelledby="so" className="flex flex-col gap-2">
-        <div className="mt-1 flex items-center justify-between">
-          <SectionLabel id="so">{t('teamHome.polls')}</SectionLabel>
-          {data.role.isStaff && (
-            <Link to="/sondagens/nova" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent hover:text-accent-hover">
-              <IconPlus size={16} />
-              {t('teamHome.newPoll')}
-            </Link>
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <div className="flex flex-col gap-3">
+          {data.nextGame ? (
+            <NextGameCard card={data.nextGame} onRsvp={(s) => setRsvp.mutate([data.nextGame!.id, s])} />
+          ) : (
+            <Card>{t('teamHome.noGames')}</Card>
           )}
         </div>
-        {data.polls.length === 0 && <p className="text-sm text-muted">{t('teamHome.noPolls')}</p>}
-        {data.polls.map((p) => (
-          <Link
-            key={p.id}
-            to="/sondagem/$pollId"
-            params={{ pollId: p.id }}
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted"
-          >
+        <div className="flex flex-col gap-3">
+          {data.upcoming.length > 0 && (
+            <section aria-labelledby="as" className="flex flex-col gap-2">
+              <SectionLabel id="as" className="mt-1">
+                {t('teamHome.upNext')}
+              </SectionLabel>
+              {data.upcoming.map((e) => (
+                <Link
+                  key={e.id}
+                  to="/jogo/$eventId"
+                  params={{ eventId: e.id }}
+                  className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-muted"
+                >
+                  <div className="w-10 shrink-0 text-center">
+                    <div className="text-[11px] font-semibold text-muted">{weekdayShort(e.startsAt)}</div>
+                    <div className="font-display text-2xl font-bold leading-none">{new Date(e.startsAt).getDate()}</div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] font-semibold">
+                      {t(e.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · {time(e.startsAt)}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-muted">
+                      {t('teamHome.eventLine', { venue: e.venueName, going: e.going, mine: t(`teamHome.mine.${e.myStatus ?? 'none'}`) })}
+                    </div>
+                  </div>
+                  <IconChevron className="text-muted" />
+                </Link>
+              ))}
+            </section>
+          )}
+
+          <section aria-labelledby="so" className="flex flex-col gap-2">
+            <div className="mt-1 flex items-center justify-between">
+              <SectionLabel id="so">{t('teamHome.polls')}</SectionLabel>
+              {data.role.isStaff && (
+                <Link to="/sondagens/nova" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent hover:text-accent-hover">
+                  <IconPlus size={16} />
+                  {t('teamHome.newPoll')}
+                </Link>
+              )}
+            </div>
+            {data.polls.length === 0 && <p className="text-sm text-muted">{t('teamHome.noPolls')}</p>}
+            {data.polls.map((p) => (
+              <Link
+                key={p.id}
+                to="/sondagem/$pollId"
+                params={{ pollId: p.id }}
+                className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold">{p.question}</div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {t('teamHome.pollMeta', { author: p.author, count: p.votes, when: relativeDay(p.closesAt) })}
+                    {p.iVoted && ` · ${t('teamHome.voted')}`}
+                  </div>
+                </div>
+                {p.iVoted ? (
+                  <IconChevron className="text-muted" />
+                ) : (
+                  <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-bg">{t('teamHome.vote')}</span>
+                )}
+              </Link>
+            ))}
+          </section>
+
+          <Link to="/pagamentos" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
+            <IconWallet className="text-muted" />
             <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-semibold">{p.question}</div>
+              <div className="text-[15px] font-semibold">{t('nav.money')}</div>
               <div className="mt-0.5 text-xs text-muted">
-                {t('teamHome.pollMeta', { author: p.author, count: p.votes, when: relativeDay(p.closesAt) })}
-                {p.iVoted && ` · ${t('teamHome.voted')}`}
+                {data.money.kind === 'admin'
+                  ? [
+                      data.money.latestLabel && `${data.money.latestLabel}: ${data.money.owed ? t('teamHome.owedCount', { count: data.money.owed }) : t('teamHome.allPaid')}`,
+                      data.money.planActive ? t('teamHome.planActive') : t('teamHome.trial', { count: data.money.trialDaysLeft }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : data.money.owedCents > 0
+                    ? t('teamHome.youOwe', { amount: euros(data.money.owedCents) })
+                    : t('teamHome.nothingOwed')}
               </div>
             </div>
-            {p.iVoted ? (
-              <IconChevron className="text-muted" />
-            ) : (
-              <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-bg">{t('teamHome.vote')}</span>
-            )}
+            <IconChevron className="text-muted" />
           </Link>
-        ))}
-      </section>
-
-      <Link to="/pagamentos" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
-        <IconWallet className="text-muted" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">{t('nav.money')}</div>
-          <div className="mt-0.5 text-xs text-muted">
-            {data.money.kind === 'admin'
-              ? [
-                  data.money.latestLabel && `${data.money.latestLabel}: ${data.money.owed ? t('teamHome.owedCount', { count: data.money.owed }) : t('teamHome.allPaid')}`,
-                  data.money.planActive ? t('teamHome.planActive') : t('teamHome.trial', { count: data.money.trialDaysLeft }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              : data.money.owedCents > 0
-                ? t('teamHome.youOwe', { amount: euros(data.money.owedCents) })
-                : t('teamHome.nothingOwed')}
-          </div>
         </div>
-        <IconChevron className="text-muted" />
-      </Link>
+      </div>
+      <div className="lg:hidden">
+        <InstallButton variant="card" />
+      </div>
     </TabScreen>
   )
 }

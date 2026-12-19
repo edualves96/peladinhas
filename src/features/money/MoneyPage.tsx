@@ -129,7 +129,7 @@ export function MoneyPage() {
               <span className="text-sm text-muted">{t('money.paidOf', { count: x.payers.length })}</span>
             </div>
             <div className="text-xs text-muted">{t('money.tapHint')}</div>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {x.payers.map((p) => {
                 const paid = p.status === 'confirmed'
                 return (

@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { InstallButton } from '@/components/InstallButton'
 import { Card, Logo, SecondaryButton } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import type { Profile } from '@/features/profile/useProfile'
-import { isStandalone, needsIosInstallHint } from '@/lib/device'
 
 export function HomePage({ profile }: { profile: Profile }) {
   const { t } = useTranslation()
   const { signOut } = useAuth()
-  const showIosHint = needsIosInstallHint(navigator.userAgent, isStandalone())
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-8 pt-4">
@@ -22,12 +21,7 @@ export function HomePage({ profile }: { profile: Profile }) {
         <p className="mt-1 text-sm text-muted">{t('home.noTeamBody')}</p>
       </Card>
 
-      {showIosHint && (
-        <Card className="border-warn-line bg-warn-bg">
-          <h2 className="text-sm font-semibold text-warn-ink">{t('install.title')}</h2>
-          <p className="mt-1 text-sm text-warn-ink">{t('install.iosSteps')}</p>
-        </Card>
-      )}
+      <InstallButton variant="card" />
 
       <div className="mt-auto pt-6">
         <SecondaryButton type="button" onClick={() => void signOut()}>

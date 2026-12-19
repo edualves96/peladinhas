@@ -2,10 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, TabScreen } from '@/components/bits'
+import { InstallButton } from '@/components/InstallButton'
 import { IconChevron, IconPin } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { useCurrentProfile } from '@/app/profileContext'
-import { resetDemo, useAction, useProfileExtras } from '@/data/queries'
+import { confirmAndResetDemo, useAction, useProfileExtras } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { DAYS_MONDAY_FIRST, initials } from '@/lib/format'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -145,6 +146,10 @@ export function ProfilePage() {
         ))}
       </section>
 
+      <div className="lg:hidden">
+        <InstallButton variant="card" />
+      </div>
+
       <section aria-labelledby="notif" className="flex flex-col gap-2">
         <SectionLabel id="notif" className="mt-1">
           {t('profilePage.notifications')}
@@ -159,9 +164,7 @@ export function ProfilePage() {
         {IS_DEMO && (
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm(t('profilePage.resetConfirm'))) void resetDemo()
-            }}
+            onClick={() => confirmAndResetDemo(t('profilePage.resetConfirm'))}
             className="h-11 text-[13px] font-semibold text-muted hover:text-ink"
           >
             {t('profilePage.reset')}

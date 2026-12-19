@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AuthLayout } from './AuthLayout'
 import { ErrorText, Logo, PrimaryButton, TextInput } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { useOnline } from '@/lib/useOnline'
@@ -60,9 +61,11 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-5 py-10">
+    <AuthLayout>
       <div className="flex flex-col items-center gap-3 text-center">
-        <Logo size={40} />
+        <span className="lg:hidden">
+          <Logo size={40} />
+        </span>
         <p className="text-muted">{t('app.tagline')}</p>
       </div>
 
@@ -132,6 +135,6 @@ export function LoginPage() {
           </div>
         </form>
       )}
-    </main>
+    </AuthLayout>
   )
 }

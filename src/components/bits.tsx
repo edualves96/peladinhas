@@ -1,7 +1,9 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { InstallButton } from './InstallButton'
 import { IconBack, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { Logo } from './ui'
 
 /** Small uppercase heading above a block, as in the mockup. */
 export function SectionLabel({ children, id, className = '' }: { children: ReactNode; id?: string; className?: string }) {
@@ -84,57 +86,102 @@ export function BackIcon() {
   return <IconBack />
 }
 
-/** The four main tabs. */
-export function BottomNav() {
+function useTabs() {
   const { t } = useTranslation()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const tabs = [
-    { to: '/', label: t('nav.home'), icon: <IconHome />, active: (p: string) => p === '/' || p.startsWith('/jogo') || p.startsWith('/sondage') },
-    { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, active: (p: string) => p.startsWith('/equipa') },
-    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, active: (p: string) => p.startsWith('/pagamentos') },
-    { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, active: (p: string) => p.startsWith('/perfil') },
-  ] as const
   const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
   const current = path.startsWith(base) ? path.slice(base.length) || '/' : path
+  return [
+    { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || current.startsWith('/sondage') },
+    { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') },
+    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') },
+    { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
+  ] as const
+}
+
+/** The four main tabs, at the bottom on phones. Computers get the side menu instead. */
+export function BottomNav() {
+  const { t } = useTranslation()
+  const tabs = useTabs()
   return (
-    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5">
-      {tabs.map((tab) => {
-        const on = tab.active(current)
-        return (
-          <Link
-            key={tab.to}
-            to={tab.to}
-            aria-current={on ? 'page' : undefined}
-            className={`flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold ${on ? 'text-accent' : 'text-muted hover:text-soft'}`}
-          >
-            {tab.icon}
-            {tab.label}
-          </Link>
-        )
-      })}
+    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+      {tabs.map((tab) => (
+        <Link
+          key={tab.to}
+          to={tab.to}
+          aria-current={tab.on ? 'page' : undefined}
+          className={`flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold ${tab.on ? 'text-accent' : 'text-muted hover:text-soft'}`}
+        >
+          {tab.icon}
+          {tab.label}
+        </Link>
+      ))}
     </nav>
   )
 }
 
-/** A main-tab screen: scrolling content with the bottom tabs. */
+/** Computers and tablets in landscape: logo, the main sections and "Instalar app" down the left. */
+function SideNav() {
+  const { t } = useTranslation()
+  const tabs = useTabs()
+  return (
+    <aside className="sticky top-0 hidden w-60 shrink-0 flex-col gap-6 self-start border-r border-line py-6 pr-5 lg:flex lg:min-h-[calc(100dvh-4rem)]">
+      <Link to="/" aria-label={t('nav.home')} className="px-3">
+        <Logo />
+      </Link>
+      <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            aria-current={tab.on ? 'page' : undefined}
+            className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold ${tab.on ? 'bg-surface text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
+          >
+            {tab.icon}
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="border-t border-line px-1 pt-5">
+        <InstallButton />
+      </div>
+    </aside>
+  )
+}
+
+/** Wraps every signed-in screen: side menu on wide screens, nothing extra on phones. */
+function AppFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full flex-1 lg:max-w-6xl lg:gap-8 lg:px-6">
+      <SideNav />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+    </div>
+  )
+}
+
+/** A main-tab screen: scrolling content with the bottom tabs (side menu on computers). */
 export function TabScreen({ header, children }: { header?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-      {header}
-      <main className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-1">{children}</main>
-      <BottomNav />
-    </div>
+    <AppFrame>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-4xl lg:pt-4">
+        {header}
+        <main className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-1">{children}</main>
+        <BottomNav />
+      </div>
+    </AppFrame>
   )
 }
 
 /** A screen below the tabs: back header, content, and an optional action bar at the bottom. */
 export function DetailScreen({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-      {header}
-      <main className="flex flex-1 flex-col gap-3.5 px-4 pb-5 pt-1">{children}</main>
-      {footer && <div className="sticky bottom-0 z-10 border-t border-line bg-[#10141a] px-4 pb-4 pt-3">{footer}</div>}
-    </div>
+    <AppFrame>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-2xl lg:pt-4">
+        {header}
+        <main className="flex flex-1 flex-col gap-3.5 px-4 pb-5 pt-1">{children}</main>
+        {footer && <div className="sticky bottom-0 z-10 border-t border-line bg-[#10141a] px-4 pb-4 pt-3 lg:rounded-t-[14px] lg:border-x">{footer}</div>}
+      </div>
+    </AppFrame>
   )
 }
 

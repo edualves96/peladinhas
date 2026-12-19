@@ -10,11 +10,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { listenForInstall } from '@/lib/install'
 import { persister, persistMaxAge, queryClient } from '@/lib/queryClient'
 import { router } from '@/router'
 
 // Installs the service worker (offline app shell). New versions activate on the next load.
 registerSW({ immediate: true })
+// Catches the browser's "this app can be installed" event for the Instalar app button.
+listenForInstall()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root')

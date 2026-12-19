@@ -52,7 +52,10 @@
   },
   "install": {
     "title": "Instala a app",
-    "iosSteps": "No iPhone, toca em Partilhar e depois em «Adicionar ao ecrã principal». Só assim recebes notificações."
+    "iosSteps": "No iPhone, toca em Partilhar e depois em «Adicionar ao ecrã principal». Só assim recebes notificações.",
+    "button": "Instalar app",
+    "why": "Abre como uma app, no ecrã principal do telemóvel ou no computador, e funciona sem rede.",
+    "manualSteps": "No Chrome ou no Edge, usa o ícone de instalar na barra de endereço (ou o menu ⋮ › Instalar). No Safari do Mac: Ficheiro › Adicionar ao Dock. O Firefox não instala apps."
   },
   "notFound": {
     "title": "Página não encontrada",
@@ -64,7 +67,9 @@
     "loginIntro": "Isto é uma demonstração: entra sem email.",
     "enterSample": "Entrar como Jogador Demo",
     "enterNew": "Entrar como jogador novo",
-    "realLogin": "Na app a sério, entras com um código de 6 dígitos enviado por email."
+    "realLogin": "Na app a sério, entras com um código de 6 dígitos enviado por email.",
+    "restart": "Recomeçar",
+    "restartLong": "Recomeçar a demonstração do início"
   },
   "nav": {
     "label": "Principal",
@@ -231,8 +236,8 @@
     "myTeams": "As minhas equipas",
     "notifications": "Notificações",
     "notifDemo": "Na demonstração não são enviadas notificações. Na app, chegam a este telemóvel e, se falharem, por email.",
-    "reset": "Repor demonstração",
-    "resetConfirm": "Repor a demonstração? Os votos, pagamentos e mudanças feitas neste aparelho perdem-se."
+    "reset": "Recomeçar a demonstração",
+    "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos, pontuações e jogadores novos criados neste aparelho."
   },
   "poll": {
     "title": "Sondagem · {{team}}",
@@ -298,5 +303,12 @@
     "waiting": "A confirmar",
     "payNote": "Paga ao {{name}} por MB WAY ou em mão. A app só regista: o {{name}} confirma quando receber.",
     "planMember": "O plano da equipa custa €10/mês e é pago pelo admin: {{split}}."
+  },
+  "auth": {
+    "heroTitle": "Quem vai à peladinha?",
+    "heroText": "A app para organizar o futebol 5 da tua equipa, no telemóvel ou no computador.",
+    "point1": "Respondes Vou, Talvez ou Não vou num toque.",
+    "point2": "Falta gente? Encontra jogadores perto do campo.",
+    "point3": "Equipas equilibradas e contas do campo sem confusão."
   }
 }

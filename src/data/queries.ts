@@ -66,9 +66,17 @@ export function useAction<TArgs extends unknown[], TResult>(run: (api: DemoApi, 
   })
 }
 
-/** Back to the sample team as Jogador Demo, then a fresh start of the app. */
+/**
+ * Back to how the demo started: the sample team, signed in as Jogador Demo. Then the app opens
+ * again at Início (a screen like a newly created poll no longer exists after the reset).
+ */
 export async function resetDemo() {
   api().reset()
   await clearCache()
-  window.location.reload()
+  window.location.assign(import.meta.env.BASE_URL)
+}
+
+/** Asks first, then resets. */
+export function confirmAndResetDemo(question: string) {
+  if (window.confirm(question)) void resetDemo()
 }
