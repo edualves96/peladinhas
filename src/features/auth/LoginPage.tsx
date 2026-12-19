@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorText, Logo, PrimaryButton, TextInput } from '@/components/ui'
-import { IS_DEMO } from '@/lib/demoMode'
 import { supabase } from '@/lib/supabase'
 import { useOnline } from '@/lib/useOnline'
 import { isValidEmail, normaliseEmail, onlyDigits } from '@/lib/validation'
@@ -87,15 +86,11 @@ export function LoginPage() {
           <PrimaryButton type="submit" disabled={busy || !online}>
             {busy ? t('login.sending') : t('login.sendCode')}
           </PrimaryButton>
-          <p className="text-center text-sm text-muted">{t(IS_DEMO ? 'demo.emailHint' : 'login.hint')}</p>
+          <p className="text-center text-sm text-muted">{t('login.hint')}</p>
         </form>
       ) : (
         <form onSubmit={verifyCode} className="flex flex-col gap-4" noValidate>
-          {IS_DEMO ? (
-            <p className="text-center font-semibold text-accent">{t('demo.codeHint')}</p>
-          ) : (
-            <p className="text-center text-soft">{t('login.codeSentTo', { email })}</p>
-          )}
+          <p className="text-center text-soft">{t('login.codeSentTo', { email })}</p>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
             {t('login.codeLabel')}
             <TextInput

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDemoClient, DEMO_STORAGE_KEY, SAMPLE_EMAIL, type DemoStorage } from './demoClient'
+import { createDemoClient, DEMO_STORAGE_KEY, SAMPLE_USER_ID, type DemoStorage } from './demoClient'
 
 function memoryStorage(): DemoStorage & { data: Map<string, string> } {
   const data = new Map<string, string>()
@@ -10,39 +10,35 @@ describe('demo client', () => {
   it('starts signed in as the sample player, who already has a profile', async () => {
     const client = createDemoClient(memoryStorage(), 0)
     const { data } = await client.auth.getSession()
-    expect(data.session?.user.email).toBe(SAMPLE_EMAIL)
+    expect(data.session?.user.id).toBe(SAMPLE_USER_ID)
 
-    const profile = await client.from('profiles').select('*').eq('id', data.session!.user.id).maybeSingle()
+    const profile = await client.from('profiles').select('*').eq('id', SAMPLE_USER_ID).maybeSingle()
     expect(profile.data?.display_name).toBe('Jogador Demo')
   })
 
-  it('signs out, then lets any email in with any 6-digit code', async () => {
-    const storage = memoryStorage()
-    const client = createDemoClient(storage, 0)
+  it('signs out, then back in as the sample player without an email', async () => {
+    const client = createDemoClient(memoryStorage(), 0)
     const events: string[] = []
     client.auth.onAuthStateChange((event) => events.push(event))
 
     await client.auth.signOut({ scope: 'local' })
     expect((await client.auth.getSession()).data.session).toBeNull()
 
-    const wrong = await client.auth.verifyOtp({ email: 'ana@exemplo.pt', token: '12a', type: 'email' })
-    expect(wrong.error?.code).toBe('otp_expired')
-
-    const ok = await client.auth.verifyOtp({ email: 'ana@exemplo.pt', token: '123456', type: 'email' })
-    expect(ok.error).toBeNull()
-    expect(ok.data.session?.user.email).toBe('ana@exemplo.pt')
+    const session = await client.auth.signInAsSample()
+    expect(session?.user.id).toBe(SAMPLE_USER_ID)
     expect(events).toEqual(['SIGNED_OUT', 'SIGNED_IN'])
-
-    // A new player has no profile yet, so the app shows the first-login screen.
-    const none = await client.from('profiles').select('*').eq('id', ok.data.session!.user.id).maybeSingle()
-    expect(none.data).toBeNull()
   })
 
-  it('saves a profile and keeps it after a reload', async () => {
+  it('lets a new player in with no profile, then saves one that survives a reload', async () => {
     const storage = memoryStorage()
     const client = createDemoClient(storage, 0)
-    const { session } = (await client.auth.verifyOtp({ email: 'rui@exemplo.pt', token: '000000', type: 'email' })).data
+    await client.auth.signOut()
+
+    const session = await client.auth.signInAsNewPlayer()
     const id = session!.user.id
+    expect(id).not.toBe(SAMPLE_USER_ID)
+    // No profile yet, so the app shows the first-login screen.
+    expect((await client.from('profiles').select('*').eq('id', id).maybeSingle()).data).toBeNull()
 
     const saved = await client.from('profiles').upsert({ id, display_name: 'Rui', position: 'gk' }).select('*').single()
     expect(saved.data).toMatchObject({ id, display_name: 'Rui', position: 'gk', locale: 'pt-PT' })

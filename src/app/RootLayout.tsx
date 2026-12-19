@@ -4,6 +4,7 @@ import { DemoBanner } from '@/components/DemoBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { PrimaryButton, Splash } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { DemoLoginPage } from '@/features/auth/DemoLoginPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfileSetupPage } from '@/features/profile/ProfileSetupPage'
 import { useProfile } from '@/features/profile/useProfile'
@@ -20,7 +21,7 @@ export function RootLayout() {
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
-      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} /> : <LoginPage />}
+      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage />}
     </div>
   )
 }

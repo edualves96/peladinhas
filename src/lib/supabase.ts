@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
-import { createDemoClient } from './demoClient'
+import { createDemoClient, type DemoClient } from './demoClient'
 import { IS_DEMO } from './demoMode'
 
 function createRealClient() {
@@ -23,5 +23,7 @@ function createRealClient() {
 
 type Client = ReturnType<typeof createRealClient>
 
-// The demo build swaps in a stand-in that keeps everything in the browser (see demoClient.ts).
-export const supabase: Client = IS_DEMO ? (createDemoClient() as unknown as Client) : createRealClient()
+/** Only in the demo build: the stand-in that keeps everything in the browser (see demoClient.ts). */
+export const demoClient: DemoClient | null = IS_DEMO ? createDemoClient() : null
+
+export const supabase: Client = IS_DEMO ? (demoClient as unknown as Client) : createRealClient()
