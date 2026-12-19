@@ -1,11 +1,13 @@
 import { Outlet } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { DemoBanner } from '@/components/DemoBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { PrimaryButton, Splash } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfileSetupPage } from '@/features/profile/ProfileSetupPage'
 import { useProfile } from '@/features/profile/useProfile'
+import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
 import { ProfileContext } from './profileContext'
 
@@ -16,6 +18,7 @@ export function RootLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+      {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
       {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} /> : <LoginPage />}
     </div>

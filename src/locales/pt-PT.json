@@ -57,5 +57,11 @@
   "notFound": {
     "title": "Página não encontrada",
     "back": "Voltar ao início"
+  },
+  "demo": {
+    "label": "Demonstração",
+    "banner": "Nada é enviado: os dados ficam só neste aparelho.",
+    "emailHint": "Na demonstração não enviamos email: usa um endereço qualquer.",
+    "codeHint": "Na demonstração, qualquer código de 6 dígitos serve."
   }
 }

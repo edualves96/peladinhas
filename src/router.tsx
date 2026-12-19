@@ -19,7 +19,12 @@ const homeRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([homeRoute])
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' })
+// BASE_URL is '/' normally, '/peladinhas/' in the demo build on GitHub Pages.
+export const router = createRouter({
+  routeTree,
+  basepath: import.meta.env.BASE_URL.replace(/\/+$/, '') || '/',
+  defaultPreload: 'intent',
+})
 
 declare module '@tanstack/react-router' {
   interface Register {

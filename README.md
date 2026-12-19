@@ -38,3 +38,14 @@ To log in, enter any email. The 6-digit code arrives in the local mail viewer at
 | `npm run db:reset` | Rebuild the local database from `supabase/migrations` |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` from the local database after a migration |
 | `npm run icons` | Regenerate the app icons from `public/logo.svg` |
+| `npm run build:demo && npm run publish:demo` | Build the server-free demo and publish it to GitHub Pages (see below) |
+
+## Demo on GitHub Pages
+
+A version of the app that needs no server, for showing it to people: https://edualves96.github.io/peladinhas/
+
+- It opens logged in as a sample player, "Jogador Demo". **Sair** goes back to the login screen, where any email and any 6-digit code work.
+- Everything stays in that browser (`localStorage`). Nothing is sent anywhere, and Supabase isn't part of the build.
+- It's the real app built with `--mode demo` (`.env.demo` sets `VITE_DEMO=true`). That swaps in `src/lib/demoClient.ts` for the Supabase client, adds a "Demonstração" banner, and serves everything from `/peladinhas/`.
+- `npm run publish:demo` pushes `dist-demo/` to the `gh-pages` branch, replacing what was there.
+

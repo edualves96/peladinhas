@@ -14,6 +14,7 @@ cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 
 // Single-page app: every navigation is answered with the cached index.html.
-registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
+// It sits next to the service worker, which is under /peladinhas/ in the demo build.
+registerRoute(new NavigationRoute(createHandlerBoundToURL(new URL('index.html', self.registration.scope).pathname)))
 
 // M3 adds the 'push' and 'notificationclick' handlers here.
