@@ -58,5 +58,11 @@ const WEEKDAYS_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas'
 /** "quintas" (as in "quintas às 21:00") */
 export const weekdayPlural = (d: Date | string) => WEEKDAYS_PLURAL[toDate(d).getDay()]!
 
+/** "todas as quintas", "todos os sábados" */
+export const everyWeekday = (d: Date | string) => {
+  const day = toDate(d).getDay()
+  return `${day === 0 || day === 6 ? 'todos os' : 'todas as'} ${WEEKDAYS_PLURAL[day]}`
+}
+
 /** Monday-first short day names, matching available_days (0 = Monday). */
 export const DAYS_MONDAY_FIRST = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']

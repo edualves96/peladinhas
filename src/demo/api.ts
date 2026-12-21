@@ -1,6 +1,6 @@
-import { euros, initials, shortDate } from '@/lib/format'
+import { euros, everyWeekday, initials, shortDate } from '@/lib/format'
 import { balanceSides } from './balance'
-import { addNewPlayer, DEMO_TEAM_ID } from './seed'
+import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
 import type { DemoDb, DemoEvent, DemoState, DemoTeam, Position, RsvpStatus, ShareStatus } from './types'
 
@@ -43,6 +43,17 @@ export interface EventCardVM {
   myStatus: RsvpStatus | null
 }
 
+export interface NewTeam {
+  name: string
+  city: string
+  /** 0 = Monday. */
+  weekday: number
+  /** "21:00" */
+  time: string
+  venue: string
+  costCents: number
+}
+
 export interface Role {
   isAdmin: boolean
   isCaptain: boolean
@@ -50,6 +61,9 @@ export interface Role {
 }
 
 const DAY = 86_400_000
+
+/** Accepts a code or a whole invite link, in any case. */
+export const normaliseCode = (text: string) => (text.trim().replace(/\/+$/, '').split('/').pop() ?? '').toUpperCase()
 
 export function createDemoApi(store: DemoStore = getDemoStore()) {
   const now = () => store.now()
@@ -190,10 +204,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     const userId = me(state)
     const { db } = state
     const team = myTeam(db, userId)
-    if (!team) {
-      const demoTeam = db.teams.find((t) => t.id === DEMO_TEAM_ID)
-      return { team: null, teamFull: !!demoTeam && memberIds(db, demoTeam.id).length >= demoTeam.max_members } as const
-    }
+    if (!team) return { team: null } as const
     const role = roleOf(team, userId)
     const events = upcomingEvents(db, team.id)
     const nextGame = events.find((e) => e.kind === 'game')
@@ -328,6 +339,29 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     }
   }
 
+  /** What an invite link shows before joining. The team isn't found if it was made in another browser. */
+  async function getInvite(code: string) {
+    await wait()
+    const state = read()
+    const userId = me(state)
+    const { db } = state
+    const team = db.teams.find((t) => inviteCodeOf(t) === normaliseCode(code))
+    if (!team) return { found: false } as const
+    const mine = myTeam(db, userId)
+    const game = upcomingEvents(db, team.id).find((e) => e.kind === 'game')
+    const members = db.members.filter((m) => m.team_id === team.id).length
+    return {
+      found: true,
+      team: { name: team.name, city: team.city, max: team.max_members },
+      invitedBy: name(db, team.admin_id),
+      gameTime: game?.starts_at ?? null,
+      members,
+      full: members >= team.max_members,
+      alreadyIn: mine?.id === team.id,
+      otherTeam: mine && mine.id !== team.id ? mine.name : null,
+    } as const
+  }
+
   async function getTeam() {
     await wait()
     const state = read()
@@ -349,6 +383,9 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       members,
       canSeeScores: showScores,
       canEditScores: role.isCaptain,
+      inviteCode: inviteCodeOf(team),
+      // Demo only: a team made here has no real people to accept its link, so the admin can pretend some did.
+      canSimulateJoins: role.isAdmin && team.id !== DEMO_TEAM_ID && !db.members.some((m) => m.user_id.startsWith(`${team.id}-p`)),
     }
   }
 
@@ -430,12 +467,14 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
         })
       const next = upcomingEvents(db, team.id).find((e) => e.kind === 'game' && e.cost_cents > 0 && !db.expenses.some((x) => x.event_id === e.id))
       const nextCard = next ? eventCard(db, team, next, userId) : null
+      // Whoever paid the pitch doesn't owe themselves, so there must be someone else going.
+      const others = nextCard ? nextCard.going - (nextCard.myStatus === 'going' ? 1 : 0) : 0
       return {
         kind: 'admin' as const,
         team: { name: team.name },
         plan,
         expenses,
-        canRegister: nextCard ? { eventId: nextCard.id, label: shortDate(nextCard.startsAt), totalCents: next!.cost_cents, going: nextCard.going } : null,
+        canRegister: nextCard ? { eventId: nextCard.id, label: shortDate(nextCard.startsAt), totalCents: next!.cost_cents, going: others > 0 ? nextCard.going : 0 } : null,
       }
     }
 
@@ -650,10 +689,87 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  /** Demo login: a brand-new player who joins Quintas FC as a plain member through its invite link. */
-  function joinAsNewPlayer(userId: string) {
+  /** A new team with its first weekly game. Whoever creates it is admin and captain, on a 15-day free trial. */
+  async function createTeam(input: NewTeam) {
+    await wait()
+    return store.write((state) => {
+      const userId = me(state)
+      const { db } = state
+      if (myTeam(db, userId)) throw new DemoForbiddenError('Already in a team')
+      const teamName = input.name.trim()
+      const venueName = input.venue.trim()
+      const city = input.city.trim()
+      const clock = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(input.time)
+      if (teamName.length < 2 || teamName.length > 40 || !city || !venueName || !clock || input.costCents < 0) throw new DemoForbiddenError('Invalid team')
+      const id = `team-${crypto.randomUUID()}`
+      const created = now()
+      db.teams.push({
+        id,
+        name: teamName,
+        city,
+        admin_id: userId,
+        captain_id: userId,
+        max_members: 15,
+        created_at: created.toISOString(),
+        trial_ends_at: new Date(created.getTime() + 15 * DAY).toISOString(),
+        plan_active: false,
+        invite_code: id.replace(/[^a-z0-9]/g, '').slice(4, 10).toUpperCase(),
+      })
+      db.members.push({ team_id: id, user_id: userId, joined_at: created.toISOString() })
+      const venueId = `${id}-venue`
+      db.venues.push({ id: venueId, team_id: id, name: venueName, area: city, surface: '' })
+      const first = nextWeekdayAt(created, (input.weekday + 1) % 7, Number(clock[1]), Number(clock[2]))
+      for (let week = 0; week < 4; week++) {
+        const startsAt = new Date(first)
+        startsAt.setDate(startsAt.getDate() + week * 7)
+        // Answers close the day before, or an hour before when the first game is sooner than that.
+        const dayBefore = startsAt.getTime() - DAY
+        db.events.push({
+          id: `${id}-e${week}`,
+          team_id: id,
+          kind: 'game',
+          starts_at: startsAt.toISOString(),
+          ends_at: new Date(startsAt.getTime() + 3_600_000).toISOString(),
+          venue_id: venueId,
+          min_players: 10,
+          cost_cents: Math.round(input.costCents),
+          rsvp_deadline: new Date(dayBefore > created.getTime() ? dayBefore : startsAt.getTime() - 3_600_000).toISOString(),
+          repeats: everyWeekday(startsAt),
+        })
+      }
+      const prefs = db.prefs.find((p) => p.user_id === userId)
+      if (prefs) prefs.area_label = city
+      return id
+    })
+  }
+
+  /** Accepts an invite link: joins as a plain member. */
+  async function joinByCode(code: string) {
+    await wait()
     store.write((state) => {
-      addNewPlayer(state.db, userId, now())
+      const userId = me(state)
+      const { db } = state
+      const team = db.teams.find((t) => inviteCodeOf(t) === normaliseCode(code))
+      if (!team) throw new DemoForbiddenError('Unknown invite')
+      if (myTeam(db, userId)) throw new DemoForbiddenError('Already in a team')
+      if (!joinTeam(db, team.id, userId, now())) throw new DemoForbiddenError('Team full')
+    })
+  }
+
+  /** Demo only: nine made-up players "accept" the new team's link, and most answer for the next game. */
+  async function simulateJoins() {
+    await wait()
+    store.write((state) => {
+      const { team, role, db } = requireTeam(state)
+      if (!role.isAdmin || team.id === DEMO_TEAM_ID) throw new DemoForbiddenError('Only for a team made in the demo')
+      const at = now().toISOString()
+      const next = upcomingEvents(db, team.id)[0]
+      JOINERS.forEach(([display_name, position, answer], i) => {
+        const id = `${team.id}-p${i}`
+        if (db.profiles[id] || !joinTeam(db, team.id, id, now())) return
+        db.profiles[id] = { id, display_name, position, locale: 'pt-PT', created_at: at, updated_at: at }
+        if (next && answer) db.rsvps.push({ event_id: next.id, user_id: id, status: answer, updated_at: at })
+      })
     })
   }
 
@@ -680,7 +796,10 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     setShare,
     activatePlan,
     savePrefs,
-    joinAsNewPlayer,
+    getInvite,
+    createTeam,
+    joinByCode,
+    simulateJoins,
     reset: () => store.reset(),
     subscribe: store.subscribe,
   }

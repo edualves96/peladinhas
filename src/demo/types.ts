@@ -19,6 +19,8 @@ export interface DemoTeam {
   created_at: string
   trial_ends_at: string
   plan_active: boolean
+  /** For invite links. The sample team's code is fixed (see inviteCodeOf). */
+  invite_code?: string
 }
 
 export interface DemoMember {
@@ -181,5 +183,7 @@ export interface DemoState {
   /** When the sample data was last lined up with today (see rollForward). */
   anchored_at: string
   signedInAs: string | null
+  /** Email to user id, for accounts made with "Criar conta". Missing in data saved before that existed. */
+  accounts?: Record<string, string>
   db: DemoDb
 }

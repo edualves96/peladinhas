@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, TabScreen } from '@/components/bits'
@@ -19,6 +19,7 @@ export function ProfilePage() {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
   const { signOut } = useAuth()
+  const navigate = useNavigate()
   const extras = useProfileExtras()
   const savePrefs = useAction((api, change: Parameters<typeof api.savePrefs>[0]) => api.savePrefs(change))
   const [editing, setEditing] = useState(false)
@@ -132,6 +133,12 @@ export function ProfilePage() {
         <SectionLabel id="eq" className="mt-1">
           {t('profilePage.myTeams')}
         </SectionLabel>
+        {teams.length === 0 && (
+          <Link to="/" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 text-sm hover:border-muted">
+            <span className="flex-1 text-muted">{t('home.noTeamTitle')}</span>
+            <span className="font-semibold text-accent">{t('noTeam.createOrJoin')}</span>
+          </Link>
+        )}
         {teams.map((team) => (
           <Link key={team.id} to="/" className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-muted">
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-accent bg-surface-2 font-display text-sm font-bold text-accent">
@@ -158,7 +165,7 @@ export function ProfilePage() {
       </section>
 
       <div className="mt-2 flex flex-col gap-2">
-        <SecondaryButton type="button" onClick={() => void signOut()}>
+        <SecondaryButton type="button" onClick={() => void signOut().then(() => navigate({ to: '/', replace: true }))}>
           {t('home.signOut')}
         </SecondaryButton>
         {IS_DEMO && (

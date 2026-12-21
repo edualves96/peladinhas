@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
 import { IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components/icons'
 import { useAction, useTeamData } from '@/data/queries'
-import { monthShort, time, weekdayPlural } from '@/lib/format'
+import { initials, monthShort, time, weekdayPlural } from '@/lib/format'
 
 /** Members, roles and the captain's player score. */
 export function TeamPage() {
@@ -15,10 +15,11 @@ export function TeamPage() {
   const makeCaptain = useAction((api, id: string) => api.makeCaptain(id))
   const makeAdmin = useAction((api, id: string) => api.makeAdmin(id))
   const remove = useAction((api, id: string) => api.removeMember(id))
+  const simulate = useAction((api) => api.simulateJoins())
 
-  if (!team.data) return <LoadingScreen />
-  const { team: info, role, members, canSeeScores, canEditScores } = team.data
-  const inviteUrl = window.location.origin + import.meta.env.BASE_URL
+  if (!team.data) return <LoadingScreen failed={team.isError} />
+  const { team: info, role, members, canSeeScores, canEditScores, inviteCode, canSimulateJoins } = team.data
+  const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL}convite/${inviteCode}`
 
   async function share() {
     const text = t('team.inviteText', { team: info.name })
@@ -39,12 +40,7 @@ export function TeamPage() {
   const header = (
     <header className="flex items-center gap-3 px-4 pb-2.5 pt-4">
       <span className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-accent bg-surface-2 font-display text-lg font-bold text-accent">
-        {info.name
-          .split(/\s+/)
-          .map((w) => w[0])
-          .join('')
-          .slice(0, 2)
-          .toUpperCase()}
+        {initials(info.name)}
       </span>
       <div className="min-w-0 flex-1">
         <h1 className="m-0 font-display text-[28px] font-bold leading-none">{info.name}</h1>
@@ -78,6 +74,23 @@ export function TeamPage() {
         </button>
       </div>
       <div className="-mt-1 text-xs text-muted">{t('team.inviteHint')}</div>
+
+      {canSimulateJoins && (
+        <section aria-labelledby="fill" className="flex flex-col gap-2.5 rounded-[14px] border border-dashed border-accent bg-surface p-3.5">
+          <h2 id="fill" className="m-0 text-[15px] font-bold">
+            {t('team.simulateTitle')}
+          </h2>
+          <p className="m-0 text-[13px] leading-snug text-muted">{t('team.simulateText')}</p>
+          <button
+            type="button"
+            disabled={simulate.isPending}
+            onClick={() => simulate.mutate([])}
+            className="h-11 rounded-[10px] border border-line bg-surface-2 px-3 text-sm font-semibold hover:border-muted disabled:opacity-50"
+          >
+            {t('team.simulate')}
+          </button>
+        </section>
+      )}
 
       <section aria-labelledby="mem" className="flex flex-col">
         <div className="mb-1.5 flex items-baseline justify-between">

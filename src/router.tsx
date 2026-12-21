@@ -11,6 +11,8 @@ import { MoneyPage } from '@/features/money/MoneyPage'
 import { NewPollPage } from '@/features/polls/NewPollPage'
 import { PollPage } from '@/features/polls/PollPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
+import { CreateTeamPage } from '@/features/team/CreateTeamPage'
+import { InvitePage } from '@/features/team/InvitePage'
 import { TeamPage } from '@/features/team/TeamPage'
 import { IS_DEMO } from '@/lib/demoMode'
 
@@ -63,7 +65,15 @@ function createDemoRoutes() {
     },
   })
   const newPollRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sondagens/nova', component: NewPollPage })
-  return [teamRoute, moneyRoute, profileRoute, gameRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
+  const newTeamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa/nova', component: CreateTeamPage })
+  const inviteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/convite/$code',
+    component: function Invite() {
+      return <InvitePage code={inviteRoute.useParams().code} />
+    },
+  })
+  return [teamRoute, newTeamRoute, inviteRoute, moneyRoute, profileRoute, gameRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
 }
 
 // IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.

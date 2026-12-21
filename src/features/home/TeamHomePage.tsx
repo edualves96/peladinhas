@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { LoadingScreen, Panel, RsvpButtons, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
 import { IconChevron, IconPlus, IconWallet } from '@/components/icons'
 import { InstallButton } from '@/components/InstallButton'
-import { Card, Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
-import { resetDemo, useAction, useHome } from '@/data/queries'
+import { Card, Logo } from '@/components/ui'
+import { useAction, useHome } from '@/data/queries'
 import type { EventCardVM } from '@/demo/api'
-import { useAuth } from '@/features/auth/AuthProvider'
+import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { euros, monthShort, relativeDay, shortDate, time, weekdayShort } from '@/lib/format'
 
 /** Início with a team: next game and attendance, what's next, open polls, money. */
@@ -17,7 +17,7 @@ export function TeamHomePage() {
 
   if (!home.data) return <LoadingScreen />
   const data = home.data
-  if (!data.team) return <NoTeam full={data.teamFull} />
+  if (!data.team) return <NoTeamPage />
 
   const header = (
     <header className="flex items-center justify-between px-4 pb-2.5 pt-3.5">
@@ -151,7 +151,7 @@ function NextGameCard({ card, onRsvp }: { card: EventCardVM; onRsvp: (s: 'going'
             {time(card.startsAt)} · {card.venueName}
           </div>
           <div className="mt-0.5 text-[13px] text-muted">
-            {card.surface} · {card.venueArea}
+            {[card.surface, card.venueArea].filter(Boolean).join(' · ')}
             {card.costPerPlayerCents > 0 && ` · ${t('teamHome.costEach', { amount: euros(card.costPerPlayerCents) })}`}
           </div>
         </div>
@@ -180,27 +180,5 @@ function NextGameCard({ card, onRsvp }: { card: EventCardVM; onRsvp: (s: 'going'
       </Link>
       <span className="sr-only">{shortDate(card.startsAt)}</span>
     </Panel>
-  )
-}
-
-function NoTeam({ full }: { full: boolean }) {
-  const { t } = useTranslation()
-  const { signOut } = useAuth()
-  return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-8 pt-4">
-      <Logo />
-      <Card>
-        <h2 className="text-base font-semibold">{t('home.noTeamTitle')}</h2>
-        <p className="mt-1 text-sm text-muted">{full ? t('teamHome.teamFull') : t('home.noTeamBody')}</p>
-      </Card>
-      <div className="mt-auto flex flex-col gap-2 pt-6">
-        <PrimaryButton type="button" onClick={() => void resetDemo()}>
-          {t('profilePage.reset')}
-        </PrimaryButton>
-        <SecondaryButton type="button" onClick={() => void signOut()}>
-          {t('home.signOut')}
-        </SecondaryButton>
-      </div>
-    </main>
   )
 }

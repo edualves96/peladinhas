@@ -25,7 +25,7 @@ export function FindPlayerPage({ eventId }: { eventId: string }) {
       }
     />
   )
-  if (!found.data) return <LoadingScreen />
+  if (!found.data) return <LoadingScreen failed={found.isError} />
   const { card, players, invitedTotal, accepted } = found.data
   const notInvited = players.filter((p) => p.invite === 'none')
 

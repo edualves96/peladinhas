@@ -64,12 +64,17 @@
   "demo": {
     "label": "Demonstração",
     "banner": "Nada é enviado: os dados ficam só neste aparelho.",
-    "loginIntro": "Isto é uma demonstração: entra sem email.",
+    "loginIntro": "Isto é uma demonstração: entra já, sem email.",
     "enterSample": "Entrar como Jogador Demo",
     "enterNew": "Entrar como jogador novo",
-    "realLogin": "Na app a sério, entras com um código de 6 dígitos enviado por email.",
     "restart": "Recomeçar",
-    "restartLong": "Recomeçar a demonstração do início"
+    "restartLong": "Recomeçar a demonstração do início",
+    "createAccount": "Criar conta",
+    "createAccountHint": "O processo completo: email, código, perfil e a tua equipa.",
+    "emailNote": "Na demonstração não é enviado nenhum email. Podes inventar um: fica só neste aparelho.",
+    "inboxLabel": "Email simulado (não foi enviado)",
+    "inboxSubject": "O teu código Peladinhas",
+    "inboxHint": "Na app a sério, este código chega ao teu email."
   },
   "nav": {
     "label": "Principal",
@@ -132,8 +137,7 @@
     "trial_one": "Teste grátis: {{count}} dia",
     "trial_other": "Teste grátis: {{count}} dias",
     "youOwe": "Deves {{amount}} ao admin",
-    "nothingOwed": "Não deves nada",
-    "teamFull": "A equipa da demonstração já está cheia (15 membros). Repõe a demonstração para começar de novo."
+    "nothingOwed": "Não deves nada"
   },
   "game": {
     "copyLink": "Copiar link do jogo",
@@ -216,7 +220,10 @@
     "makeAdmin": "Passar admin",
     "remove": "Remover",
     "confirmAdmin": "Passar o admin a {{name}}? Deixas de gerir a equipa e os pagamentos.",
-    "confirmRemove": "Remover {{name}} da equipa?"
+    "confirmRemove": "Remover {{name}} da equipa?",
+    "simulateTitle": "Equipa criada. Faltam os jogadores.",
+    "simulateText": "Partilha o convite, tal como na app a sério. Na demonstração, este convite só funciona neste aparelho, por isso podes simular que 9 jogadores o aceitaram.",
+    "simulate": "Simular 9 jogadores a entrar"
   },
   "profilePage": {
     "edit": "Editar nome e posição",
@@ -237,7 +244,7 @@
     "notifications": "Notificações",
     "notifDemo": "Na demonstração não são enviadas notificações. Na app, chegam a este telemóvel e, se falharem, por email.",
     "reset": "Recomeçar a demonstração",
-    "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos, pontuações e jogadores novos criados neste aparelho."
+    "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos e pontuações. As contas e equipas criadas neste aparelho são apagadas."
   },
   "poll": {
     "title": "Sondagem · {{team}}",
@@ -279,14 +286,13 @@
     "daysLeft_one": "{{count}} dia",
     "daysLeft_other": "{{count}} dias",
     "ofDays": "restantes de 15",
-    "planSplit": "a app divide pelos {{count}} membros: {{each}} cada",
     "planText": "Depois: €10/mês, pagos por ti; {{split}}, e mostra a cada um quanto te deve.",
     "activate": "Ativar plano · €10/mês",
     "activated": "Plano ativo a partir de {{date}}",
     "planNote": "MB WAY ou cartão · na demonstração nada é cobrado",
     "registerTitle": "Próximo jogo",
     "registerHint": "Já pagaste o campo de {{date}}? Divide {{total}} pelos {{count}} que dizem «Vou».",
-    "registerNone": "Ainda ninguém disse «Vou» ao próximo jogo.",
+    "registerNone": "Ainda não há outros jogadores a dizer «Vou» ao próximo jogo.",
     "register": "Registar campo {{date}} · {{total}}",
     "owedCount_one": "{{count}} por pagar",
     "owedCount_other": "{{count}} por pagar",
@@ -302,7 +308,9 @@
     "claim": "Já paguei",
     "waiting": "A confirmar",
     "payNote": "Paga ao {{name}} por MB WAY ou em mão. A app só regista: o {{name}} confirma quando receber.",
-    "planMember": "O plano da equipa custa €10/mês e é pago pelo admin: {{split}}."
+    "planMember": "O plano da equipa custa €10/mês e é pago pelo admin: {{split}}.",
+    "planSplit_one": "a app divide por todos quando entrarem mais jogadores",
+    "planSplit_other": "a app divide pelos {{count}} membros: {{each}} cada"
   },
   "auth": {
     "heroTitle": "Quem vai à peladinha?",
@@ -310,5 +318,47 @@
     "point1": "Respondes Vou, Talvez ou Não vou num toque.",
     "point2": "Falta gente? Encontra jogadores perto do campo.",
     "point3": "Equipas equilibradas e contas do campo sem confusão."
+  },
+  "noTeam": {
+    "intro": "Falta a equipa. Cria a tua ou entra numa com um convite.",
+    "createTitle": "Criar uma equipa",
+    "createText": "Ficas admin e capitão: marcas os jogos, convidas os jogadores e divides as contas. 15 dias grátis.",
+    "create": "Criar equipa",
+    "joinTitle": "Tenho um convite",
+    "joinText": "Cola o link ou o código que te enviaram. Para experimentar, usa QUINTAS.",
+    "codeLabel": "Link ou código do convite",
+    "codeError": "Escreve o código do convite.",
+    "openInvite": "Ver convite",
+    "createOrJoin": "Criar ou entrar"
+  },
+  "newTeam": {
+    "title": "Criar equipa",
+    "name": "Nome da equipa",
+    "namePlaceholder": "Ex.: Amigos da Bola",
+    "city": "Cidade",
+    "cityPlaceholder": "Ex.: Porto",
+    "gameTitle": "Jogo da semana",
+    "day": "Dia",
+    "time": "Hora",
+    "price": "Preço do campo (€)",
+    "venue": "Campo",
+    "venuePlaceholder": "Ex.: Pavilhão Municipal",
+    "create": "Criar equipa",
+    "planNote": "15 dias grátis. Depois, €10/mês pagos pelo admin. Na demonstração nada é cobrado.",
+    "errorName": "Escreve o nome da equipa (pelo menos 2 letras).",
+    "errorCity": "Escreve a cidade.",
+    "errorTime": "Escolhe a hora do jogo.",
+    "errorVenue": "Escreve o nome do campo.",
+    "errorPrice": "Escreve um preço entre 0 e 1000 euros."
+  },
+  "invite": {
+    "from": "{{name}} convidou-te para",
+    "members": "{{count}} de {{max}} membros",
+    "join": "Entrar na equipa",
+    "alreadyIn": "Já fazes parte desta equipa.",
+    "otherAccount": "Aceitar com outra conta",
+    "otherTeam": "Já estás na equipa {{team}}. Na demonstração, cada conta só tem uma equipa.",
+    "full": "Esta equipa está cheia. O admin tem de libertar um lugar primeiro.",
+    "notFound": "Não encontrámos este convite. Na demonstração, o convite de uma equipa nova só funciona no aparelho onde ela foi criada."
   }
 }

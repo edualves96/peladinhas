@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthLayout } from './AuthLayout'
 import { ErrorText, Logo, PrimaryButton, TextInput } from '@/components/ui'
@@ -9,7 +9,11 @@ import { authErrorKey } from './authErrors'
 
 const RESEND_SECONDS = 60
 
-export function LoginPage() {
+/**
+ * Login with a code sent by email; a new email becomes a new account. The real app uses it with no
+ * props. The demo adds a notice above the form (its "email" is shown on screen) and a way back.
+ */
+export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code') => ReactNode; onBack?: () => void }) {
   const { t } = useTranslation()
   const online = useOnline()
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -68,6 +72,8 @@ export function LoginPage() {
         </span>
         <p className="text-muted">{t('app.tagline')}</p>
       </div>
+
+      {notice?.(step)}
 
       {step === 'email' ? (
         <form onSubmit={sendCode} className="flex flex-col gap-4" noValidate>
@@ -134,6 +140,12 @@ export function LoginPage() {
             </button>
           </div>
         </form>
+      )}
+
+      {onBack && (
+        <button type="button" onClick={onBack} className="min-h-11 text-sm font-semibold text-muted hover:text-ink">
+          {t('common.back')}
+        </button>
       )}
     </AuthLayout>
   )

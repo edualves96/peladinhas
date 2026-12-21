@@ -1,5 +1,5 @@
 import { longDate } from '@/lib/format'
-import type { DemoDb, DemoEvent, DemoShare, Position, Profile, RsvpStatus } from './types'
+import type { DemoDb, DemoEvent, DemoShare, DemoTeam, Position, Profile, RsvpStatus } from './types'
 
 // The sample team the demo opens with. Dates are worked out from "now", so the next game is
 // always ahead, whatever day the demo is opened.
@@ -190,13 +190,39 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
   }
 }
 
-/** A brand-new player who opened the team's invite link: a plain member, no score yet. */
-export function addNewPlayer(db: DemoDb, userId: string, now: Date): boolean {
-  const team = db.teams[0]
-  if (!team) return false
-  const count = db.members.filter((m) => m.team_id === team.id).length
-  if (count >= team.max_members) return false
-  db.members.push({ team_id: team.id, user_id: userId, joined_at: now.toISOString() })
+/** The code in a team's invite link. The sample team's is fixed, so its link works in any browser. */
+export const inviteCodeOf = (team: DemoTeam): string => (team.id === DEMO_TEAM_ID ? 'QUINTAS' : (team.invite_code ?? ''))
+
+/** Default settings for a new account, so "Aberto para jogo" is there from the start. */
+export function addPrefs(db: DemoDb, userId: string) {
+  if (db.prefs.some((p) => p.user_id === userId)) return
   db.prefs.push({ user_id: userId, open_for_match: false, max_distance_km: 5, available_days: [], area_label: 'Lisboa', past_games: 0, attendance_pct: null })
+}
+
+/** Joins a team as a plain member, with no score yet. False when the team is full. */
+export function joinTeam(db: DemoDb, teamId: string, userId: string, now: Date): boolean {
+  const team = db.teams.find((t) => t.id === teamId)
+  if (!team) return false
+  if (db.members.filter((m) => m.team_id === team.id).length >= team.max_members) return false
+  db.members.push({ team_id: team.id, user_id: userId, joined_at: now.toISOString() })
   return true
 }
+
+/** The quick "jogador novo": a new account that's already in the sample team. */
+export function addNewPlayer(db: DemoDb, userId: string, now: Date): boolean {
+  addPrefs(db, userId)
+  return joinTeam(db, DEMO_TEAM_ID, userId, now)
+}
+
+/** Made-up players who "accept" a new team's invite link: name, position, answer to the next game. */
+export const JOINERS: [name: string, position: Position, answer: RsvpStatus | null][] = [
+  ['Paulo M.', 'gk', 'going'],
+  ['Rui S.', 'def', 'going'],
+  ['Vítor C.', 'mid', 'going'],
+  ['Fábio N.', 'fwd', 'going'],
+  ['Gil A.', 'def', 'going'],
+  ['Marco T.', 'mid', 'going'],
+  ['Jorge B.', 'fwd', 'maybe'],
+  ['Sandro P.', 'def', 'not_going'],
+  ['Nelson F.', 'mid', null],
+]

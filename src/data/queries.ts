@@ -11,7 +11,8 @@ import { clearCache } from '@/lib/queryClient'
 const api = (): DemoApi => getDemoApi()
 
 // The demo data is local and cheap to read, so always read it fresh (no 30 s cache like the real app).
-const fresh = { staleTime: 0 } as const
+// A refusal (no team, not allowed) won't change by asking again, so don't retry either.
+const fresh = { staleTime: 0, retry: false } as const
 
 function useUserKey() {
   const { session } = useAuth()
@@ -38,11 +39,15 @@ export const useFindPlayers = (eventId: string, radiusKm: number) => {
 }
 export const useBalance = (eventId: string, seed: number) => {
   const key = useUserKey()
-  return useQuery({ ...fresh, retry: false, queryKey: [...key, 'balance', eventId, seed], queryFn: () => api().getBalance(eventId, seed) })
+  return useQuery({ ...fresh, queryKey: [...key, 'balance', eventId, seed], queryFn: () => api().getBalance(eventId, seed) })
 }
 export const useTeamData = () => {
   const key = useUserKey()
   return useQuery({ ...fresh, queryKey: [...key, 'team'], queryFn: () => api().getTeam() })
+}
+export const useInvite = (code: string) => {
+  const key = useUserKey()
+  return useQuery({ ...fresh, queryKey: [...key, 'invite', code], queryFn: () => api().getInvite(code) })
 }
 export const usePoll = (pollId: string) => {
   const key = useUserKey()

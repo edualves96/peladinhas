@@ -12,7 +12,7 @@ export function MoneyPage() {
   const register = useAction((api, eventId: string) => api.registerPitch(eventId))
   const activate = useAction((api) => api.activatePlan())
 
-  if (!money.data) return <LoadingScreen />
+  if (!money.data) return <LoadingScreen failed={money.isError} />
   const m = money.data
 
   const header = (

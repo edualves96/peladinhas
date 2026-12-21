@@ -1,4 +1,4 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, Navigate, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
@@ -202,8 +202,10 @@ export function Notice({ tone = 'ok', children }: { tone?: 'ok' | 'warn'; childr
   )
 }
 
-export function LoadingScreen() {
+/** While a screen's data loads. When it can't be shown (no team yet, a game that's gone), goes to Início. */
+export function LoadingScreen({ failed = false }: { failed?: boolean }) {
   const { t } = useTranslation()
+  if (failed) return <Navigate to="/" replace />
   return (
     <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted" role="status">
       {t('app.loading')}

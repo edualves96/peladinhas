@@ -16,7 +16,7 @@ export function GamePage({ eventId }: { eventId: string }) {
   const remind = useAction((api) => api.remind('event', eventId))
   const [copied, setCopied] = useState(false)
 
-  if (!detail.data) return <LoadingScreen />
+  if (!detail.data) return <LoadingScreen failed={detail.isError} />
   const { card, team, role, lineup } = detail.data
   const isGame = card.kind === 'game'
 
@@ -60,7 +60,7 @@ export function GamePage({ eventId }: { eventId: string }) {
         <div className="mt-2.5 flex flex-col gap-1.5 text-sm text-soft">
           <div className="flex items-center gap-2">
             <IconPin className="shrink-0 text-muted" />
-            {card.venueName} · {card.surface.toLowerCase()} · {card.venueArea}
+            {[card.venueName, card.surface.toLowerCase(), card.venueArea].filter(Boolean).join(' · ')}
           </div>
           <div className="flex items-center gap-2">
             <IconClock className="shrink-0 text-muted" />

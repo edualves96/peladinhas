@@ -11,7 +11,7 @@ export function PollPage({ pollId }: { pollId: string }) {
   const vote = useAction((api, optionId: string | null) => api.votePoll(pollId, optionId))
   const remind = useAction((api) => api.remind('poll', pollId))
 
-  if (!poll.data) return <LoadingScreen />
+  if (!poll.data) return <LoadingScreen failed={poll.isError} />
   const p = poll.data
   const left = Math.max(0, p.memberCount - p.voted)
 
