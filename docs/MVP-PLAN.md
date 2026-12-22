@@ -57,7 +57,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the group answers Thursday's game in the app, including someone who votes with no signal and syncs later.
 
-**Status (2026-12-22): live.** Pull request 3 is merged and https://5aside.site runs it. Nobody has used it logged in on the live site yet, and no real team exists there.
+**Status (2026-12-22): live.** Pull request 3 is merged and https://5aside.site runs it. You logged in the same evening; no real team has been created there yet.
 - Tried with two players at once, on phone and computer sizes: booking, answering, guests, changing one game or all the next ones, cancelling, late answers, stopping a weekly game.
 - Voting with no signal works even when the login has expired and the app is closed and opened again. The answer goes out as soon as the signal is back, with the time it was tapped.
 - The live database got the migration `20261222180000_games` on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
