@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { LoadingScreen, Notice } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
-import { useInvite, useSwitchTeam, useTeamAction } from '@/data/queries'
+import { useInvite, useMyTeams, useSwitchTeam, useTeamAction } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { time, weekdayPlural } from '@/lib/format'
@@ -17,6 +17,8 @@ export function InvitePage({ code }: { code: string }) {
   const invite = useInvite(code)
   const join = useTeamAction((api) => api.joinByCode(code))
   const switchTeam = useSwitchTeam()
+  // Kept up to date from here, so Início already knows about the new team when it opens.
+  useMyTeams()
   const online = useOnline() || IS_DEMO
 
   function accept() {

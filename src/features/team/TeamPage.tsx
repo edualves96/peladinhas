@@ -4,18 +4,21 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
 import { IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components/icons'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { useSetRating, useTeamAction, useTeamData } from '@/data/queries'
+import { useMyTeams, useSetRating, useTeamAction, useTeamData } from '@/data/queries'
+import { RefusedError } from '@/data/teams'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
+import { NoTeamPage } from './NoTeamPage'
 import { SimulateJoins } from './SimulateJoins'
 import { TeamSwitcher } from './TeamSwitcher'
 import { initials, monthShort, time, weekdayPlural, year } from '@/lib/format'
 
-/** Members, roles and the captain's player score. */
+/** Members, roles and the captain's player score. Without a team, how to get one. */
 export function TeamPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const team = useTeamData()
+  const mine = useMyTeams()
   const [open, setOpen] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const teamId = team.data?.team.id ?? ''
@@ -29,7 +32,10 @@ export function TeamPage() {
   const online = useOnline()
   const offline = !IS_DEMO && !online
 
-  if (!team.data) return <LoadingScreen query={team} />
+  if (!team.data) {
+    const noTeam = mine.data?.length === 0 || (team.error instanceof RefusedError && team.error.code === 'no_team')
+    return noTeam ? <NoTeamPage tab="team" /> : <LoadingScreen query={team} />
+  }
   const { team: info, role, members, canSeeScores, canEditScores, inviteCode, canRenewInvite, canSimulateJoins } = team.data
   const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL}convite/${inviteCode}`
 

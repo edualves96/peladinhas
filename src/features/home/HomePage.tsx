@@ -17,7 +17,7 @@ import { DemoHomeExtras } from './DemoHomeExtras'
 export function HomePage() {
   const teams = useMyTeams()
   if (!teams.data) return <LoadingScreen query={teams} />
-  return teams.data.length === 0 ? <NoTeamPage /> : <WithTeam />
+  return teams.data.length === 0 ? <NoTeamPage tab="home" /> : <WithTeam />
 }
 
 const primaryLink = 'flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-bold text-bg hover:bg-accent-hover'

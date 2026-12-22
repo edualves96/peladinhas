@@ -408,6 +408,7 @@
   },
   "noTeam": {
     "intro": "Falta a equipa. Cria a tua ou entra numa com um convite.",
+    "introTeam": "Ainda não tens equipa. Cria a tua ou entra numa com um convite.",
     "createTitle": "Criar uma equipa",
     "createText": "Ficas admin e capitão: convidas os jogadores e geres a equipa. 15 dias grátis.",
     "create": "Criar equipa",
