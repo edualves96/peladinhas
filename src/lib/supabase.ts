@@ -26,11 +26,18 @@ function connection(): Promise<void> {
 /**
  * Without signal, renewing the login waits instead of failing. After a failure the client holds off
  * for a whole minute, so unsent answers would sit there well after the signal came back.
+ * It always tries first: some computers say they're offline when they aren't.
  */
 const patientFetch: typeof fetch = async (input, init) => {
-  const target = input instanceof Request ? input.url : String(input)
-  if (target.includes('/auth/v1/token?grant_type=refresh_token')) await connection()
-  return fetch(input, init)
+  if (!String(input).includes('/auth/v1/token?grant_type=refresh_token')) return fetch(input, init)
+  for (;;) {
+    try {
+      return await fetch(input, init)
+    } catch (error) {
+      if (navigator.onLine) throw error
+      await connection()
+    }
+  }
 }
 
 function createRealClient() {
