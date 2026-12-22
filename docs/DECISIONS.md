@@ -1,6 +1,12 @@
-# Peladinhas — Product decisions
+# 5aside — Product decisions
 
-Status: discovery. Last updated 2026-12-16.
+Last updated 2026-12-22.
+
+## Name (decided by the owner, 2026-12-22)
+
+- The app is called **5aside**, written in lower case. It was Peladinhas before.
+- The domain is **5aside.site**, registered through dominios.pt. The real app will live there.
+- The GitHub repo, the project folder and the Supabase connection keep the old name. Players never see them, and renaming the repo would break the demo's address.
 
 ## Concept
 
@@ -46,7 +52,7 @@ Status: discovery. Last updated 2026-12-16.
 - **Pitch rental is tracking only** (who has paid, who owes). The app never holds or moves money between members.
 - **Team size:** up to 15 members. Extra slots are paid (price to be decided).
 - **Guests** (one-off players with no account) don't count towards the limit and don't need an account.
-- **Tournaments (v4):** Peladinhas teams get a discount on entry.
+- **Tournaments (v4):** 5aside teams get a discount on entry.
 - **Why one payer:** Stripe's EEA card rate is about 1.5% + €0.25 per charge.
   - Ten €1 charges cost about €2.65 in fees.
   - One €10 charge costs about €0.40.
@@ -64,7 +70,7 @@ Status: discovery. Last updated 2026-12-16.
 | MVP | Teams, members and roles, invite link, games and trainings (repeating), attendance poll, generic polls, find a player nearby, push notifications, pitch-money tracking, team balancing |
 | v2 | Billing: trial, €10/month, extra slots, split shown to members |
 | v3 | Matches against other teams: challenge, accept, result, scorers, player stats |
-| v4 | Tournaments: league, groups or knockout, referees, scorers, tables, entry fees with a Peladinhas discount |
+| v4 | Tournaments: league, groups or knockout, referees, scorers, tables, entry fees with a 5aside discount |
 
 ## Stack
 

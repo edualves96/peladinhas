@@ -1,4 +1,4 @@
-# Peladinhas — Architecture (MVP)
+# 5aside — Architecture (MVP)
 
 How the MVP is built. The product decisions are in [DECISIONS.md](DECISIONS.md) and the build order is in [MVP-PLAN.md](MVP-PLAN.md).
 
@@ -109,6 +109,8 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | Find a player and send invites | Any member (rate-limited: at most 15 pending invites per event) |
 
 - **Exception for invited players:** a player invited from outside the team can read *only that event and its venue* while their invite is pending or accepted. `can_see_event` covers this case.
+- **Grants come first:** new hosted Supabase projects don't expose tables or functions to the app until they're granted. Each migration grants exactly what its own tables and functions need (`grant select, insert, update … to authenticated`, `grant execute … to authenticated`). RLS then picks the rows.
+  - Migration `20261216110000_data_api_grants.sql` switches the automatic grants off locally too, so a missing grant fails the local tests.
 - **Tests:** every policy gets a pgTAP test in `supabase/tests/` that checks both what is allowed and what is refused. The privacy rules are the most important to test.
 
 ## Privacy: find a player

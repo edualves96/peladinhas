@@ -1,6 +1,6 @@
-# Peladinhas — MVP plan
+# 5aside — MVP plan
 
-**Goal:** your real group uses Peladinhas instead of WhatsApp to decide who's coming each week, and the app keeps working offline.
+**Goal:** your real group uses 5aside instead of WhatsApp to decide who's coming each week, and the app keeps working offline.
 
 How it's built: [ARCHITECTURE.md](ARCHITECTURE.md). Why: [DECISIONS.md](DECISIONS.md). Look: [the mockup](https://claude.ai/artifact/4CF4eeopWqnpBqgCQsnZ6z).
 
@@ -16,6 +16,18 @@ Each milestone ends with something you can install and use. The real group start
 - Deploy to Cloudflare over HTTPS, with a preview link for each push.
 
 **Done when:** you install the app on your phone from the HTTPS link and log in with a code.
+
+**Status (2026-12-16):**
+- **Done and tested locally:** the app, login with a code, first-login profile, the offline app shell and the profile security tests. The CI config is added and runs on the first push.
+- **Hosted Supabase ready:** project `dxdrhmvlftbhbjshyiyk` (Ireland, free plan) has both migrations, and Supabase's security and performance checks show no warnings.
+- **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the login email templates, merging `demo-full-app` (it contains M0) into `main`, connecting Cloudflare to GitHub, connecting 5aside.site, the Site URL, and installing on your phone.
+  - The hosted project lives in your second Supabase account. Claude reaches it through a connection set up only for this project folder.
+  - An email provider isn't needed for M0: Supabase's built-in sender reaches your own address. It's needed before your group joins in M1.
+- **Decided:**
+  - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
+  - Local Supabase uses ports 55321–55329, so it can run alongside AIMentoring's local stack.
+  - New Supabase projects don't expose tables to the app until they're granted, so every migration grants what it needs. Migration `20261216110000_data_api_grants` makes the local database behave the same way.
+  - Deploys come from Cloudflare Workers Builds on each push. The Supabase URL and key are Cloudflare build variables, and there's no local deploy command.
 
 ## M1 — Teams
 
@@ -101,10 +113,9 @@ Each milestone ends with something you can install and use. The real group start
 | When | Decision | Default |
 |---|---|---|
 | M0 | Hosting | Cloudflare |
-| M0 | Who creates the Supabase project (free plan) | Claude creates it with the Supabase connector, under your organisation, once you say yes |
-| M0 | Email sender (SMTP) for login codes and notifications | Resend |
+| M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
+| M1 | Email sender (SMTP) for login codes and notifications, needed before the group joins | Resend, sending from 5aside.site (HOSTED-SETUP step 9) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
-| M0 | Free plan room | Check how many Supabase projects your organisation already has (AIMentoring uses one), since the free plan limits active projects |
 | M2 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | Picked after a quick test |
 | M4 | Who can create polls | Admin and captain (could later become a team setting) |

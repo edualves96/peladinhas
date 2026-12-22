@@ -1,0 +1,214 @@
+import { Link, Navigate, useRouterState } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { InstallButton } from './InstallButton'
+import { IconBack, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { Logo } from './ui'
+
+/** Small uppercase heading above a block, as in the mockup. */
+export function SectionLabel({ children, id, className = '' }: { children: ReactNode; id?: string; className?: string }) {
+  return (
+    <h2 id={id} className={`m-0 text-xs font-semibold uppercase tracking-[0.08em] text-muted ${className}`}>
+      {children}
+    </h2>
+  )
+}
+
+export function Avatar({ initials, size = 32, highlight = false }: { initials: string; size?: number; highlight?: boolean }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#2a3340] font-bold text-soft ${highlight ? 'border-2 border-accent' : ''}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  )
+}
+
+/** A row of small bars: filled ones in lime. */
+export function SlotsBar({ filled, total, className = '' }: { filled: number; total: number; className?: string }) {
+  return (
+    <div className={`grid gap-1 ${className}`} style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }} aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => (
+        <div key={i} className={`h-1.5 rounded-full ${i < filled ? 'bg-accent' : 'bg-line'}`} />
+      ))}
+    </div>
+  )
+}
+
+export type RsvpChoice = 'going' | 'maybe' | 'not_going'
+
+const RSVP_STYLES: Record<RsvpChoice, string> = {
+  going: 'border-accent bg-accent text-bg',
+  maybe: 'border-warn bg-warn text-bg',
+  not_going: 'border-danger bg-danger text-bg',
+}
+
+/** Vou / Talvez / Não vou. Tapping the chosen one again clears the answer. */
+export function RsvpButtons({ value, onChange, disabled }: { value: RsvpChoice | null; onChange: (next: RsvpChoice | null) => void; disabled?: boolean }) {
+  const { t } = useTranslation()
+  const choices: RsvpChoice[] = ['going', 'maybe', 'not_going']
+  return (
+    <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('rsvp.label')}>
+      {choices.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-pressed={value === c}
+          disabled={disabled}
+          onClick={() => onChange(value === c ? null : c)}
+          className={`h-[46px] rounded-[10px] border text-[15px] font-bold transition-colors disabled:opacity-50 ${
+            value === c ? RSVP_STYLES[c] : 'border-line bg-surface-2 text-ink hover:border-muted'
+          }`}
+        >
+          {t(`rsvp.${c}`)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Back arrow and a title, for screens below the main tabs. */
+export function PageHeader({ title, back, right }: { title: string; back: ReactNode; right?: ReactNode }) {
+  return (
+    <header className="flex items-center gap-1 px-1.5 py-2">
+      {back}
+      <h1 className="m-0 min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
+      {right}
+    </header>
+  )
+}
+
+export const backLinkClass = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface'
+
+export function BackIcon() {
+  return <IconBack />
+}
+
+function useTabs() {
+  const { t } = useTranslation()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
+  const current = path.startsWith(base) ? path.slice(base.length) || '/' : path
+  return [
+    { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || current.startsWith('/sondage') },
+    { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') },
+    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') },
+    { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
+  ] as const
+}
+
+/** The four main tabs, at the bottom on phones. Computers get the side menu instead. */
+export function BottomNav() {
+  const { t } = useTranslation()
+  const tabs = useTabs()
+  return (
+    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+      {tabs.map((tab) => (
+        <Link
+          key={tab.to}
+          to={tab.to}
+          aria-current={tab.on ? 'page' : undefined}
+          className={`flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold ${tab.on ? 'text-accent' : 'text-muted hover:text-soft'}`}
+        >
+          {tab.icon}
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/** Computers and tablets in landscape: logo, the main sections and "Instalar app" down the left. */
+function SideNav() {
+  const { t } = useTranslation()
+  const tabs = useTabs()
+  return (
+    <aside className="sticky top-0 hidden w-60 shrink-0 flex-col gap-6 self-start border-r border-line py-6 pr-5 lg:flex lg:min-h-[calc(100dvh-4rem)]">
+      <Link to="/" aria-label={t('nav.home')} className="px-3">
+        <Logo />
+      </Link>
+      <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            aria-current={tab.on ? 'page' : undefined}
+            className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold ${tab.on ? 'bg-surface text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
+          >
+            {tab.icon}
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="border-t border-line px-1 pt-5">
+        <InstallButton />
+      </div>
+    </aside>
+  )
+}
+
+/** Wraps every signed-in screen: side menu on wide screens, nothing extra on phones. */
+function AppFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full flex-1 lg:max-w-6xl lg:gap-8 lg:px-6">
+      <SideNav />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+    </div>
+  )
+}
+
+/** A main-tab screen: scrolling content with the bottom tabs (side menu on computers). */
+export function TabScreen({ header, children }: { header?: ReactNode; children: ReactNode }) {
+  return (
+    <AppFrame>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-4xl lg:pt-4">
+        {header}
+        <main className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-1">{children}</main>
+        <BottomNav />
+      </div>
+    </AppFrame>
+  )
+}
+
+/** A screen below the tabs: back header, content, and an optional action bar at the bottom. */
+export function DetailScreen({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
+  return (
+    <AppFrame>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-2xl lg:pt-4">
+        {header}
+        <main className="flex flex-1 flex-col gap-3.5 px-4 pb-5 pt-1">{children}</main>
+        {footer && <div className="sticky bottom-0 z-10 border-t border-line bg-[#10141a] px-4 pb-4 pt-3 lg:rounded-t-[14px] lg:border-x">{footer}</div>}
+      </div>
+    </AppFrame>
+  )
+}
+
+export function Panel({ children, className = '', as: As = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div'; 'aria-labelledby'?: string }) {
+  return (
+    <As className={`flex flex-col gap-3 rounded-[14px] border border-line bg-surface p-3.5 ${className}`} {...rest}>
+      {children}
+    </As>
+  )
+}
+
+export function Notice({ tone = 'ok', children }: { tone?: 'ok' | 'warn'; children: ReactNode }) {
+  const cls = tone === 'ok' ? 'border-[#3b4a1c] bg-[#18200f] text-[#ddf59a]' : 'border-warn-line bg-warn-bg text-warn-ink'
+  return (
+    <div role="status" className={`rounded-[10px] border px-3 py-2.5 text-[13px] leading-snug ${cls}`}>
+      {children}
+    </div>
+  )
+}
+
+/** While a screen's data loads. When it can't be shown (no team yet, a game that's gone), goes to Início. */
+export function LoadingScreen({ failed = false }: { failed?: boolean }) {
+  const { t } = useTranslation()
+  if (failed) return <Navigate to="/" replace />
+  return (
+    <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted" role="status">
+      {t('app.loading')}
+    </div>
+  )
+}
