@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { clearCache } from '@/lib/queryClient'
-import { supabase } from '@/lib/supabase'
+import { forgetSavedSession, savedSession, supabase } from '@/lib/supabase'
 
 type AuthState = {
   session: Session | null
@@ -12,22 +12,27 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
+  // The login is saved on the device, so the app opens at once, with or without signal.
+  const [session, setSession] = useState<Session | null>(savedSession)
+  const [loading, setLoading] = useState(session === null)
 
   useEffect(() => {
-    // The session is stored on the device, so this also works offline.
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
+    const update = (next: Session | null) => {
+      // "No session" can also mean "couldn't renew it just now".
+      setSession(next ?? savedSession())
       setLoading(false)
-    })
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    }
+    void supabase.auth.getSession().then(({ data }) => update(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => update(next))
     return () => data.subscription.unsubscribe()
   }, [])
 
   async function signOut() {
-    // 'local' only ends the session on this device, and works without a connection.
-    await supabase.auth.signOut({ scope: 'local' })
+    // 'local' only ends the session on this device. Without signal that can take half a minute,
+    // so after a moment the saved login is deleted here.
+    await Promise.race([supabase.auth.signOut({ scope: 'local' }), new Promise((resolve) => setTimeout(resolve, 2000))])
+    forgetSavedSession()
+    setSession(null)
     await clearCache()
   }
 

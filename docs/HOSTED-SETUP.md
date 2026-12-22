@@ -14,10 +14,10 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 2. [Create the project and its database](#2-create-the-project-and-its-database) (Claude) ✅
 3. [Merge M0 into `main`](#3-merge-m0-into-main) (you) ✅
 4. [Connect Cloudflare to GitHub](#4-connect-cloudflare-to-github) (you, with values from Claude) ✅
-5. [Connect 5aside.site](#5-connect-5asidesite) (you) ✅, except Always Use HTTPS
-6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you)
-7. [Send the login codes from 5aside.site](#7-send-the-login-codes-from-5asidesite) (you)
-8. [Set up the login email](#8-set-up-the-login-email) (you)
+5. [Connect 5aside.site](#5-connect-5asidesite) (you) ✅
+6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you) ✅
+7. [Send the login codes from 5aside.site](#7-send-the-login-codes-from-5asidesite) (you) ✅
+8. [Set up the login email](#8-set-up-the-login-email) (you) ✅
 9. [Install on your phone and log in](#9-install-on-your-phone-and-log-in) (you, then Claude checks)
 
 ## 1. Sign in the project's Supabase connection
@@ -56,7 +56,7 @@ Cloudflare publishes the `main` branch, which only has the docs until this is me
 
 ## 4. Connect Cloudflare to GitHub
 
-Every push to `main` will then deploy the app, and every other branch gets a preview link.
+Every push to `main` will then deploy the app.
 
 1. In the Cloudflare dashboard, in the separate account made for 5aside: **Workers & Pages → Create application → GitHub**. Connect GitHub and pick `edualves96/peladinhas`.
 2. Fill in:
@@ -75,8 +75,8 @@ Every push to `main` will then deploy the app, and every other branch gets a pre
    | `VITE_SUPABASE_URL` | `https://dxdrhmvlftbhbjshyiyk.supabase.co` |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_dLeGSfXQGObwA2-xIpcw_g_JWQkzTwY` |
 
-   If preview builds have their own settings (**Settings → Builds → Previews**), add the same two variables there.
 4. Deploy. When the build finishes, the app's address is shown, for example `https://5aside.<your-subdomain>.workers.dev`.
+5. Under **Settings → Builds → Previews Base**, turn off **Builds for Preview branches**. Cloudflare otherwise tries to build a test copy of every other branch, including the demo's `gh-pages`, and shows a red check on each pull request. The tests on GitHub still run, and the demo already does the job of a preview. To use previews one day, add `"previews": {}` to `wrangler.jsonc` first: `npx wrangler preview` refuses to run without it.
 
 If you build the app on this PC, it uses the local Supabase from `.env.local`. That's why there's no local deploy command: it would publish an app pointing at your computer.
 
@@ -120,7 +120,7 @@ Supabase's free plan only lets you edit the login emails once your own sender is
 
    | Field | Value |
    | --- | --- |
-   | Sender email | `codigo@5aside.site` |
+   | Sender email | `noreply@5aside.site` (any name before the @ works) |
    | Sender name | `5aside` |
    | Host | `smtp.resend.com` |
    | Port | `465` |
@@ -144,6 +144,7 @@ The app logs in with a 6-digit code instead of a link. On an iPhone, a link in a
 
    - **Subject:** `O teu código 5aside`
    - **Body:** delete what's there and paste the whole of `supabase/templates/login_code.html` from this repo.
+   - **Wait 10 minutes after saving.** Supabase's login server keeps each email's text for up to 10 minutes, and saving doesn't clear it. Until then it can still send the old email.
    - **Test both:** log in, log out, then log in again with the same email. The second email uses the other template. If it has a link instead of a code, **Magic link** still has Supabase's default text. The app ignores links, so tapping it does nothing.
 2. Go to **Authentication → Sign In / Providers → Email**. Change **Email OTP Length** from 8, the value it had on our project, to **6**. The app only accepts 6 digits.
 

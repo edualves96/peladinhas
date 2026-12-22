@@ -1,0 +1,138 @@
+import type { Position } from '@/lib/positions'
+import type { Role } from './teams'
+
+// What the game screens read and do. As with teams, two sources implement it: the real
+// database (liveGames.ts) and the demo (demo.ts).
+
+export type RsvpStatus = 'going' | 'maybe' | 'not_going'
+export type GameKind = 'game' | 'training'
+
+export interface PlayerVM {
+  id: string
+  /** Empty for someone who has left the team: their name is no longer ours to show. */
+  name: string
+  initials: string
+  position: Position | null
+  isMe: boolean
+  isCaptain: boolean
+  /** Null: hasn't answered, or took the answer back. */
+  status: RsvpStatus | null
+  late: boolean
+}
+
+export interface GuestVM {
+  id: string
+  name: string
+  initials: string
+  /** Who brought them. Null when it isn't a teammate we can name. */
+  addedBy: { name: string; isMe: boolean } | null
+  canRemove: boolean
+}
+
+export interface GameVM {
+  id: string
+  kind: GameKind
+  startsAt: string
+  endsAt: string
+  /** After this, answers still count but are marked as late. */
+  deadline: string
+  deadlineHours: number
+  /** Part of a weekly series that is still going. */
+  repeats: boolean
+  cancelled: boolean
+  venue: { name: string; address: string }
+  costCents: number
+  minPlayers: number
+  /** Everyone in the team, me first. */
+  players: PlayerVM[]
+  guests: GuestVM[]
+}
+
+export interface GameDetailVM {
+  team: { id: string; name: string }
+  role: Role
+  game: GameVM
+}
+
+export interface GamesVM {
+  team: { id: string; name: string }
+  role: Role
+  /** From now on, soonest first. */
+  games: GameVM[]
+  /** Pitches used before, to pick from. */
+  venues: { name: string; address: string }[]
+}
+
+/** A day and an hour in Portugal, as typed. The database turns them into a moment. */
+export interface GameInput {
+  /** "2026-12-24" */
+  date: string
+  /** "21:00" */
+  time: string
+  durationMinutes: number
+  venue: string
+  address: string
+  minPlayers: number
+  costCents: number
+  deadlineHours: number
+}
+
+export interface Answer {
+  status: RsvpStatus | null
+  late: boolean
+}
+
+export interface GamesApi {
+  /** Coming games of the chosen team, or of the first one when none is chosen. */
+  getGames(teamId: string | null): Promise<GamesVM>
+  /** Any game I can see, whichever team is on screen. */
+  getGame(gameId: string): Promise<GameDetailVM>
+  createGame(teamId: string, kind: GameKind, input: GameInput, weekly: boolean): Promise<string>
+  /** "next" also changes the later games of a weekly series. */
+  updateGame(gameId: string, input: GameInput, scope: 'one' | 'next'): Promise<void>
+  setCancelled(gameId: string, cancelled: boolean): Promise<void>
+  /** Keeps this game and deletes the later ones. */
+  stopRepeating(gameId: string): Promise<void>
+  /** `tappedAt` is by this device's clock. Returns the answer that counts now, which is another one if I answered later somewhere else. */
+  setRsvp(gameId: string, status: RsvpStatus | null, tappedAt: number): Promise<Answer>
+  addGuest(gameId: string, name: string): Promise<string>
+  removeGuest(guestId: string): Promise<void>
+}
+
+/** Me first, then the captain, then by name. */
+export const byMeCaptainName = (a: PlayerVM, b: PlayerVM) =>
+  Number(b.isMe) - Number(a.isMe) || Number(b.isCaptain) - Number(a.isCaptain) || a.name.localeCompare(b.name, 'pt')
+
+export function tally(game: GameVM) {
+  const count = (status: RsvpStatus | null) => game.players.filter((p) => p.status === status).length
+  const going = count('going') + game.guests.length
+  return {
+    going,
+    maybe: count('maybe'),
+    notGoing: count('not_going'),
+    noAnswer: count(null),
+    missing: Math.max(0, game.minPlayers - going),
+    costEachCents: Math.round(game.costCents / game.minPlayers),
+  }
+}
+
+export const myStatus = (game: GameVM): RsvpStatus | null => game.players.find((p) => p.isMe)?.status ?? null
+
+export function withMyAnswer(game: GameVM, answer: Answer): GameVM {
+  return { ...game, players: game.players.map((p) => (p.isMe ? { ...p, ...answer } : p)) }
+}
+
+/** open → late (still counts, marked) → started → over. Or cancelled. */
+export function answering(game: GameVM, now = Date.now()): 'open' | 'late' | 'started' | 'over' | 'cancelled' {
+  if (game.cancelled) return 'cancelled'
+  if (now >= new Date(game.endsAt).getTime()) return 'over'
+  if (now >= new Date(game.startsAt).getTime()) return 'started'
+  return now > new Date(game.deadline).getTime() ? 'late' : 'open'
+}
+
+/** Before the start, and not cancelled: answers, guests and changes are possible. */
+export const isOpen = (game: GameVM) => ['open', 'late'].includes(answering(game))
+
+/** Opens the pitch in Google Maps: the app on a phone that has it, the website otherwise. */
+export const mapUrl = (venue: { name: string; address: string }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([venue.name, venue.address].filter(Boolean).join(', '))}`

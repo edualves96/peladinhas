@@ -9,7 +9,7 @@ import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
 import { SimulateJoins } from './SimulateJoins'
 import { TeamSwitcher } from './TeamSwitcher'
-import { initials, monthShort, time, weekdayPlural } from '@/lib/format'
+import { initials, monthShort, time, weekdayPlural, year } from '@/lib/format'
 
 /** Members, roles and the captain's player score. */
 export function TeamPage() {
@@ -50,7 +50,7 @@ export function TeamPage() {
     setCopied(true)
   }
 
-  const since = `${monthShort(info.createdAt).toLowerCase()} ${new Date(info.createdAt).getFullYear()}`
+  const since = `${monthShort(info.createdAt).toLowerCase()} ${year(info.createdAt)}`
   const schedule = info.gameTime ? `${weekdayPlural(info.gameTime)} às ${time(info.gameTime)}` : ''
 
   const header = (

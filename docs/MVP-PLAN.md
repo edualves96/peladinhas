@@ -13,17 +13,17 @@ Each milestone ends with something you can install and use. The real group start
 - PWA: manifest, icons, service worker with an offline app shell, and the "Sem ligação" banner.
 - Supabase: a local stack through the CLI, plus a hosted project (free plan). Migration 1: `profiles` and the `private` helper schema.
 - Login with a 6-digit email code, then a first-login screen for name and position.
-- Deploy to Cloudflare over HTTPS, with a preview link for each push.
+- Deploy to Cloudflare over HTTPS on every merge to `main`.
 
 **Done when:** you install the app on your phone from the HTTPS link and log in with a code.
 
-**Status (2026-12-22): live.** https://5aside.site runs the app, and logging in with a code from the email works. The hosted project lives in your second Supabase account and the site in a separate Cloudflare account; [HOSTED-SETUP.md](HOSTED-SETUP.md) has every step. Installing it on your phone is the one part not confirmed yet.
+**Status (2026-12-22): live.** https://5aside.site runs the app, and logging in with a code from the email works, for a first login and for later ones. The hosted project lives in your second Supabase account and the site in a separate Cloudflare account; [HOSTED-SETUP.md](HOSTED-SETUP.md) has every step. Installing it on your phone is the one part not confirmed yet.
 
 - **Decided:**
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
   - Local Supabase uses ports 55321–55329, so it can run alongside AIMentoring's local stack.
   - New Supabase projects don't expose tables to the app until they're granted, so every migration grants what it needs. Migration `20261216110000_data_api_grants` makes the local database behave the same way.
-  - Deploys come from Cloudflare Workers Builds on each push. The Supabase URL and key are Cloudflare build variables, and there's no local deploy command.
+  - Deploys come from Cloudflare Workers Builds on each merge to `main`. The Supabase URL and key are Cloudflare build variables, and there's no local deploy command.
 
 ## M1 — Teams
 
@@ -38,15 +38,15 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** your group's 10–15 players are in the team on their phones.
 
-**Status (2026-12-22): built and tested locally.**
-- Everything above works on the local database, tried with two players at once. That includes joining from a link while logged out, being removed, and an old link after the admin renews it.
+**Status (2026-12-22): live.** Pull request 2 is merged and https://5aside.site runs it. No real team has been created on it yet.
+- Everything above was tested on the local database, tried with two players at once. That includes joining from a link while logged out, being removed, and an old link after the admin renews it.
 - The 15-member limit holds when people join at the same moment: 10 tried for 3 places, and exactly 3 got in.
 - Added on the way: football or futsal positions, an admin who can renew the invite link, and closing a team when its admin is the last one in it.
 - The live database got the two M1 migrations on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
 
 ## M2 — Games and attendance
 
-- Venues: name, address and a map pin, plus "Abrir no mapa" (opens Google or Apple Maps).
+- Venues: a typed name and address, plus "Abrir no mapa". The exact map pin moved to M6, which is what needs it.
 - One-off games and weekly series ("todas as quintas às 21:00"). The pg_cron job creates the next 4 weeks.
 - Attendance poll: Vou / Talvez / Não vou, a minimum (default 10, the captain can change it), and a deadline.
   - More than 10 saying "Vou" is fine.
@@ -56,6 +56,12 @@ Each milestone ends with something you can install and use. The real group start
 - Home screen as in the mockup: next game card, "A seguir", bottom navigation.
 
 **Done when:** the group answers Thursday's game in the app, including someone who votes with no signal and syncs later.
+
+**Status (2026-12-22): built and tested, and the live database is ready. Merging the pull request puts it live.**
+- Tried with two players at once, on phone and computer sizes: booking, answering, guests, changing one game or all the next ones, cancelling, late answers, stopping a weekly game.
+- Voting with no signal works even when the login has expired and the app is closed and opened again. The answer goes out as soon as the signal is back, with the time it was tapped.
+- The live database got the migration `20261222180000_games` on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
+- Still to do: check that the nightly job `create-weekly-games` ran on the live database (03:10 UTC), and try voting with no signal on a real phone.
 
 ## M3 — Notifications ⭐ the real group starts here
 
@@ -118,6 +124,6 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
 | M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
-| M2 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
+| M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | Picked after a quick test |
 | M4 | Who can create polls | Admin and captain (could later become a team setting) |

@@ -9,7 +9,9 @@ export const queryClient = new QueryClient({
     queries: {
       // Keep data long enough to survive a week offline; the persister saves it to IndexedDB.
       gcTime: WEEK,
-      staleTime: 30_000,
+      // Opening the app or a screen asks again, so a game booked a moment ago is there. The saved
+      // copy shows meanwhile. These few seconds only spare the same question from parts of one screen.
+      staleTime: 5_000,
       networkMode: 'offlineFirst',
       retry: 1,
     },

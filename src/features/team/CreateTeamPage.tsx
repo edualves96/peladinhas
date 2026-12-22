@@ -12,7 +12,7 @@ import { DAYS_MONDAY_FIRST } from '@/lib/format'
 
 const THURSDAY = 3
 
-/** A new team. Whoever creates it is admin and captain. The demo also asks for its weekly game (M2 in the real app). */
+/** A new team. Whoever creates it is admin and captain. The demo also asks for its weekly game, to show it all in one go. */
 export function CreateTeamPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()

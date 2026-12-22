@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { answering, tally } from '@/data/games'
 import { createDemoApi } from './api'
 import { balanceSides } from './balance'
 import { createDemoClient } from './client'
@@ -56,6 +57,69 @@ describe('attendance', () => {
     const detail = await api.getEvent('e-next')
     expect(detail.going.filter((p) => p.isGuest).map((p) => p.name)).toEqual(['Carlos N.', 'Rafael M.'])
     expect(detail.card.going).toBe(8)
+  })
+})
+
+describe('games', () => {
+  const input = { date: '2026-12-30', time: '20:30', durationMinutes: 90, venue: 'Pavilhão Novo', address: 'Rua B, Lisboa', minPlayers: 12, costCents: 6000, deadlineHours: 24 }
+  const days = (games: { startsAt: string }[]) => games.map((g) => new Date(g.startsAt).getDate())
+
+  it('the captain books a weekly game, and it comes with the next 4 weeks', async () => {
+    const { api } = setup()
+    const before = (await api.getGames()).games.length
+    const id = await api.createGame('game', input, true)
+    const { games, venues } = await api.getGames()
+    expect(games).toHaveLength(before + 4)
+    expect(venues.map((v) => v.name)).toContain('Pavilhão Novo')
+    expect((await api.getGame(id)).game).toMatchObject({ repeats: true, cancelled: false, minPlayers: 12, venue: { name: 'Pavilhão Novo', address: 'Rua B, Lisboa' } })
+  })
+
+  it('changes one game, or that one and the next ones', async () => {
+    const { api } = setup()
+    await api.updateGame('e-next', { ...input, date: '2026-12-23' }, 'one')
+    const weekly = async () => (await api.getGames()).games.filter((g) => g.kind === 'game')
+    expect(days(await weekly())).toEqual([23, 31])
+    await api.updateGame('e-next', { ...input, date: '2026-12-22' }, 'next')
+    expect(days(await weekly())).toEqual([22, 30])
+    expect((await api.getGame('e-next')).game.players.filter((p) => p.status === 'going')).toHaveLength(6)
+  })
+
+  it('cancels and puts back, and stops repeating', async () => {
+    const { api } = setup()
+    await api.setCancelled('e-next', true)
+    await expect(api.setRsvp('e-next', 'going')).rejects.toThrow('game_cancelled')
+    await api.setCancelled('e-next', false)
+    await api.stopRepeating('e-next')
+    const games = (await api.getGames()).games.filter((g) => g.kind === 'game')
+    expect(games.map((g) => [g.id, g.repeats])).toEqual([['e-next', false]])
+  })
+
+  it('counts a guest and says who brought them, and marks an answer after the deadline', async () => {
+    let now = SAT
+    const { api } = setup(() => now)
+    const id = await api.addGuest('e-next', ' Zé ')
+    let { game } = await api.getGame('e-next')
+    expect(game.guests).toMatchObject([{ name: 'Zé', addedBy: { isMe: true }, canRemove: true }])
+    expect(tally(game)).toMatchObject({ going: 7, missing: 3, noAnswer: 2 })
+    await api.removeGuest(id)
+    now = new Date(2026, 11, 24, 10, 0)
+    expect(await api.setRsvp('e-next', 'going')).toEqual({ status: 'going', late: true })
+    game = (await api.getGame('e-next')).game
+    expect(answering(game, now.getTime())).toBe('late')
+    now = new Date(2026, 11, 24, 21, 30)
+    await expect(api.setRsvp('e-next', 'maybe')).rejects.toThrow('game_started')
+  })
+
+  it('is only changed by the captain and the admin', async () => {
+    const { api, client } = setup()
+    await client.auth.signOut()
+    const id = (await client.auth.signInAsNewPlayer())!.user.id
+    await client.from('profiles').upsert({ id, display_name: 'Novo', position: 'mid' }).select('*').single()
+    await expect(api.createGame('game', input, false)).rejects.toThrow('not_staff')
+    await expect(api.updateGame('e-next', input, 'one')).rejects.toThrow('not_staff')
+    await expect(api.setCancelled('e-next', true)).rejects.toThrow('not_staff')
+    await expect(api.stopRepeating('e-next')).rejects.toThrow('not_staff')
+    await expect(api.addGuest('e-next', 'Zé')).resolves.toBeTruthy()
   })
 })
 

@@ -1,4 +1,5 @@
 import { getDemoApi } from '@/demo/api'
+import type { GamesApi } from './games'
 import type { TeamsApi } from './teams'
 
 // Teams from the demo. Each demo account has one team, so the team id isn't needed there.
@@ -16,5 +17,21 @@ export const demoTeams = (): TeamsApi => {
     makeAdmin: (_teamId, memberId) => demo.makeAdmin(memberId),
     removeMember: (_teamId, memberId) => demo.removeMember(memberId),
     leaveTeam: () => demo.leaveTeam(),
+  }
+}
+
+/** Games from the demo. */
+export const demoGames = (): GamesApi => {
+  const demo = getDemoApi()
+  return {
+    getGames: () => demo.getGames(),
+    getGame: (gameId) => demo.getGame(gameId),
+    createGame: (_teamId, kind, input, weekly) => demo.createGame(kind, input, weekly),
+    updateGame: (gameId, input, scope) => demo.updateGame(gameId, input, scope),
+    setCancelled: (gameId, cancelled) => demo.setCancelled(gameId, cancelled),
+    stopRepeating: (gameId) => demo.stopRepeating(gameId),
+    setRsvp: (gameId, status) => demo.setRsvp(gameId, status),
+    addGuest: (gameId, name) => demo.addGuest(gameId, name),
+    removeGuest: (guestId) => demo.removeGuest(guestId),
   }
 }

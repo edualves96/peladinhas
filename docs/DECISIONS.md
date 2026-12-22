@@ -115,6 +115,24 @@ Each player picks one:
 - a **football** position: Defesa, Médio or Avançado;
 - a **futsal** position: Fixo, Ala or Pivô.
 
+## Games and voting (decided by the owner, 2026-12-22)
+
+- **Voting closes 24 hours before the game.** The captain can change that for each game.
+- **An answer can still change after that, until the game starts**, but it's marked as late so the captain notices.
+- **Any member can add a guest** to a game, and their name shows next to the guest. Only the captain, the admin or whoever added the guest can remove them.
+- **The pitch is a typed name and address**, with an "Abrir no mapa" button. The exact map pin waits for "find a player" (M6), which is what needs it.
+
+## Decided while building games (2026-12-22, to be confirmed by the owner)
+
+- Only the captain and the admin create, change or cancel games.
+- A game booked less than 24 hours ahead has no earlier deadline: people answer until it starts.
+- Changing a weekly game asks whether it's just this one, or this one and the next ones. Answers already given are kept.
+  - "And the next ones" means all of them, including one that was moved on its own. The form says so before saving.
+- "Deixar de repetir" keeps the game you're looking at and deletes the later ones.
+- A cancelled game stays visible, marked "Cancelado", until its time has passed. It can be put back.
+- Someone who leaves the team loses their answers for games that haven't started.
+- Times are always Portugal mainland time (`Europe/Lisbon`), in summer and winter.
+
 ## Decided while building teams (2026-12-22, to be confirmed by the owner)
 
 - **Any member can share the invite link.** Only the admin can renew it.

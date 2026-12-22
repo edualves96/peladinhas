@@ -8,7 +8,7 @@ import { DemoLoginPage } from '@/features/auth/DemoLoginPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfileSetupPage } from '@/features/profile/ProfileSetupPage'
 import { useProfile } from '@/features/profile/useProfile'
-import { useDemoLiveData } from '@/data/queries'
+import { useDemoLiveData, useSendAnswers } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
 import { ProfileContext } from './profileContext'
@@ -23,13 +23,14 @@ export function RootLayout() {
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
-      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={invited ? () => <InviteHint /> : undefined} />}
+      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} accessToken={session.access_token} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={invited ? () => <InviteHint /> : undefined} />}
     </div>
   )
 }
 
-function SignedIn({ userId }: { userId: string }) {
+function SignedIn({ userId, accessToken }: { userId: string; accessToken: string }) {
   const { t } = useTranslation()
+  useSendAnswers(userId, accessToken)
   const profile = useProfile(userId)
 
   if (profile.isPending) return <Splash />

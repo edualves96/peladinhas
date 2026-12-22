@@ -1,0 +1,135 @@
+import { initials } from '@/lib/format'
+import { toPosition } from '@/lib/positions'
+import { supabase } from '@/lib/supabase'
+import { byMeCaptainName, type GameInput, type GamesApi, type GameVM, type PlayerVM, type RsvpStatus } from './games'
+import { done, me, must, pickTeam } from './live'
+import { RefusedError, roleOf } from './teams'
+
+// Games from the real database.
+
+const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players,
+  venues(name, address), event_series(active), rsvps(user_id, status, late), event_guests(id, name, added_by, created_at)` as const
+
+const selectGames = () => supabase.from('events').select(GAME)
+type GameRow = NonNullable<Awaited<ReturnType<typeof selectGames>>['data']>[number]
+
+const selectMembers = (teamId: string) => supabase.from('team_members').select('user_id, profiles(display_name, position)').eq('team_id', teamId)
+type MemberRow = NonNullable<Awaited<ReturnType<typeof selectMembers>>['data']>[number]
+
+interface TeamRow {
+  id: string
+  name: string
+  admin_id: string
+  captain_id: string
+}
+
+function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: string): GameVM {
+  const nameOf = new Map(members.map((m) => [m.user_id, m.profiles.display_name]))
+  const answers = new Map(row.rsvps.map((r) => [r.user_id, r]))
+  const player = (id: string, name: string, position: string | null): PlayerVM => ({
+    id,
+    name,
+    initials: name ? initials(name) : '?',
+    position: toPosition(position),
+    isMe: id === userId,
+    isCaptain: id === team.captain_id,
+    status: (answers.get(id)?.status ?? null) as RsvpStatus | null,
+    late: answers.get(id)?.late ?? false,
+  })
+  return {
+    id: row.id,
+    kind: row.kind as GameVM['kind'],
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    deadline: row.rsvp_deadline,
+    deadlineHours: row.deadline_hours,
+    repeats: row.event_series?.active ?? false,
+    cancelled: row.status === 'cancelled',
+    venue: { name: row.venues.name, address: row.venues.address },
+    costCents: row.cost_cents,
+    minPlayers: row.min_players,
+    players: [
+      ...members.map((m) => player(m.user_id, m.profiles.display_name, m.profiles.position)),
+      // Someone who played and has since left the team still counts in that game.
+      ...row.rsvps.filter((r) => r.status && !nameOf.has(r.user_id)).map((r) => player(r.user_id, '', null)),
+    ].sort(byMeCaptainName),
+    guests: row.event_guests
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((g) => {
+        const name = g.added_by ? nameOf.get(g.added_by) : undefined
+        return {
+          id: g.id,
+          name: g.name,
+          initials: initials(g.name),
+          addedBy: name ? { name, isMe: g.added_by === userId } : null,
+          canRemove: g.added_by === userId || roleOf(team, userId).isStaff,
+        }
+      }),
+  }
+}
+
+const settings = (input: GameInput) => ({
+  p_date: input.date,
+  p_time: input.time,
+  p_duration_minutes: input.durationMinutes,
+  p_venue: input.venue,
+  p_address: input.address,
+  p_min_players: input.minPlayers,
+  p_cost_cents: input.costCents,
+  p_deadline_hours: input.deadlineHours,
+})
+
+export const liveGames: GamesApi = {
+  async getGames(teamId) {
+    const userId = me()
+    const team = await pickTeam(teamId)
+    const [members, games, venues] = await Promise.all([
+      selectMembers(team.id),
+      selectGames().eq('team_id', team.id).gt('ends_at', new Date().toISOString()).order('starts_at').limit(60),
+      supabase.from('venues').select('name, address').eq('team_id', team.id).order('updated_at', { ascending: false }).limit(6),
+    ])
+    const memberRows = must(members)
+    return {
+      team: { id: team.id, name: team.name },
+      role: roleOf(team, userId),
+      games: must(games).map((row) => toGame(row, memberRows, team, userId)),
+      venues: must(venues),
+    }
+  },
+
+  async getGame(gameId) {
+    const userId = me()
+    const result = await selectGames().eq('id', gameId).maybeSingle()
+    // 22P02: the link has something that isn't an id at all.
+    if (result.error && result.error.code !== '22P02') done(result)
+    const row = result.data
+    if (!row) throw new RefusedError('game_not_found')
+    const [team, members] = await Promise.all([
+      supabase.from('teams').select('id, name, admin_id, captain_id').eq('id', row.team_id).single(),
+      selectMembers(row.team_id),
+    ])
+    const teamRow = must(team)
+    return { team: { id: teamRow.id, name: teamRow.name }, role: roleOf(teamRow, userId), game: toGame(row, must(members), teamRow, userId) }
+  },
+
+  createGame: async (teamId, kind, input, weekly) => must(await supabase.rpc('create_event', { p_team_id: teamId, p_kind: kind, ...settings(input), p_weekly: weekly })),
+  updateGame: async (gameId, input, scope) => done(await supabase.rpc('update_event', { p_event_id: gameId, ...settings(input), p_scope: scope })),
+  setCancelled: async (gameId, cancelled) => done(await supabase.rpc('set_event_cancelled', { p_event_id: gameId, p_cancelled: cancelled })),
+  stopRepeating: async (gameId) => done(await supabase.rpc('stop_series', { p_event_id: gameId })),
+
+  async setRsvp(gameId, status, tappedAt) {
+    // First renews the login if it's due, however long that takes. Then the clock starts: with one
+    // bar of signal a request can hang for minutes, and it's better to say so and try again.
+    await supabase.auth.getSession()
+    // How long ago it was tapped, worked out after any wait. The server's clock does the rest.
+    const age = Math.max(0, Date.now() - tappedAt) / 1000
+    // The generated types don't know that an empty status is allowed: it takes the answer back.
+    const vote = { p_event_id: gameId, p_status: status as string, p_age_seconds: age }
+    const [answer] = must(await supabase.rpc('set_rsvp', vote).abortSignal(AbortSignal.timeout(10_000)))
+    if (!answer) throw new Error('set_rsvp returned nothing')
+    return { status: answer.status as RsvpStatus | null, late: answer.late }
+  },
+
+  addGuest: async (gameId, name) => must(await supabase.rpc('add_guest', { p_event_id: gameId, p_name: name })),
+  removeGuest: async (guestId) => done(await supabase.rpc('remove_guest', { p_guest_id: guestId })),
+}

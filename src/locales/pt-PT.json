@@ -57,7 +57,8 @@
   "home": {
     "hello": "Olá, {{name}}",
     "noTeamTitle": "Ainda não tens equipa",
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "unsent": "Tens respostas por enviar. Se saíres agora, perdem-se. Sair na mesma?"
   },
   "install": {
     "title": "Instala a app",
@@ -130,12 +131,12 @@
     "upNext": "A seguir",
     "game": "Jogo",
     "training": "Treino",
-    "eventLine": "{{venue}} · {{going}} vão · {{mine}}",
+    "eventLine": "{{mine}} · {{going}} vão · {{venue}}",
     "mine": {
-      "none": "ainda não respondeste",
-      "going": "vais",
-      "maybe": "talvez vás",
-      "not_going": "não vais"
+      "none": "Ainda não respondeste",
+      "going": "Vais",
+      "maybe": "Talvez vás",
+      "not_going": "Não vais"
     },
     "polls": "Sondagens abertas",
     "newPoll": "Nova sondagem",
@@ -151,14 +152,17 @@
     "trial_one": "Teste grátis: {{count}} dia",
     "trial_other": "Teste grátis: {{count}} dias",
     "youOwe": "Deves {{amount}} ao admin",
-    "nothingOwed": "Não deves nada"
+    "nothingOwed": "Não deves nada",
+    "schedule": "Marcar jogo",
+    "noGamesMember": "Não há jogos marcados. O capitão ou o admin marcam o próximo.",
+    "nextTraining": "Próximo treino"
   },
   "game": {
     "copyLink": "Copiar link do jogo",
     "linkCopied": "Link do jogo copiado.",
     "cost": "Campo {{total}} · ≈ {{each}} por jogador",
     "free": "Sem custo",
-    "past": "Este jogo já acabou.",
+    "past": "Já acabou.",
     "attendance": "Presenças",
     "deadline": "Até {{when}}, {{time}}",
     "minimum": "/ {{min}} mínimo",
@@ -176,7 +180,67 @@
     "youBibs": "Levas colete.",
     "youNoBibs": "Jogas sem colete.",
     "remind": "Lembrar por notificação",
-    "reminded": "Lembrete enviado"
+    "reminded": "Lembrete enviado",
+    "map": "Abrir no mapa",
+    "deadlineStart": "Até ao início",
+    "deadlineClosed": "Prazo terminado",
+    "lateNote": "O prazo já passou. Ainda podes responder até ao início, mas a resposta fica marcada como tardia.",
+    "late": "tarde",
+    "waiting": "Por enviar. A tua resposta segue assim que houver rede.",
+    "cancelled": "Cancelado",
+    "cancelledNote": "Já não é preciso responder.",
+    "started": "Já começou. As respostas estão fechadas.",
+    "addGuest": "Adicionar convidado",
+    "guestName": "Nome do convidado",
+    "guestAdd": "Adicionar",
+    "guestError": "Escreve o nome (pelo menos 2 letras).",
+    "guestOf": "convidado de {{name}}",
+    "guestOfMe": "teu convidado",
+    "removeGuest": "Tirar {{name}}",
+    "confirmRemoveGuest": "Tirar {{name}} deste jogo?",
+    "formerMember": "Ex-membro",
+    "manage": "Gerir",
+    "edit": "Editar",
+    "cancel": "Cancelar",
+    "confirmCancel": "Cancelar {{when}}? Continua à vista de todos, marcado como cancelado.",
+    "restore": "Voltar a marcar",
+    "stop": "Deixar de repetir",
+    "confirmStop": "Deixar de repetir? Este fica marcado. Os das semanas seguintes são apagados, com as respostas."
+  },
+  "gameForm": {
+    "new": "Marcar jogo",
+    "editGame": "Editar jogo",
+    "editTraining": "Editar treino",
+    "staffOnly": "Só o capitão e o admin marcam e mudam jogos.",
+    "closed": "Este jogo já não pode ser mudado.",
+    "kind": "Tipo",
+    "date": "Dia",
+    "time": "Hora",
+    "duration": "Duração",
+    "minutes": "{{count}} min",
+    "weekly": "Repetir todas as semanas",
+    "weeklyNote": "{{every}} às {{time}}. As próximas 4 semanas ficam sempre marcadas.",
+    "venue": "Campo",
+    "address": "Morada (opcional)",
+    "addressPlaceholder": "Rua e cidade, para abrir no mapa",
+    "known": "Campos já usados",
+    "min": "Mínimo de jogadores",
+    "price": "Preço do campo (€)",
+    "deadline": "Prazo para responder",
+    "deadlineStart": "Até ao início",
+    "deadlineHours_one": "{{count}} hora antes",
+    "deadlineHours_other": "{{count}} horas antes",
+    "deadlineNote": "Depois do prazo ainda dá para responder, mas a resposta fica marcada como tardia.",
+    "scope": "O que queres mudar?",
+    "scopeOne": "Só este",
+    "scopeNext": "Este e os seguintes",
+    "scopeNote": "Passam a ser {{every}} às {{time}}, com estes dados. Conta também para os que mudaste à parte.",
+    "create": "Marcar",
+    "save": "Guardar",
+    "errorDate": "Escolhe um dia e uma hora que ainda não passaram.",
+    "errorVenue": "Escreve o nome do campo (pelo menos 2 letras).",
+    "errorPrice": "Escreve um preço entre 0 e 1000 euros.",
+    "errorMin": "O mínimo é entre 2 e 30 jogadores."
   },
   "find": {
     "title": "Encontrar jogador",
@@ -390,11 +454,7 @@
   },
   "liveHome": {
     "fewPlayers": "Para um 5 contra 5 são precisos 10. Convida os teus colegas.",
-    "enoughPlayers": "Já há gente que chegue para um 5 contra 5.",
-    "invite": "Convidar jogadores",
-    "seeTeam": "Ver equipa",
-    "soonTitle": "Os jogos chegam em breve",
-    "soonText": "A seguir vais poder marcar os jogos da semana aqui e ver quem vai."
+    "invite": "Convidar jogadores"
   },
   "errors": {
     "team_full": "A equipa já está cheia.",
@@ -403,6 +463,15 @@
     "too_many_teams": "Já és admin de 5 equipas, que é o máximo.",
     "not_admin": "Só o admin pode fazer isto.",
     "not_captain": "Só o capitão pode mudar a pontuação.",
-    "not_member": "Essa pessoa já não está na equipa."
+    "not_member": "Essa pessoa já não está na equipa.",
+    "not_staff": "Só o capitão e o admin podem fazer isto.",
+    "bad_date": "Escolhe um dia e uma hora entre agora e daqui a um ano.",
+    "too_many_games": "A equipa já tem 60 jogos marcados, que é o máximo.",
+    "game_not_found": "Este jogo já não existe, ou já não estás na equipa.",
+    "game_started": "Já começou, por isso já não dá para mudar nada.",
+    "game_cancelled": "Foi cancelado, por isso já não dá para mudar nada.",
+    "not_your_guest": "Só quem trouxe este convidado, o capitão ou o admin o pode tirar.",
+    "too_many_guests": "Este jogo já tem 20 convidados, que é o máximo.",
+    "not_allowed": "Há um valor que não é válido. Revê o que escreveste."
   }
 }

@@ -6,7 +6,7 @@ import { InstallButton } from '@/components/InstallButton'
 import { IconChevron } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { useCurrentProfile } from '@/app/profileContext'
-import { confirmAndResetDemo, useMyTeams, useSwitchTeam } from '@/data/queries'
+import { confirmAndResetDemo, useMyTeams, useSwitchTeam, useUnsentAnswers } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { initials } from '@/lib/format'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -23,9 +23,17 @@ export function ProfilePage() {
   const navigate = useNavigate()
   const teams = useMyTeams()
   const switchTeam = useSwitchTeam()
+  const unsent = useUnsentAnswers()
   const [editing, setEditing] = useState(false)
 
   const currentPosition = toPosition(profile.position)
+
+  async function leave() {
+    if (unsent.any && !window.confirm(t('home.unsent'))) return
+    unsent.forget()
+    await signOut()
+    await navigate({ to: '/', replace: true })
+  }
 
   const header = (
     <header className="flex items-center gap-3.5 px-4 pb-2 pt-4">
@@ -96,7 +104,7 @@ export function ProfilePage() {
       )}
 
       <div className="mt-2 flex flex-col gap-2">
-        <SecondaryButton type="button" onClick={() => void signOut().then(() => navigate({ to: '/', replace: true }))}>
+        <SecondaryButton type="button" onClick={() => void leave()}>
           {t('home.signOut')}
         </SecondaryButton>
         {IS_DEMO && (

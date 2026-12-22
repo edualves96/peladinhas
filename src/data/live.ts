@@ -1,6 +1,6 @@
 import { initials } from '@/lib/format'
 import { toPosition } from '@/lib/positions'
-import { supabase } from '@/lib/supabase'
+import { savedSession, supabase } from '@/lib/supabase'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type MemberVM, type TeamsApi } from './teams'
 
 // Teams from the real database. The rules live there (see supabase/migrations): reads only return
@@ -10,46 +10,59 @@ import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type 
 const REFUSALS = [
   'team_full', 'invite_not_found', 'admin_must_hand_over', 'too_many_teams',
   'not_admin', 'not_captain', 'not_member', 'no_profile', 'not_signed_in',
+  'not_staff', 'bad_date', 'too_many_games', 'game_not_found', 'game_started', 'game_cancelled',
+  'not_your_guest', 'too_many_guests',
 ]
 
 export function toError(error: { code?: string; message: string }): Error {
   if (REFUSALS.includes(error.message)) return new RefusedError(error.message)
+  // The login couldn't be renewed, so the question went out as a logged-out visitor. Not an answer:
+  // what's saved on the device stays, and it works again once the login does.
+  if (error.message.startsWith('permission denied')) return new Error(error.message)
   // Refused by a rule on the table itself: no permission, or a value outside its limits.
   if (error.code === '42501' || error.code === '23514') return new RefusedError('not_allowed')
   return new Error(error.message)
 }
 
-function must<T>(result: { data: T; error: { code?: string; message: string } | null }): NonNullable<T> {
+export function must<T>(result: { data: T; error: { code?: string; message: string } | null }): NonNullable<T> {
   if (result.error) throw toError(result.error)
   return result.data as NonNullable<T>
 }
 
-function done(result: { error: { code?: string; message: string } | null }) {
+export function done(result: { error: { code?: string; message: string } | null }) {
   if (result.error) throw toError(result.error)
 }
 
-async function me(): Promise<string> {
-  const { data } = await supabase.auth.getSession()
-  if (!data.session) throw new RefusedError('not_signed_in')
-  return data.session.user.id
+export function me(): string {
+  const session = savedSession()
+  if (!session) throw new RefusedError('not_signed_in')
+  return session.user.id
+}
+
+/** The chosen team, or the first one when none is chosen or it's no longer mine. */
+export async function pickTeam(teamId: string | null) {
+  const teams = must(await supabase.from('teams').select('id, name, city, admin_id, captain_id, max_members, created_at').order('created_at'))
+  const team = teams.find((t) => t.id === teamId) ?? teams[0]
+  if (!team) throw new RefusedError('no_team')
+  return team
 }
 
 export const liveTeams: TeamsApi = {
   async getMyTeams() {
-    const userId = await me()
+    const userId = me()
     const teams = must(await supabase.from('teams').select('id, name, admin_id, captain_id').order('created_at'))
     return teams.map((t) => ({ id: t.id, name: t.name, role: roleOf(t, userId) }))
   },
 
   async getTeam(teamId) {
-    const userId = await me()
-    const teams = must(await supabase.from('teams').select('id, name, city, admin_id, captain_id, max_members, created_at').order('created_at'))
-    const team = teams.find((t) => t.id === teamId) ?? teams[0]
-    if (!team) throw new RefusedError('no_team')
-    const [membersResult, ratingsResult, inviteResult] = await Promise.all([
+    const userId = me()
+    const team = await pickTeam(teamId)
+    const [membersResult, ratingsResult, inviteResult, nextGameResult] = await Promise.all([
       supabase.from('team_members').select('user_id, profiles(display_name, position)').eq('team_id', team.id),
       supabase.from('member_ratings').select('user_id, score').eq('team_id', team.id),
       supabase.from('team_invites').select('code').eq('team_id', team.id).maybeSingle(),
+      supabase.from('events').select('starts_at, event_series!inner(active)').eq('team_id', team.id).eq('kind', 'game').eq('status', 'scheduled')
+        .eq('event_series.active', true).gt('ends_at', new Date().toISOString()).order('starts_at').limit(1),
     ])
     const role = roleOf(team, userId)
     const scores = new Map(must(ratingsResult).map((r) => [r.user_id, r.score]))
@@ -68,7 +81,7 @@ export const liveTeams: TeamsApi = {
       }
     })
     return {
-      team: { id: team.id, name: team.name, city: team.city, createdAt: team.created_at, max: team.max_members, gameTime: null },
+      team: { id: team.id, name: team.name, city: team.city, createdAt: team.created_at, max: team.max_members, gameTime: must(nextGameResult)[0]?.starts_at ?? null },
       role,
       members: members.sort(byMeThenName),
       canSeeScores: role.isStaff,

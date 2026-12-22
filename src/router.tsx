@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { RootLayout } from '@/app/RootLayout'
 import { BalancePage } from '@/features/game/BalancePage'
 import { FindPlayerPage } from '@/features/game/FindPlayerPage'
+import { EditGamePage, NewGamePage } from '@/features/game/GameFormPage'
 import { GamePage } from '@/features/game/GamePage'
-import { LiveHomePage } from '@/features/home/LiveHomePage'
-import { TeamHomePage } from '@/features/home/TeamHomePage'
+import { HomePage } from '@/features/home/HomePage'
 import { MoneyPage } from '@/features/money/MoneyPage'
 import { NewPollPage } from '@/features/polls/NewPollPage'
 import { PollPage } from '@/features/polls/PollPage'
@@ -23,7 +23,7 @@ const rootRoute = createRootRoute({
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: IS_DEMO ? TeamHomePage : LiveHomePage,
+  component: HomePage,
 })
 const teamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa', component: TeamPage })
 const newTeamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa/nova', component: CreateTeamPage })
@@ -35,18 +35,27 @@ const inviteRoute = createRoute({
   },
 })
 const profileRoute = createRoute({ getParentRoute: () => rootRoute, path: '/perfil', component: ProfilePage })
-const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute] as const
+const newGameRoute = createRoute({ getParentRoute: () => rootRoute, path: '/jogo/novo', component: NewGamePage })
+const gameRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/jogo/$eventId',
+  component: function Game() {
+    const { eventId } = gameRoute.useParams()
+    return <GamePage key={eventId} eventId={eventId} />
+  },
+})
+const editGameRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/jogo/$eventId/editar',
+  component: function EditGame() {
+    return <EditGamePage eventId={editGameRoute.useParams().eventId} />
+  },
+})
+const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, newGameRoute, gameRoute, editGameRoute] as const
 
-/** The screens past M1. Only built into the demo for now; each milestone moves its screens into the real app. */
+/** The screens past M2. Only built into the demo for now; each milestone moves its screens into the real app. */
 function createDemoRoutes() {
   const moneyRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pagamentos', component: MoneyPage })
-  const gameRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/jogo/$eventId',
-    component: function Game() {
-      return <GamePage eventId={gameRoute.useParams().eventId} />
-    },
-  })
   const findRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/jogo/$eventId/encontrar',
@@ -69,7 +78,7 @@ function createDemoRoutes() {
     },
   })
   const newPollRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sondagens/nova', component: NewPollPage })
-  return [moneyRoute, gameRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
+  return [moneyRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
 }
 
 // IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.

@@ -25,16 +25,11 @@ peladinhas/
   public/                     icons, manifest assets
   src/
     app/                      routes and layout (bottom nav, offline banner)
-    features/
-      auth/                   email code login, profile setup
-      teams/                  team, members, roles, invites
-      events/                 games, trainings, attendance votes, guests
-      polls/
-      money/                  pitch costs, shares, paid / confirmed
-      players/                "Aberto para jogo", find a player, invites
-      lineups/                balance sides
-      notifications/          inbox, push subscription, install guide
-    lib/                      supabase client, outbox, query persistence, dates
+    features/                 one folder per part of the app: auth, team, home, game, polls, money, profile
+    data/                     what the screens read and write: queries.ts, the outbox for unsent answers,
+                              and one source per build (live = Supabase, demo = in the browser)
+    demo/                     the demo's data and rules; left out of the real build
+    lib/                      supabase client, saved queries, dates, installing
     locales/pt-PT.json        (en.json later)
     sw.ts                     service worker: precache + push + notification click
   supabase/
@@ -47,7 +42,7 @@ peladinhas/
 
 Every table lives in `public` with RLS switched on. Helper functions live in a `private` schema that the API doesn't expose.
 
-**IDs are `uuid` and the client generates them, as UUIDv7.** A row created offline (a vote, a poll created at the pitch) needs its ID before it reaches the server. UUIDv7 is time-ordered, so the indexes stay compact. Rows the server creates itself (events from pg_cron, notifications, guests) use a database default; which one is decided in M0.
+**IDs are `uuid`, made by the database with `gen_random_uuid()`.** Everything created so far (teams, games, guests) needs a connection, and an answer given offline needs no ID of its own: its key is the game and the player. If something can later be created offline, such as a poll, the app will have to make its ID.
 
 **Types:**
 - Timestamps are `timestamptz`.
@@ -70,11 +65,11 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `venues` | `id`, `team_id`, `name`, `address`, `location geography(Point)`, `surface` | The exact pitch location. GiST index |
-| `event_series` | `id`, `team_id`, `kind` (`game/training`), `weekday`, `start_time`, `duration`, `venue_id`, `min_players`, `cost_cents`, `rsvp_deadline_before`, `timezone` (`Europe/Lisbon`), `active` | "Every Thursday at 21:00" |
-| `events` | `id`, `team_id`, `series_id`, `kind`, `starts_at`, `ends_at`, `venue_id`, `min_players` (default 10), `cost_cents`, `rsvp_deadline`, `status` (`scheduled/cancelled`) | **Each occurrence is a real row**, created 4 weeks ahead by a daily pg_cron job. Unique (`series_id`, `starts_at`), so the job can run safely more than once. Index (`team_id`, `starts_at`) |
-| `rsvps` | PK (`event_id`, `user_id`), `status` (`going/maybe/not_going`), `client_updated_at`, `synced_at` | Written only through `set_rsvp()`, which ignores a vote older than the one already stored |
-| `event_guests` | `id`, `event_id`, `name`, `user_id` (when the guest came from find-a-player), `added_by` | Counts toward "Vou", never toward the member limit |
+| `venues` | `id`, `team_id`, `name`, `address` | A pitch, typed by the captain and reused for the next game. `location geography(Point)` and its GiST index arrive in M6 |
+| `event_series` | `id`, `team_id`, `kind` (`game/training`), `starts_on` (its weekday is the day it repeats), `start_time`, `duration_minutes`, `venue_id`, `min_players`, `cost_cents`, `deadline_hours`, `active` | "Every Thursday at 21:00", always in Portugal mainland time. "This one and the next ones" ends the series and moves those games to a new one, so past games keep what they had |
+| `events` | `id`, `team_id`, `series_id`, `kind`, `starts_at`, `ends_at`, `venue_id`, `min_players` (default 10), `cost_cents`, `rsvp_deadline`, `status` (`scheduled/cancelled`) | **Each occurrence is a real row**, created 4 weeks ahead by a daily pg_cron job. Unique (`series_id`, `series_date`), so the job can run safely more than once. `series_date` is the day the series meant, so moving one game doesn't make the job create it again. Index (`team_id`, `starts_at`) |
+| `rsvps` | PK (`event_id`, `user_id`), `team_id`, `status` (`going/maybe/not_going`, or null when taken back), `answered_at` (when the player tapped), `late` | Written only through `set_rsvp()`, which ignores an answer older than the one already stored. The app sends how long ago the tap was, not the phone's clock. `late` is decided when the answer arrives: giving people more time can clear it, but changing a game never sets it |
+| `event_guests` | `id`, `event_id`, `team_id`, `name`, `added_by` (`user_id` arrives in M6, for guests from find-a-player) | Counts toward "Vou", never toward the member limit. At most 20 per game |
 | `player_invites` | `id`, `event_id`, `invited_user_id`, `invited_by`, `status` (`pending/accepted/declined/expired/cancelled`) | Unique (`event_id`, `invited_user_id`). Accepting creates the `event_guests` row |
 | `event_lineups` | `event_id`, `side` (`bibs/no_bibs`), `user_id` or `guest_id`, `confirmed_at` | Balance sides (M7) |
 
@@ -84,7 +79,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 |---|---|---|
 | `polls` | `id`, `team_id`, `created_by`, `question`, `closes_at` | Single choice in the MVP |
 | `poll_options` | `id`, `poll_id`, `label`, `position` | |
-| `poll_votes` | PK (`poll_id`, `user_id`), `option_id`, `client_updated_at` | The later vote wins, as with `rsvps` |
+| `poll_votes` | PK (`poll_id`, `user_id`), `option_id`, `answered_at` | The later vote wins, as with `rsvps` |
 | `expenses` | `id`, `team_id`, `event_id`, `kind` (`pitch/other`; `subscription` in v2), `description`, `total_cents`, `paid_by` | "I paid €50 for the pitch" |
 | `expense_shares` | `id`, `expense_id`, `user_id` or `guest_id`, `amount_cents`, `status` (`owed/claimed_paid/confirmed`) | The member taps "Já paguei" and the payer confirms. Money never moves through the app |
 | `notifications` | `id`, `user_id`, `type`, `payload jsonb`, `created_at`, `read_at` | The bell inbox, and the source for every push |
@@ -92,7 +87,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 ## Security (Row Level Security)
 
-- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. `can_see_event(event_id)` comes with M2.
+- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. `can_see_event(event_id)` comes with M6, when players from outside the team can be invited to one game. Until then a game is visible to its team.
   - They are `security definer`, check `auth.uid()` inside, and run with `set search_path = ''`.
   - Policies call them wrapped as `(select …)`, so each runs once per query rather than once per row.
 - **The team tables are read-only for the app.** Creating, joining, leaving, changing roles and scoring each go through a database function.
@@ -150,9 +145,10 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 |---|---|
 | App shell (HTML, JS, CSS, fonts, icons) | Precached by the service worker; opens with no connection |
 | Data (my teams, upcoming events with votes, open polls, money) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner |
-| Writes (attendance votes, poll votes, "Já paguei") | Shown on screen at once, then saved to the outbox with a client time. Sent when the connection is back, when the app opens or on the `online` event. Background Sync is a bonus where supported; iPhone doesn't have it |
-| Conflicts | A vote is one row per person, so the later client time wins. Payment statuses only move forward |
-| Online-only actions | Find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
+| Attendance answers (`src/data/outbox.ts`) | Shown at once and saved on the device, one per game, marked "Por enviar" until the server has them. Sent when the connection is back, the app opens or comes to the front, the login is renewed, and every 30 seconds while one is waiting. Poll votes and "Já paguei" will use the same outbox |
+| Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted), and the app says why. Payment statuses only move forward |
+| Login without signal | A login lasts an hour and is renewed by itself. With no signal, or a weak one, the renewal keeps trying instead of giving up (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
+| Online-only actions | Booking or changing games, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
 
 ## Notifications
 
