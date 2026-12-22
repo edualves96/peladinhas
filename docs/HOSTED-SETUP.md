@@ -14,7 +14,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 2. [Create the project and its database](#2-create-the-project-and-its-database) (Claude) ✅
 3. [Merge M0 into `main`](#3-merge-m0-into-main) (you) ✅
 4. [Connect Cloudflare to GitHub](#4-connect-cloudflare-to-github) (you, with values from Claude) ✅
-5. [Connect 5aside.site](#5-connect-5asidesite) (you) ✅, except Always Use HTTPS
+5. [Connect 5aside.site](#5-connect-5asidesite) (you) ✅
 6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you)
 7. [Send the login codes from 5aside.site](#7-send-the-login-codes-from-5asidesite) (you)
 8. [Set up the login email](#8-set-up-the-login-email) (you)
@@ -56,7 +56,7 @@ Cloudflare publishes the `main` branch, which only has the docs until this is me
 
 ## 4. Connect Cloudflare to GitHub
 
-Every push to `main` will then deploy the app, and every other branch gets a preview link.
+Every push to `main` will then deploy the app.
 
 1. In the Cloudflare dashboard, in the separate account made for 5aside: **Workers & Pages → Create application → GitHub**. Connect GitHub and pick `edualves96/peladinhas`.
 2. Fill in:
@@ -75,8 +75,8 @@ Every push to `main` will then deploy the app, and every other branch gets a pre
    | `VITE_SUPABASE_URL` | `https://dxdrhmvlftbhbjshyiyk.supabase.co` |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_dLeGSfXQGObwA2-xIpcw_g_JWQkzTwY` |
 
-   If preview builds have their own settings (**Settings → Builds → Previews**), add the same two variables there.
 4. Deploy. When the build finishes, the app's address is shown, for example `https://5aside.<your-subdomain>.workers.dev`.
+5. Under **Settings → Builds → Previews Base**, turn off **Builds for Preview branches**. Cloudflare otherwise tries to build a test copy of every other branch, including the demo's `gh-pages`, and shows a red check on each pull request. The tests on GitHub still run, and the demo already does the job of a preview. To use previews one day, add `"previews": {}` to `wrangler.jsonc` first: `npx wrangler preview` refuses to run without it.
 
 If you build the app on this PC, it uses the local Supabase from `.env.local`. That's why there's no local deploy command: it would publish an app pointing at your computer.
 

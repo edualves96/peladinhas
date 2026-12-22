@@ -13,7 +13,7 @@ Each milestone ends with something you can install and use. The real group start
 - PWA: manifest, icons, service worker with an offline app shell, and the "Sem ligação" banner.
 - Supabase: a local stack through the CLI, plus a hosted project (free plan). Migration 1: `profiles` and the `private` helper schema.
 - Login with a 6-digit email code, then a first-login screen for name and position.
-- Deploy to Cloudflare over HTTPS, with a preview link for each push.
+- Deploy to Cloudflare over HTTPS on every merge to `main`.
 
 **Done when:** you install the app on your phone from the HTTPS link and log in with a code.
 
@@ -23,7 +23,7 @@ Each milestone ends with something you can install and use. The real group start
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
   - Local Supabase uses ports 55321–55329, so it can run alongside AIMentoring's local stack.
   - New Supabase projects don't expose tables to the app until they're granted, so every migration grants what it needs. Migration `20261216110000_data_api_grants` makes the local database behave the same way.
-  - Deploys come from Cloudflare Workers Builds on each push. The Supabase URL and key are Cloudflare build variables, and there's no local deploy command.
+  - Deploys come from Cloudflare Workers Builds on each merge to `main`. The Supabase URL and key are Cloudflare build variables, and there's no local deploy command.
 
 ## M1 — Teams
 
@@ -38,8 +38,8 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** your group's 10–15 players are in the team on their phones.
 
-**Status (2026-12-22): built and tested locally.**
-- Everything above works on the local database, tried with two players at once. That includes joining from a link while logged out, being removed, and an old link after the admin renews it.
+**Status (2026-12-22): live.** Pull request 2 is merged and https://5aside.site runs it. No real team has been created on it yet.
+- Everything above was tested on the local database, tried with two players at once. That includes joining from a link while logged out, being removed, and an old link after the admin renews it.
 - The 15-member limit holds when people join at the same moment: 10 tried for 3 places, and exactly 3 got in.
 - Added on the way: football or futsal positions, an admin who can renew the invite link, and closing a team when its admin is the last one in it.
 - The live database got the two M1 migrations on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
