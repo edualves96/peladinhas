@@ -17,7 +17,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** you install the app on your phone from the HTTPS link and log in with a code.
 
-**Status (2026-12-22): live.** https://5aside.site runs the app, and logging in with a code from the email works. The hosted project lives in your second Supabase account and the site in a separate Cloudflare account; [HOSTED-SETUP.md](HOSTED-SETUP.md) has every step. Installing it on your phone is the one part not confirmed yet.
+**Status (2026-12-22): live.** https://5aside.site runs the app, and logging in with a code from the email works, for a first login and for later ones. The hosted project lives in your second Supabase account and the site in a separate Cloudflare account; [HOSTED-SETUP.md](HOSTED-SETUP.md) has every step. Installing it on your phone is the one part not confirmed yet.
 
 - **Decided:**
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.

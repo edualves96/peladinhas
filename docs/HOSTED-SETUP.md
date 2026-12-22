@@ -15,9 +15,9 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 3. [Merge M0 into `main`](#3-merge-m0-into-main) (you) ✅
 4. [Connect Cloudflare to GitHub](#4-connect-cloudflare-to-github) (you, with values from Claude) ✅
 5. [Connect 5aside.site](#5-connect-5asidesite) (you) ✅
-6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you)
-7. [Send the login codes from 5aside.site](#7-send-the-login-codes-from-5asidesite) (you)
-8. [Set up the login email](#8-set-up-the-login-email) (you)
+6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you) ✅
+7. [Send the login codes from 5aside.site](#7-send-the-login-codes-from-5asidesite) (you) ✅
+8. [Set up the login email](#8-set-up-the-login-email) (you) ✅
 9. [Install on your phone and log in](#9-install-on-your-phone-and-log-in) (you, then Claude checks)
 
 ## 1. Sign in the project's Supabase connection
@@ -120,7 +120,7 @@ Supabase's free plan only lets you edit the login emails once your own sender is
 
    | Field | Value |
    | --- | --- |
-   | Sender email | `codigo@5aside.site` |
+   | Sender email | `noreply@5aside.site` (any name before the @ works) |
    | Sender name | `5aside` |
    | Host | `smtp.resend.com` |
    | Port | `465` |
