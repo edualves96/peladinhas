@@ -11,7 +11,7 @@ function memory(): OutboxStorage & { saved: Map<string, Vote> } {
   return { saved, load: async () => [...saved.values()], save: async (v) => void saved.set(key(v), v), remove: async (v) => void saved.delete(key(v)) }
 }
 
-function setup(send: (vote: Vote, ago: number) => Promise<Answer>, storage = memory()) {
+function setup(send: (vote: Vote) => Promise<Answer>, storage = memory()) {
   const sent: Vote[] = []
   const outbox = createOutbox({ storage, onSent: (v) => void sent.push(v), send })
   return { outbox, storage, sent }
@@ -34,14 +34,10 @@ describe('answers waiting to be sent', () => {
     expect(storage.saved.size).toBe(0)
   })
 
-  it('stay on the device without signal, and go out with how long ago they were tapped', async () => {
+  it('stay on the device without signal, and go out with the time they were tapped', async () => {
     let signal = false
-    const ages: number[] = []
-    const { outbox, storage } = setup(async (v, ago) => {
-      if (!signal) return noSignal()
-      ages.push(ago)
-      return ok(v)
-    })
+    const { outbox, storage, sent } = setup((v) => (signal ? ok(v) : noSignal()))
+    const tappedAt = Date.now()
     await outbox.start('ana')
     await outbox.add(vote('g1', 'going'))
     expect(outbox.pending().get('ana:g1')).toMatchObject({ status: 'going', waiting: true })
@@ -50,7 +46,7 @@ describe('answers waiting to be sent', () => {
     signal = true
     vi.setSystemTime(Date.now() + 3_600_000)
     await outbox.flush()
-    expect(ages).toEqual([3_600_000])
+    expect(sent[0]!.tappedAt).toBe(tappedAt)
     expect(outbox.pending().size).toBe(0)
   })
 

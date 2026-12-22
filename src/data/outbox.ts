@@ -27,11 +27,10 @@ export interface OutboxStorage {
 
 interface OutboxOptions {
   storage: OutboxStorage
-  send(vote: Vote, tappedMsAgo: number): Promise<Answer>
+  send(vote: Vote): Promise<Answer>
   /** Called before the vote is dropped, so the screen never flickers back to the old answer. */
   onSent(vote: Vote, answer: Answer): void | Promise<void>
   online?: () => boolean
-  now?: () => number
   slowAfterMs?: number
   retryAfterMs?: number
 }
@@ -41,7 +40,7 @@ const keyOf = (vote: { userId: string; gameId: string }) => `${vote.userId}:${vo
 /** The server said no for good. Anything else (no signal, server down, login expired) is worth another try. */
 const isFinal = (error: unknown): error is RefusedError => error instanceof RefusedError && error.code !== 'not_signed_in'
 
-export function createOutbox({ storage, send, onSent, online = () => true, now = Date.now, slowAfterMs = 2000, retryAfterMs = 30_000 }: OutboxOptions) {
+export function createOutbox({ storage, send, onSent, online = () => true, slowAfterMs = 2000, retryAfterMs = 30_000 }: OutboxOptions) {
   const votes = new Map<string, Vote>()
   const waiting = new Set<string>()
   const refusals = new Map<string, string>()
@@ -75,7 +74,7 @@ export function createOutbox({ storage, send, onSent, online = () => true, now =
   async function sendOne(vote: Vote) {
     const slow = setTimeout(() => markWaiting(vote), slowAfterMs)
     try {
-      const answer = await send(vote, Math.max(0, now() - vote.tappedAt))
+      const answer = await send(vote)
       await onSent(vote, answer)
       drop(vote)
     } catch (error) {

@@ -8,6 +8,31 @@ const url = import.meta.env.VITE_SUPABASE_URL
 /** Where the login is saved on this device. The same name the client would choose by itself. */
 const sessionKey = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : ''
 
+/** Resolves when the browser has a connection. Also looks every 2 seconds: a phone waking up can miss the event. */
+function connection(): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!navigator.onLine) return
+      clearInterval(timer)
+      window.removeEventListener('online', check)
+      resolve()
+    }
+    const timer = setInterval(check, 2000)
+    window.addEventListener('online', check)
+    check()
+  })
+}
+
+/**
+ * Without signal, renewing the login waits instead of failing. After a failure the client holds off
+ * for a whole minute, so unsent answers would sit there well after the signal came back.
+ */
+const patientFetch: typeof fetch = async (input, init) => {
+  const target = input instanceof Request ? input.url : String(input)
+  if (target.includes('/auth/v1/token?grant_type=refresh_token')) await connection()
+  return fetch(input, init)
+}
+
 function createRealClient() {
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
@@ -23,6 +48,7 @@ function createRealClient() {
       // We log in with a typed code, never a link, so there is nothing to read from the URL.
       detectSessionInUrl: false,
     },
+    global: { fetch: patientFetch },
   })
 }
 
@@ -35,8 +61,8 @@ export const supabase: Client = IS_DEMO ? (demoClient as unknown as Client) : cr
 
 /**
  * The login saved on this device, even when it needs renewing and there's no signal to do it. The
- * client answers "no session" in that case (and takes up to 30 seconds), which would show the login
- * page to someone who only wants to see tonight's game. A login that really ended isn't saved any more.
+ * client can't answer then, which would leave out someone who only wants to see tonight's game.
+ * A login that really ended isn't saved any more.
  */
 export function savedSession(): Session | null {
   if (IS_DEMO) return null

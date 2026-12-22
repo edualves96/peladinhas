@@ -143,7 +143,7 @@ export function useGameAction<TArgs extends unknown[], TResult>(run: (api: Games
 const outbox = createOutbox({
   storage: deviceStorage(),
   online: () => IS_DEMO || navigator.onLine,
-  send: (vote, tappedMsAgo) => games().setRsvp(vote.gameId, vote.status, tappedMsAgo),
+  send: (vote) => games().setRsvp(vote.gameId, vote.status, vote.tappedAt),
   onSent: async (vote, answer) => {
     const key = ['app', vote.userId]
     // Anything loading right now may have been read before this answer arrived.

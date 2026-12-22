@@ -93,8 +93,8 @@ export interface GamesApi {
   setCancelled(gameId: string, cancelled: boolean): Promise<void>
   /** Keeps this game and deletes the later ones. */
   stopRepeating(gameId: string): Promise<void>
-  /** Returns the answer that counts now, which is another one if I answered later somewhere else. */
-  setRsvp(gameId: string, status: RsvpStatus | null, tappedMsAgo: number): Promise<Answer>
+  /** `tappedAt` is by this device's clock. Returns the answer that counts now, which is another one if I answered later somewhere else. */
+  setRsvp(gameId: string, status: RsvpStatus | null, tappedAt: number): Promise<Answer>
   addGuest(gameId: string, name: string): Promise<string>
   removeGuest(guestId: string): Promise<void>
 }

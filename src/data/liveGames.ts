@@ -117,10 +117,14 @@ export const liveGames: GamesApi = {
   setCancelled: async (gameId, cancelled) => done(await supabase.rpc('set_event_cancelled', { p_event_id: gameId, p_cancelled: cancelled })),
   stopRepeating: async (gameId) => done(await supabase.rpc('stop_series', { p_event_id: gameId })),
 
-  async setRsvp(gameId, status, tappedMsAgo) {
+  async setRsvp(gameId, status, tappedAt) {
+    // First renews the login if it's due, however long that takes. Then the clock starts: with one
+    // bar of signal a request can hang for minutes, and it's better to say so and try again.
+    await supabase.auth.getSession()
+    // How long ago it was tapped, worked out after any wait. The server's clock does the rest.
+    const age = Math.max(0, Date.now() - tappedAt) / 1000
     // The generated types don't know that an empty status is allowed: it takes the answer back.
-    const vote = { p_event_id: gameId, p_status: status as string, p_age_seconds: tappedMsAgo / 1000 }
-    // With one bar of signal a request can hang for minutes. Better to say so and try again.
+    const vote = { p_event_id: gameId, p_status: status as string, p_age_seconds: age }
     const [answer] = must(await supabase.rpc('set_rsvp', vote).abortSignal(AbortSignal.timeout(10_000)))
     if (!answer) throw new Error('set_rsvp returned nothing')
     return { status: answer.status as RsvpStatus | null, late: answer.late }
