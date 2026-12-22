@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "member_ratings": {
+                  Row: {
+                    "rated_by": string | null,"score": number,"team_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "rated_by"?: string | null,"score": number,"team_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "rated_by"?: string | null,"score"?: number,"team_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_ratings_rated_by_fkey"
+      columns: ["rated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_ratings_team_id_user_id_fkey"
+      columns: ["team_id","user_id"]
+isOneToOne: true
+      referencedRelation: "team_members"
+      referencedColumns: ["team_id","user_id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"locale": string,"position": string | null,"updated_at": string
                   }
@@ -37,13 +63,119 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"team_invites": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string | null,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"team_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_invites_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: true
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"team_members": {
+                  Row: {
+                    "joined_at": string,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "joined_at"?: string,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "joined_at"?: string,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_members_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teams": {
+                  Row: {
+                    "admin_id": string,"captain_id": string,"city": string,"created_at": string,"id": string,"max_members": number,"name": string,"subscription_status": string,"trial_ends_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id": string,"captain_id": string,"city": string,"created_at"?: string,"id"?: string,"max_members"?: number,"name": string,"subscription_status"?: string,"trial_ends_at"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "admin_id"?: string,"captain_id"?: string,"city"?: string,"created_at"?: string,"id"?: string,"max_members"?: number,"name"?: string,"subscription_status"?: string,"trial_ends_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teams_admin_is_member"
+      columns: ["id","admin_id"]
+isOneToOne: false
+      referencedRelation: "team_members"
+      referencedColumns: ["team_id","user_id"]
+    },{
+      foreignKeyName: "teams_captain_is_member"
+      columns: ["id","captain_id"]
+isOneToOne: false
+      referencedRelation: "team_members"
+      referencedColumns: ["team_id","user_id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "create_team":
+{ Args: { "p_city": string,"p_name": string }; Returns: string
+                           },
+"invite_preview":
+{ Args: { "p_code": string }; Returns: {
+              "admin_name": string,"already_member": boolean,"city": string,"max_members": number,"members": number,"name": string,"team_id": string
+            }[]
+                           },
+"join_team":
+{ Args: { "p_code": string }; Returns: string
+                           },
+"leave_team":
+{ Args: { "p_team_id": string }; Returns: undefined
+                           },
+"remove_member":
+{ Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"renew_invite":
+{ Args: { "p_team_id": string }; Returns: string
+                           },
+"set_captain":
+{ Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"set_rating":
+{ Args: { "p_score": number,"p_team_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"transfer_admin":
+{ Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never

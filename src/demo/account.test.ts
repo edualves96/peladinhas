@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { createDemoApi, normaliseCode, type NewTeam } from './api'
+import { normaliseCode, type NewTeam } from '@/data/teams'
+import { createDemoApi } from './api'
 import { createDemoClient } from './client'
 import { createDemoStore, DEMO_STORAGE_KEY } from './store'
 import { memoryStorage } from './testing'
 
 // The whole "Criar conta" path. Fixed "today": Saturday 19 December 2026, 12:00 local time.
 const SAT = new Date(2026, 11, 19, 12, 0)
-const TEAM: NewTeam = { name: 'Amigos da Bola', city: 'Porto', weekday: 1, time: '20:30', venue: 'Pavilhão', costCents: 4000 }
+const GAME = { weekday: 1, time: '20:30', venue: 'Pavilhão', costCents: 4000 }
+const TEAM: NewTeam = { name: 'Amigos da Bola', city: 'Porto', game: GAME }
 
 function setup() {
   const storage = memoryStorage()
@@ -87,7 +89,7 @@ describe('creating a team', () => {
   it('refuses a team with missing or wrong details, and a second team', async () => {
     const { api, signUp } = setup()
     await signUp('ana@exemplo.pt')
-    for (const bad of [{ name: ' ' }, { city: '' }, { venue: '' }, { time: '25:00' }, { costCents: -1 }]) {
+    for (const bad of [{ name: ' ' }, { city: '' }, { game: { ...GAME, venue: '' } }, { game: { ...GAME, time: '25:00' } }, { game: { ...GAME, costCents: -1 } }]) {
       await expect(api.createTeam({ ...TEAM, ...bad })).rejects.toThrow()
     }
     await api.createTeam(TEAM)
@@ -125,6 +127,39 @@ describe('creating a team', () => {
     await api.setRsvp(home.nextGame!.id, 'going')
     const money = await api.getMoney()
     expect(money.kind === 'admin' && money.canRegister?.going).toBe(0)
+  })
+})
+
+describe('leaving', () => {
+  it('lets a member go, but the admin only once nobody else is left', async () => {
+    const { api, signUp } = setup()
+    await signUp('ana@exemplo.pt')
+    await api.createTeam(TEAM)
+    const { inviteCode } = await api.getTeam()
+    await signUp('rui@exemplo.pt', 'Rui')
+    await api.joinByCode(inviteCode)
+    await signUp('ana@exemplo.pt')
+    await expect(api.leaveTeam()).rejects.toThrow('admin_must_hand_over')
+    await signUp('rui@exemplo.pt')
+    await api.leaveTeam()
+    expect(await api.getMyTeams()).toEqual([])
+    await signUp('ana@exemplo.pt')
+    await api.leaveTeam()
+    expect(await api.getMyTeams()).toEqual([])
+    expect(await api.getInvite(inviteCode)).toEqual({ found: false })
+  })
+
+  it("renewing the link stops the old one, except for the sample team's", async () => {
+    const { api, signUp, client } = setup()
+    await signUp('ana@exemplo.pt')
+    await api.createTeam(TEAM)
+    const before = (await api.getTeam()).inviteCode
+    await api.renewInvite()
+    expect((await api.getTeam()).inviteCode).not.toBe(before)
+    expect(await api.getInvite(before)).toEqual({ found: false })
+    await client.auth.signInAsSample()
+    expect((await api.getTeam()).canRenewInvite).toBe(false)
+    await expect(api.renewInvite()).rejects.toThrow()
   })
 })
 

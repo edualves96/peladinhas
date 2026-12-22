@@ -16,7 +16,7 @@ export function GamePage({ eventId }: { eventId: string }) {
   const remind = useAction((api) => api.remind('event', eventId))
   const [copied, setCopied] = useState(false)
 
-  if (!detail.data) return <LoadingScreen failed={detail.isError} />
+  if (!detail.data) return <LoadingScreen query={detail} />
   const { card, team, role, lineup } = detail.data
   const isGame = card.kind === 'game'
 

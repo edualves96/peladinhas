@@ -1,10 +1,11 @@
 import type { Database } from '@/lib/database.types'
+import type { Position } from '@/lib/positions'
 
 // Demo build only. The demo keeps one in-browser "database" shaped after the tables in
 // docs/ARCHITECTURE.md, so the screens built on it carry over when each milestone moves
 // its data to Supabase.
 
-export type Position = 'gk' | 'def' | 'mid' | 'fwd'
+export type { Position } from '@/lib/positions'
 export type RsvpStatus = 'going' | 'maybe' | 'not_going'
 export type ShareStatus = 'owed' | 'claimed_paid' | 'confirmed'
 export type Profile = Database['public']['Tables']['profiles']['Row']

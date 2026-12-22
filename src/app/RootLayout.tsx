@@ -1,4 +1,4 @@
-import { Outlet } from '@tanstack/react-router'
+import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { DemoBanner } from '@/components/DemoBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
@@ -17,12 +17,13 @@ import { ProfileContext } from './profileContext'
 export function RootLayout() {
   const { session, loading } = useAuth()
   const online = useOnline()
+  const invited = useRouterState({ select: (s) => s.location.pathname.startsWith('/convite/') })
 
   return (
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
-      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage />}
+      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={invited ? () => <InviteHint /> : undefined} />}
     </div>
   )
 }
@@ -56,4 +57,10 @@ function SignedIn({ userId }: { userId: string }) {
 function DemoLiveData() {
   useDemoLiveData()
   return null
+}
+
+/** Someone opened an invite link without being logged in: the invite is waiting right after. */
+function InviteHint() {
+  const { t } = useTranslation()
+  return <p className="m-0 rounded-xl border border-accent bg-surface-2 px-3.5 py-3 text-center text-sm font-semibold text-ink">{t('login.invited')}</p>
 }

@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
 import { IconBack, IconHome, IconTeam, IconUser, IconWallet } from './icons'
-import { Logo } from './ui'
+import { Logo, SecondaryButton } from './ui'
+import { RefusedError } from '@/data/teams'
+import { IS_DEMO } from '@/lib/demoMode'
 
 /** Small uppercase heading above a block, as in the mockup. */
 export function SectionLabel({ children, id, className = '' }: { children: ReactNode; id?: string; className?: string }) {
@@ -94,17 +96,18 @@ function useTabs() {
   return [
     { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || current.startsWith('/sondage') },
     { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') },
-    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') },
+    // Payments arrive in M5; until then only the demo has them.
+    ...(IS_DEMO ? ([{ to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') }] as const) : []),
     { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
-  ] as const
+  ]
 }
 
-/** The four main tabs, at the bottom on phones. Computers get the side menu instead. */
+/** The main tabs, at the bottom on phones. Computers get the side menu instead. */
 export function BottomNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
   return (
-    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+    <nav aria-label={t('nav.label')} className={`sticky bottom-0 z-10 grid ${IS_DEMO ? 'grid-cols-4' : 'grid-cols-3'} border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden`}>
       {tabs.map((tab) => (
         <Link
           key={tab.to}
@@ -202,10 +205,29 @@ export function Notice({ tone = 'ok', children }: { tone?: 'ok' | 'warn'; childr
   )
 }
 
-/** While a screen's data loads. When it can't be shown (no team yet, a game that's gone), goes to Início. */
-export function LoadingScreen({ failed = false }: { failed?: boolean }) {
+interface QueryState {
+  isError: boolean
+  error: unknown
+  refetch: () => unknown
+}
+
+/**
+ * While a screen's data loads. When the answer is no (no team yet, a game that's gone), goes to
+ * Início. When the data couldn't be fetched, says so and offers to try again.
+ */
+export function LoadingScreen({ query }: { query?: QueryState }) {
   const { t } = useTranslation()
-  if (failed) return <Navigate to="/" replace />
+  if (query?.isError && query.error instanceof RefusedError) return <Navigate to="/" replace />
+  if (query?.isError) {
+    return (
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-10 text-center">
+        <p className="m-0 text-soft">{t('app.loadError')}</p>
+        <SecondaryButton type="button" onClick={() => void query.refetch()}>
+          {t('profile.retry')}
+        </SecondaryButton>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted" role="status">
       {t('app.loading')}

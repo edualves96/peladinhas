@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(10);
 
 -- Three auth users: Ana and Bruno have profiles, Carla doesn't yet.
 insert into auth.users (id, email) values
@@ -61,7 +61,13 @@ select throws_ok(
   $$ update public.profiles set position = 'striker' where id = '11111111-1111-1111-1111-111111111111' $$,
   '23514',
   null,
-  'position must be one of gk/def/mid/fwd'
+  'position must be one we know'
+);
+
+select lives_ok(
+  $$ update public.profiles set position = p from unnest(array['gk', 'def', 'mid', 'fwd', 'fixo', 'ala', 'pivo', 'any']) p
+     where id = '11111111-1111-1111-1111-111111111111' $$,
+  'football, futsal and "any except goalkeeper" are all accepted'
 );
 
 -- Logged-out visitors.

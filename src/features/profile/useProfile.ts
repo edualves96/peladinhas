@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Database } from '@/lib/database.types'
+import type { Position } from '@/lib/positions'
 import { supabase } from '@/lib/supabase'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
-export type Position = 'gk' | 'def' | 'mid' | 'fwd'
-export const POSITIONS: Position[] = ['gk', 'def', 'mid', 'fwd']
 
 const profileKey = (userId: string) => ['profile', userId] as const
 
@@ -31,6 +30,10 @@ export function useSaveProfile(userId: string) {
       if (error) throw error
       return data
     },
-    onSuccess: (profile) => queryClient.setQueryData(profileKey(userId), profile),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(profileKey(userId), profile)
+      // The name also appears in the team's list.
+      void queryClient.invalidateQueries({ queryKey: ['app'] })
+    },
   })
 }
