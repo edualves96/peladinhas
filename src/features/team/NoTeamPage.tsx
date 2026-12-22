@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentProfile } from '@/app/profileContext'
 import { Panel, TabScreen } from '@/components/bits'
 import { ErrorText, Logo, SecondaryButton, TextInput } from '@/components/ui'
-import { normaliseCode } from '@/demo/api'
+import { normaliseCode } from '@/data/teams'
+import { IS_DEMO } from '@/lib/demoMode'
 
 /** Início before having a team: create one, or join with an invite. */
 export function NoTeamPage() {
@@ -38,7 +39,7 @@ export function NoTeamPage() {
           <h2 id="create-team" className="m-0 text-base font-bold">
             {t('noTeam.createTitle')}
           </h2>
-          <p className="m-0 text-[13px] leading-snug text-muted">{t('noTeam.createText')}</p>
+          <p className="m-0 text-[13px] leading-snug text-muted">{t(IS_DEMO ? 'noTeam.createTextDemo' : 'noTeam.createText')}</p>
           <Link to="/equipa/nova" className="mt-auto flex h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover">
             {t('noTeam.create')}
           </Link>
@@ -47,7 +48,7 @@ export function NoTeamPage() {
           <h2 id="join-team" className="m-0 text-base font-bold">
             {t('noTeam.joinTitle')}
           </h2>
-          <p className="m-0 text-[13px] leading-snug text-muted">{t('noTeam.joinText')}</p>
+          <p className="m-0 text-[13px] leading-snug text-muted">{t(IS_DEMO ? 'noTeam.joinTextDemo' : 'noTeam.joinText')}</p>
           <form onSubmit={openInvite} className="mt-auto flex flex-col gap-2.5" noValidate>
             <TextInput
               aria-label={t('noTeam.codeLabel')}

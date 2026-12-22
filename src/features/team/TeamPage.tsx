@@ -1,32 +1,48 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
 import { IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components/icons'
-import { useAction, useTeamData } from '@/data/queries'
+import { ErrorNotice } from '@/components/ErrorNotice'
+import { useSetRating, useTeamAction, useTeamData } from '@/data/queries'
+import { IS_DEMO } from '@/lib/demoMode'
+import { useOnline } from '@/lib/useOnline'
+import { SimulateJoins } from './SimulateJoins'
+import { TeamSwitcher } from './TeamSwitcher'
 import { initials, monthShort, time, weekdayPlural } from '@/lib/format'
 
 /** Members, roles and the captain's player score. */
 export function TeamPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const team = useTeamData()
   const [open, setOpen] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const setRating = useAction((api, id: string, score: number) => api.setRating(id, score))
-  const makeCaptain = useAction((api, id: string) => api.makeCaptain(id))
-  const makeAdmin = useAction((api, id: string) => api.makeAdmin(id))
-  const remove = useAction((api, id: string) => api.removeMember(id))
-  const simulate = useAction((api) => api.simulateJoins())
+  const teamId = team.data?.team.id ?? ''
+  const setRating = useSetRating(teamId)
+  const makeCaptain = useTeamAction((api, id: string) => api.makeCaptain(teamId, id))
+  const makeAdmin = useTeamAction((api, id: string) => api.makeAdmin(teamId, id))
+  const remove = useTeamAction((api, id: string) => api.removeMember(teamId, id))
+  const renew = useTeamAction((api) => api.renewInvite(teamId))
+  const leave = useTeamAction((api) => api.leaveTeam(teamId))
+  // Changing a team needs the server. The demo keeps everything on the device.
+  const online = useOnline()
+  const offline = !IS_DEMO && !online
 
-  if (!team.data) return <LoadingScreen failed={team.isError} />
-  const { team: info, role, members, canSeeScores, canEditScores, inviteCode, canSimulateJoins } = team.data
+  if (!team.data) return <LoadingScreen query={team} />
+  const { team: info, role, members, canSeeScores, canEditScores, inviteCode, canRenewInvite, canSimulateJoins } = team.data
   const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL}convite/${inviteCode}`
 
+  const failed = setRating.error ?? makeCaptain.error ?? makeAdmin.error ?? remove.error ?? renew.error ?? leave.error
+  const alone = members.length === 1
+
+  /** The phone's own share menu, or WhatsApp in a browser that doesn't have one. */
   async function share() {
     const text = t('team.inviteText', { team: info.name })
     if (navigator.share) {
       await navigator.share({ title: t('app.name'), text, url: inviteUrl }).catch(() => undefined)
     } else {
-      await copy()
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${inviteUrl}`)}`, '_blank', 'noopener')
     }
   }
   async function copy() {
@@ -46,6 +62,7 @@ export function TeamPage() {
         <h1 className="m-0 font-display text-[28px] font-bold leading-none">{info.name}</h1>
         <div className="mt-1 text-[13px] text-muted">{[info.city, schedule, t('team.since', { since })].filter(Boolean).join(' · ')}</div>
       </div>
+      {!IS_DEMO && <TeamSwitcher currentId={info.id} name={info.name} onlyIfSeveral />}
     </header>
   )
 
@@ -73,24 +90,27 @@ export function TeamPage() {
           {copied ? t('team.copied') : t('team.copy')}
         </button>
       </div>
-      <div className="-mt-1 text-xs text-muted">{t('team.inviteHint')}</div>
-
-      {canSimulateJoins && (
-        <section aria-labelledby="fill" className="flex flex-col gap-2.5 rounded-[14px] border border-dashed border-accent bg-surface p-3.5">
-          <h2 id="fill" className="m-0 text-[15px] font-bold">
-            {t('team.simulateTitle')}
-          </h2>
-          <p className="m-0 text-[13px] leading-snug text-muted">{t('team.simulateText')}</p>
+      <div className="-mt-1 flex items-center justify-between gap-3 text-xs text-muted">
+        <span>{t('team.inviteHint')}</span>
+        {canRenewInvite && !offline && (
           <button
             type="button"
-            disabled={simulate.isPending}
-            onClick={() => simulate.mutate([])}
-            className="h-11 rounded-[10px] border border-line bg-surface-2 px-3 text-sm font-semibold hover:border-muted disabled:opacity-50"
+            disabled={renew.isPending}
+            onClick={() => {
+              if (!window.confirm(t('team.confirmRenew'))) return
+              setCopied(false)
+              renew.mutate([])
+            }}
+            className="shrink-0 font-semibold text-soft underline-offset-4 hover:text-ink hover:underline"
           >
-            {t('team.simulate')}
+            {t('team.renew')}
           </button>
-        </section>
-      )}
+        )}
+      </div>
+      {offline && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
+      <ErrorNotice error={failed} />
+
+      {IS_DEMO && canSimulateJoins && <SimulateJoins />}
 
       <section aria-labelledby="mem" className="flex flex-col">
         <div className="mb-1.5 flex items-baseline justify-between">
@@ -101,7 +121,7 @@ export function TeamPage() {
         <ul className="m-0 list-none overflow-hidden rounded-[14px] border border-line bg-surface p-0">
           {members.map((m, i) => {
             const isOpen = open === m.id
-            const canManage = role.isAdmin
+            const canManage = role.isAdmin && !offline
             const hasOptions = canEditScores || (canManage && (!m.isCaptain || !m.isAdmin))
             return (
               <li key={m.id} className={i === 0 ? '' : 'border-t border-line'}>
@@ -140,8 +160,8 @@ export function TeamPage() {
                         <button
                           type="button"
                           aria-label={t('team.decrease')}
-                          disabled={(m.score ?? 5) <= 1}
-                          onClick={() => setRating.mutate([m.id, (m.score ?? 5) - 1])}
+                          disabled={offline || (m.score ?? 5) <= 1}
+                          onClick={() => setRating.mutate({ memberId: m.id, score: (m.score ?? 5) - 1 })}
                           className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-ink disabled:opacity-40"
                         >
                           <IconMinus />
@@ -152,8 +172,8 @@ export function TeamPage() {
                         <button
                           type="button"
                           aria-label={t('team.increase')}
-                          disabled={(m.score ?? 5) >= 10}
-                          onClick={() => setRating.mutate([m.id, (m.score ?? 4) + 1])}
+                          disabled={offline || (m.score ?? 5) >= 10}
+                          onClick={() => setRating.mutate({ memberId: m.id, score: (m.score ?? 4) + 1 })}
                           className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-ink disabled:opacity-40"
                         >
                           <IconPlus />
@@ -211,6 +231,23 @@ export function TeamPage() {
           })}
         </ul>
       </section>
+
+      <div className="mt-2 flex flex-col items-center gap-1.5 text-center">
+        {role.isAdmin && !alone ? (
+          <p className="m-0 text-xs text-muted">{t('team.leaveAdmin')}</p>
+        ) : (
+          <button
+            type="button"
+            disabled={offline || leave.isPending}
+            onClick={() => {
+              if (window.confirm(t(alone ? 'team.confirmClose' : 'team.confirmLeave', { team: info.name }))) leave.mutate([], { onSuccess: () => void navigate({ to: '/', replace: true }) })
+            }}
+            className="h-11 px-4 text-[13px] font-semibold text-danger hover:underline disabled:opacity-50"
+          >
+            {t(alone ? 'team.close' : 'team.leave')}
+          </button>
+        )}
+      </div>
     </TabScreen>
   )
 }

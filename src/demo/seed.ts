@@ -25,13 +25,13 @@ const addHours = (d: Date, hours: number) => new Date(d.getTime() + hours * 60 *
 
 const TEAMMATES: [id: string, name: string, position: Position, score: number][] = [
   ['u-tr', 'Tiago R.', 'mid', 8],
-  ['u-ma', 'Miguel A.', 'def', 6],
+  ['u-ma', 'Miguel A.', 'fixo', 6],
   ['u-af', 'André F.', 'fwd', 7],
   ['u-bl', 'Bruno L.', 'def', 5],
-  ['u-hc', 'Hugo C.', 'mid', 6],
-  ['u-nv', 'Nuno V.', 'fwd', 8],
+  ['u-hc', 'Hugo C.', 'ala', 6],
+  ['u-nv', 'Nuno V.', 'pivo', 8],
   ['u-rp', 'Ricardo P.', 'def', 6],
-  ['u-db', 'Diogo B.', 'mid', 5],
+  ['u-db', 'Diogo B.', 'any', 5],
   ['u-ps', 'Pedro S.', 'fwd', 7],
   ['u-ft', 'Filipe T.', 'gk', 6],
   ['u-lg', 'Luís G.', 'def', 6],

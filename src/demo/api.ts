@@ -1,4 +1,6 @@
+import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
 import { euros, everyWeekday, initials, shortDate } from '@/lib/format'
+import { toPosition } from '@/lib/positions'
 import { balanceSides } from './balance'
 import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
@@ -10,7 +12,7 @@ import type { DemoDb, DemoEvent, DemoState, DemoTeam, Position, RsvpStatus, Shar
 // - only the admin manages members and money, only staff (admin or captain) balance sides or create polls.
 // When a milestone moves to Supabase, its screen keeps the same view model and only the data source changes.
 
-export class DemoForbiddenError extends Error {}
+export class DemoForbiddenError extends RefusedError {}
 
 export interface PersonVM {
   id: string
@@ -43,27 +45,11 @@ export interface EventCardVM {
   myStatus: RsvpStatus | null
 }
 
-export interface NewTeam {
-  name: string
-  city: string
-  /** 0 = Monday. */
-  weekday: number
-  /** "21:00" */
-  time: string
-  venue: string
-  costCents: number
-}
-
-export interface Role {
-  isAdmin: boolean
-  isCaptain: boolean
-  isStaff: boolean
-}
 
 const DAY = 86_400_000
 
-/** Accepts a code or a whole invite link, in any case. */
-export const normaliseCode = (text: string) => (text.trim().replace(/\/+$/, '').split('/').pop() ?? '').toUpperCase()
+const newInviteCode = () => crypto.randomUUID().slice(0, 6).toUpperCase()
+
 
 export function createDemoApi(store: DemoStore = getDemoStore()) {
   const now = () => store.now()
@@ -80,12 +66,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     return membership ? (db.teams.find((t) => t.id === membership.team_id) ?? null) : null
   }
 
-  function roleOf(team: DemoTeam, userId: string): Role {
-    const isAdmin = team.admin_id === userId
-    const isCaptain = team.captain_id === userId
-    return { isAdmin, isCaptain, isStaff: isAdmin || isCaptain }
-  }
-
   function memberIds(db: DemoDb, teamId: string): string[] {
     return db.members.filter((m) => m.team_id === teamId && db.profiles[m.user_id]).map((m) => m.user_id)
   }
@@ -100,7 +80,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       id: userId,
       name: n,
       initials: initials(n),
-      position: (db.profiles[userId]?.position as Position | null) ?? null,
+      position: toPosition(db.profiles[userId]?.position),
       isMe: userId === viewer,
       isCaptain: team.captain_id === userId,
       isGuest: false,
@@ -110,7 +90,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
   function requireTeam(state: DemoState) {
     const userId = me(state)
     const team = myTeam(state.db, userId)
-    if (!team) throw new DemoForbiddenError('No team')
+    if (!team) throw new DemoForbiddenError('no_team')
     return { userId, team, role: roleOf(team, userId), db: state.db }
   }
 
@@ -320,7 +300,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     const guests = db.guests.filter((g) => g.event_id === e.id)
     type Row = { key: string; name: string; position: Position | null; score: number; isGuest: boolean; isCaptain: boolean; isMe: boolean }
     const rows: Row[] = [
-      ...goingMembers.map((id) => ({ key: `u:${id}`, name: name(db, id), position: (db.profiles[id]?.position as Position | null) ?? null, score: scoreOf(id), isGuest: false, isCaptain: team.captain_id === id, isMe: id === userId })),
+      ...goingMembers.map((id) => ({ key: `u:${id}`, name: name(db, id), position: toPosition(db.profiles[id]?.position), score: scoreOf(id), isGuest: false, isCaptain: team.captain_id === id, isMe: id === userId })),
       ...guests.map((g) => ({ key: `g:${g.id}`, name: g.name, position: g.position, score: avg, isGuest: true, isCaptain: false, isMe: false })),
     ]
     const result = balanceSides(rows.map((r) => ({ key: r.key, score: r.score, isGoalkeeper: r.position === 'gk' })), seed)
@@ -340,13 +320,13 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
   }
 
   /** What an invite link shows before joining. The team isn't found if it was made in another browser. */
-  async function getInvite(code: string) {
+  async function getInvite(code: string): Promise<InviteVM> {
     await wait()
     const state = read()
     const userId = me(state)
     const { db } = state
     const team = db.teams.find((t) => inviteCodeOf(t) === normaliseCode(code))
-    if (!team) return { found: false } as const
+    if (!team) return { found: false }
     const mine = myTeam(db, userId)
     const game = upcomingEvents(db, team.id).find((e) => e.kind === 'game')
     const members = db.members.filter((m) => m.team_id === team.id).length
@@ -359,10 +339,18 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       full: members >= team.max_members,
       alreadyIn: mine?.id === team.id,
       otherTeam: mine && mine.id !== team.id ? mine.name : null,
-    } as const
+    }
   }
 
-  async function getTeam() {
+  async function getMyTeams() {
+    await wait()
+    const state = read()
+    const userId = me(state)
+    const team = myTeam(state.db, userId)
+    return team ? [{ id: team.id, name: team.name, role: roleOf(team, userId) }] : []
+  }
+
+  async function getTeam(): Promise<TeamVM> {
     await wait()
     const state = read()
     const { userId, team, role, db } = requireTeam(state)
@@ -375,7 +363,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
         // Members never receive scores: the field isn't filled in for them at all.
         score: showScores ? (db.ratings.find((r) => r.team_id === team.id && r.user_id === id)?.score ?? null) : undefined,
       }))
-      .sort((a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name, 'pt'))
+      .sort(byMeThenName)
     const game = db.events.find((e) => e.team_id === team.id && e.kind === 'game')
     return {
       team: { id: team.id, name: team.name, city: team.city, createdAt: team.created_at, max: team.max_members, gameTime: game ? game.starts_at : null },
@@ -384,6 +372,8 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       canSeeScores: showScores,
       canEditScores: role.isCaptain,
       inviteCode: inviteCodeOf(team),
+      // The sample team's code is fixed, so its link works in any browser.
+      canRenewInvite: role.isAdmin && team.id !== DEMO_TEAM_ID,
       // Demo only: a team made here has no real people to accept its link, so the admin can pretend some did.
       canSimulateJoins: role.isAdmin && team.id !== DEMO_TEAM_ID && !db.members.some((m) => m.user_id.startsWith(`${team.id}-p`)),
     }
@@ -697,10 +687,12 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       const { db } = state
       if (myTeam(db, userId)) throw new DemoForbiddenError('Already in a team')
       const teamName = input.name.trim()
-      const venueName = input.venue.trim()
+      const { game } = input
+      if (!game) throw new DemoForbiddenError('Invalid team')
+      const venueName = game.venue.trim()
       const city = input.city.trim()
-      const clock = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(input.time)
-      if (teamName.length < 2 || teamName.length > 40 || !city || !venueName || !clock || input.costCents < 0) throw new DemoForbiddenError('Invalid team')
+      const clock = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(game.time)
+      if (teamName.length < 2 || teamName.length > 40 || !city || !venueName || !clock || game.costCents < 0) throw new DemoForbiddenError('Invalid team')
       const id = `team-${crypto.randomUUID()}`
       const created = now()
       db.teams.push({
@@ -713,12 +705,12 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
         created_at: created.toISOString(),
         trial_ends_at: new Date(created.getTime() + 15 * DAY).toISOString(),
         plan_active: false,
-        invite_code: id.replace(/[^a-z0-9]/g, '').slice(4, 10).toUpperCase(),
+        invite_code: newInviteCode(),
       })
       db.members.push({ team_id: id, user_id: userId, joined_at: created.toISOString() })
       const venueId = `${id}-venue`
       db.venues.push({ id: venueId, team_id: id, name: venueName, area: city, surface: '' })
-      const first = nextWeekdayAt(created, (input.weekday + 1) % 7, Number(clock[1]), Number(clock[2]))
+      const first = nextWeekdayAt(created, (game.weekday + 1) % 7, Number(clock[1]), Number(clock[2]))
       for (let week = 0; week < 4; week++) {
         const startsAt = new Date(first)
         startsAt.setDate(startsAt.getDate() + week * 7)
@@ -732,7 +724,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
           ends_at: new Date(startsAt.getTime() + 3_600_000).toISOString(),
           venue_id: venueId,
           min_players: 10,
-          cost_cents: Math.round(input.costCents),
+          cost_cents: Math.round(game.costCents),
           rsvp_deadline: new Date(dayBefore > created.getTime() ? dayBefore : startsAt.getTime() - 3_600_000).toISOString(),
           repeats: everyWeekday(startsAt),
         })
@@ -746,13 +738,38 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
   /** Accepts an invite link: joins as a plain member. */
   async function joinByCode(code: string) {
     await wait()
-    store.write((state) => {
+    return store.write((state) => {
       const userId = me(state)
       const { db } = state
       const team = db.teams.find((t) => inviteCodeOf(t) === normaliseCode(code))
-      if (!team) throw new DemoForbiddenError('Unknown invite')
+      if (!team) throw new DemoForbiddenError('invite_not_found')
       if (myTeam(db, userId)) throw new DemoForbiddenError('Already in a team')
-      if (!joinTeam(db, team.id, userId, now())) throw new DemoForbiddenError('Team full')
+      if (!joinTeam(db, team.id, userId, now())) throw new DemoForbiddenError('team_full')
+      return team.id
+    })
+  }
+
+  /** Replaces the invite code, so the old link stops working. */
+  async function renewInvite() {
+    await wait()
+    store.write((state) => {
+      const { team, role } = requireTeam(state)
+      if (!role.isAdmin || team.id === DEMO_TEAM_ID) throw new DemoForbiddenError('not_admin')
+      team.invite_code = newInviteCode()
+    })
+  }
+
+  /** The admin has to hand over first, unless nobody else is left: then the team goes too. */
+  async function leaveTeam() {
+    await wait()
+    store.write((state) => {
+      const { userId, team, role, db } = requireTeam(state)
+      const alone = db.members.filter((m) => m.team_id === team.id).length === 1
+      if (role.isAdmin && !alone) throw new DemoForbiddenError('admin_must_hand_over')
+      db.members = db.members.filter((m) => !(m.team_id === team.id && m.user_id === userId))
+      db.ratings = db.ratings.filter((r) => !(r.team_id === team.id && r.user_id === userId))
+      if (role.isAdmin) db.teams = db.teams.filter((t) => t.id !== team.id)
+      else if (role.isCaptain) team.captain_id = team.admin_id
     })
   }
 
@@ -796,9 +813,12 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     setShare,
     activatePlan,
     savePrefs,
+    getMyTeams,
     getInvite,
     createTeam,
     joinByCode,
+    renewInvite,
+    leaveTeam,
     simulateJoins,
     reset: () => store.reset(),
     subscribe: store.subscribe,

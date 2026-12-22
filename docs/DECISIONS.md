@@ -107,6 +107,23 @@ These were open questions. The mockup assumed an answer for each, and the owner 
 - **Only the captain and the admin can see the scores.** Members see the balanced sides without anyone's score.
 - The database enforces this: scores live in their own table, readable only by the captain and the admin (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
+## Positions (decided by the owner, 2026-12-22)
+
+Each player picks one:
+- **Guarda-redes**;
+- **Qualquer posição**, which means any position except goalkeeper;
+- a **football** position: Defesa, Médio or Avançado;
+- a **futsal** position: Fixo, Ala or Pivô.
+
+## Decided while building teams (2026-12-22, to be confirmed by the owner)
+
+- **Any member can share the invite link.** Only the admin can renew it.
+- The link doesn't expire. Renewing it is how you stop an old one from working.
+- Someone the admin removes can come back with the same link, until the admin renews it. Renewing it automatically would break the link already shared in the group's WhatsApp.
+- One person can be the admin of **at most 5 teams**. There's no limit on how many teams they play in.
+- The admin has to hand over before leaving. If nobody else is left, leaving closes the team.
+- If the captain leaves or is removed, the admin becomes captain until they choose someone.
+
 ## Decided during planning (2026-12-16, to be confirmed by the owner)
 
 - **The captain can change the minimum** for each game (default 10; 12 for 6-a-side, 14 for 7-a-side).

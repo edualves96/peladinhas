@@ -59,12 +59,12 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `profiles` | `id` (= `auth.users.id`), `display_name`, `position` (`gk/def/mid/fwd`), `locale` | Created on first login |
+| `profiles` | `id` (= `auth.users.id`), `display_name`, `position` (`gk`, `any`, football `def/mid/fwd`, futsal `fixo/ala/pivo`), `locale` | Created on first login. `any` means any position except goalkeeper. Teammates can read each other's row |
 | `player_locations` | `user_id` PK, `area_label`, `location geography(Point)`, `open_for_match`, `max_distance_km` (2/5/10), `available_days` (`smallint[]`, 0 = Monday) | **Only the owner can read it.** A trigger snaps `location` to a ~1 km grid before saving (see Privacy) |
 | `teams` | `id`, `name`, `city`, `admin_id`, `captain_id`, `max_members` (15), `trial_ends_at`, `subscription_status` | One admin and exactly one captain, who can be the same person. The billing columns exist but aren't enforced until v2 |
 | `team_members` | PK (`team_id`, `user_id`), `joined_at` | A trigger blocks joining past `max_members`. Guests never live here |
-| `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read or write it |
-| `team_invites` | `id`, `team_id`, `code` (random, unique), `expires_at`, `max_uses`, `uses` | Joining goes through the `join_team(code)` function |
+| `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read it, and only the captain changes it (through `set_rating`) |
+| `team_invites` | `team_id` PK, `code` (8 characters, random, unique) | One link per team. It doesn't expire; the admin renews it, and the old one stops working. Joining goes through `join_team(code)` |
 
 ### Games and attendance
 
@@ -92,9 +92,12 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 ## Security (Row Level Security)
 
-- **Helper functions** live in `private`: `is_team_member(team_id)`, `is_team_staff(team_id)` (admin or captain), `is_team_admin(team_id)` and `can_see_event(event_id)`.
+- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. `can_see_event(event_id)` comes with M2.
   - They are `security definer`, check `auth.uid()` inside, and run with `set search_path = ''`.
   - Policies call them wrapped as `(select …)`, so each runs once per query rather than once per row.
+- **The team tables are read-only for the app.** Creating, joining, leaving, changing roles and scoring each go through a database function.
+  - The function in `public` is a thin wrapper. The work happens in a `security definer` function in `private`, which checks who is asking.
+  - A refusal comes back as a code (`team_full`, `not_admin`, `invite_not_found` and so on) that the app turns into a sentence.
 - **Who can do what:**
 
 | Action | Who |
@@ -104,12 +107,14 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | Create polls | Admin or captain (default; could later become a team setting) |
 | Vote, RSVP, "Já paguei" | Each member, for their own row only |
 | Confirm a payment | The person who paid the expense, or the admin |
-| Change the captain, hand over admin, remove members | Admin |
+| Share the invite link | Any member |
+| Change the captain, hand over admin, remove members, renew the invite link | Admin |
 | Set player scores (`member_ratings`) | Captain. The captain and admin can read them; members can't |
 | Find a player and send invites | Any member (rate-limited: at most 15 pending invites per event) |
 
 - **Exception for invited players:** a player invited from outside the team can read *only that event and its venue* while their invite is pending or accepted. `can_see_event` covers this case.
 - **Grants come first:** new hosted Supabase projects don't expose tables or functions to the app until they're granted. Each migration grants exactly what its own tables and functions need (`grant select, insert, update … to authenticated`, `grant execute … to authenticated`). RLS then picks the rows.
+  - Functions need one more step: Postgres lets everyone run a new function by default. A migration that adds functions must first revoke `execute` on them from `public`, `anon` and `authenticated`, then grant only what the app calls.
   - Migration `20261216110000_data_api_grants.sql` switches the automatic grants off locally too, so a missing grant fails the local tests.
 - **Tests:** every policy gets a pgTAP test in `supabase/tests/` that checks both what is allowed and what is refused. The privacy rules are the most important to test.
 

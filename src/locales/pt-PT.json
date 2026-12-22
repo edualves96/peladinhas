@@ -2,7 +2,8 @@
   "app": {
     "name": "5aside",
     "tagline": "Quem vai ao jogo? Responde aqui.",
-    "loading": "A carregar…"
+    "loading": "A carregar…",
+    "loadError": "Não conseguimos carregar isto. Vê se tens internet e tenta outra vez."
   },
   "offline": {
     "banner": "Sem ligação. Estás a ver os dados guardados.",
@@ -24,7 +25,8 @@
     "invalidEmail": "Escreve um email válido.",
     "invalidCode": "Código errado ou expirado. Tenta outra vez.",
     "tooMany": "Demasiadas tentativas. Espera um pouco e tenta de novo.",
-    "genericError": "Algo correu mal. Tenta outra vez."
+    "genericError": "Algo correu mal. Tenta outra vez.",
+    "invited": "Tens um convite para uma equipa. Entra ou cria conta para o aceitar."
   },
   "profile": {
     "title": "Como te chamam no campo?",
@@ -37,17 +39,24 @@
       "gk": "Guarda-redes",
       "def": "Defesa",
       "mid": "Médio",
-      "fwd": "Avançado"
+      "fwd": "Avançado",
+      "fixo": "Fixo",
+      "ala": "Ala",
+      "pivo": "Pivô",
+      "any": "Qualquer posição (menos GR)"
     },
     "save": "Continuar",
     "saving": "A guardar…",
     "loadError": "Não conseguimos carregar o teu perfil. Liga-te à internet e tenta outra vez.",
-    "retry": "Tentar outra vez"
+    "retry": "Tentar outra vez",
+    "anyPosition": "Qualquer posição",
+    "anyPositionNote": "menos guarda-redes",
+    "football": "Futebol",
+    "futsal": "Futsal"
   },
   "home": {
     "hello": "Olá, {{name}}",
     "noTeamTitle": "Ainda não tens equipa",
-    "noTeamBody": "Em breve vais poder criar uma equipa ou entrar com um link de convite.",
     "signOut": "Sair"
   },
   "install": {
@@ -93,8 +102,13 @@
       "gk": "GR",
       "def": "DEF",
       "mid": "MÉD",
-      "fwd": "AVA"
-    }
+      "fwd": "AVA",
+      "fixo": "FIXO",
+      "ala": "ALA",
+      "pivo": "PIVÔ",
+      "any": "TODAS"
+    },
+    "member": "Membro"
   },
   "rsvp": {
     "label": "A tua resposta",
@@ -223,7 +237,15 @@
     "confirmRemove": "Remover {{name}} da equipa?",
     "simulateTitle": "Equipa criada. Faltam os jogadores.",
     "simulateText": "Partilha o convite, tal como na app a sério. Na demonstração, este convite só funciona neste aparelho, por isso podes simular que 9 jogadores o aceitaram.",
-    "simulate": "Simular 9 jogadores a entrar"
+    "simulate": "Simular 9 jogadores a entrar",
+    "switch": "Mudar de equipa",
+    "renew": "Renovar link",
+    "confirmRenew": "Criar um link novo? O link atual deixa de funcionar.",
+    "leave": "Sair da equipa",
+    "confirmLeave": "Sair da equipa {{team}}? Para voltar, precisas de um convite.",
+    "close": "Fechar equipa",
+    "confirmClose": "És a única pessoa na equipa {{team}}. Se saíres, a equipa é apagada. Continuar?",
+    "leaveAdmin": "Para saíres da equipa, passa primeiro o admin a outra pessoa."
   },
   "profilePage": {
     "edit": "Editar nome e posição",
@@ -244,7 +266,8 @@
     "notifications": "Notificações",
     "notifDemo": "Na demonstração não são enviadas notificações. Na app, chegam a este telemóvel e, se falharem, por email.",
     "reset": "Recomeçar a demonstração",
-    "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos e pontuações. As contas e equipas criadas neste aparelho são apagadas."
+    "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos e pontuações. As contas e equipas criadas neste aparelho são apagadas.",
+    "otherTeam": "Criar outra equipa"
   },
   "poll": {
     "title": "Sondagem · {{team}}",
@@ -322,14 +345,16 @@
   "noTeam": {
     "intro": "Falta a equipa. Cria a tua ou entra numa com um convite.",
     "createTitle": "Criar uma equipa",
-    "createText": "Ficas admin e capitão: marcas os jogos, convidas os jogadores e divides as contas. 15 dias grátis.",
+    "createText": "Ficas admin e capitão: convidas os jogadores e geres a equipa. 15 dias grátis.",
     "create": "Criar equipa",
     "joinTitle": "Tenho um convite",
-    "joinText": "Cola o link ou o código que te enviaram. Para experimentar, usa QUINTAS.",
+    "joinText": "Cola o link ou o código que te enviaram.",
     "codeLabel": "Link ou código do convite",
     "codeError": "Escreve o código do convite.",
     "openInvite": "Ver convite",
-    "createOrJoin": "Criar ou entrar"
+    "createOrJoin": "Criar ou entrar",
+    "createTextDemo": "Ficas admin e capitão: marcas os jogos, convidas os jogadores e divides as contas. 15 dias grátis.",
+    "joinTextDemo": "Cola o link ou o código que te enviaram. Para experimentar, usa QUINTAS."
   },
   "newTeam": {
     "title": "Criar equipa",
@@ -344,12 +369,13 @@
     "venue": "Campo",
     "venuePlaceholder": "Ex.: Pavilhão Municipal",
     "create": "Criar equipa",
-    "planNote": "15 dias grátis. Depois, €10/mês pagos pelo admin. Na demonstração nada é cobrado.",
+    "planNote": "15 dias grátis. Para já não pagas nada: avisamos-te antes de haver qualquer cobrança.",
     "errorName": "Escreve o nome da equipa (pelo menos 2 letras).",
-    "errorCity": "Escreve a cidade.",
+    "errorCity": "Escreve a cidade (pelo menos 2 letras).",
     "errorTime": "Escolhe a hora do jogo.",
     "errorVenue": "Escreve o nome do campo.",
-    "errorPrice": "Escreve um preço entre 0 e 1000 euros."
+    "errorPrice": "Escreve um preço entre 0 e 1000 euros.",
+    "planNoteDemo": "15 dias grátis. Depois, €10/mês pagos pelo admin. Na demonstração nada é cobrado."
   },
   "invite": {
     "from": "{{name}} convidou-te para",
@@ -359,6 +385,24 @@
     "otherAccount": "Aceitar com outra conta",
     "otherTeam": "Já estás na equipa {{team}}. Na demonstração, cada conta só tem uma equipa.",
     "full": "Esta equipa está cheia. O admin tem de libertar um lugar primeiro.",
-    "notFound": "Não encontrámos este convite. Na demonstração, o convite de uma equipa nova só funciona no aparelho onde ela foi criada."
+    "notFound": "Este convite já não é válido. Pede um link novo ao admin da equipa.",
+    "notFoundDemo": "Não encontrámos este convite. Na demonstração, o convite de uma equipa nova só funciona no aparelho onde ela foi criada."
+  },
+  "liveHome": {
+    "fewPlayers": "Para um 5 contra 5 são precisos 10. Convida os teus colegas.",
+    "enoughPlayers": "Já há gente que chegue para um 5 contra 5.",
+    "invite": "Convidar jogadores",
+    "seeTeam": "Ver equipa",
+    "soonTitle": "Os jogos chegam em breve",
+    "soonText": "A seguir vais poder marcar os jogos da semana aqui e ver quem vai."
+  },
+  "errors": {
+    "team_full": "A equipa já está cheia.",
+    "invite_not_found": "Este convite já não é válido. Pede um link novo.",
+    "admin_must_hand_over": "Passa primeiro o admin a outra pessoa.",
+    "too_many_teams": "Já és admin de 5 equipas, que é o máximo.",
+    "not_admin": "Só o admin pode fazer isto.",
+    "not_captain": "Só o capitão pode mudar a pontuação.",
+    "not_member": "Essa pessoa já não está na equipa."
   }
 }

@@ -1,11 +1,10 @@
 import { createRootRoute, createRoute, createRouter, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { useCurrentProfile } from '@/app/profileContext'
 import { RootLayout } from '@/app/RootLayout'
 import { BalancePage } from '@/features/game/BalancePage'
 import { FindPlayerPage } from '@/features/game/FindPlayerPage'
 import { GamePage } from '@/features/game/GamePage'
-import { HomePage } from '@/features/home/HomePage'
+import { LiveHomePage } from '@/features/home/LiveHomePage'
 import { TeamHomePage } from '@/features/home/TeamHomePage'
 import { MoneyPage } from '@/features/money/MoneyPage'
 import { NewPollPage } from '@/features/polls/NewPollPage'
@@ -24,18 +23,23 @@ const rootRoute = createRootRoute({
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: function Home() {
-    const profile = useCurrentProfile()
-    // The screens past M0 only exist in the demo build so far; each milestone brings its own to the real app.
-    return IS_DEMO ? <TeamHomePage /> : <HomePage profile={profile} />
+  component: IS_DEMO ? TeamHomePage : LiveHomePage,
+})
+const teamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa', component: TeamPage })
+const newTeamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa/nova', component: CreateTeamPage })
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/convite/$code',
+  component: function Invite() {
+    return <InvitePage code={inviteRoute.useParams().code} />
   },
 })
+const profileRoute = createRoute({ getParentRoute: () => rootRoute, path: '/perfil', component: ProfilePage })
+const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute] as const
 
-/** The screens past M0. Only built into the demo for now; each milestone moves its screens into the real app. */
+/** The screens past M1. Only built into the demo for now; each milestone moves its screens into the real app. */
 function createDemoRoutes() {
-  const teamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa', component: TeamPage })
   const moneyRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pagamentos', component: MoneyPage })
-  const profileRoute = createRoute({ getParentRoute: () => rootRoute, path: '/perfil', component: ProfilePage })
   const gameRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/jogo/$eventId',
@@ -65,19 +69,11 @@ function createDemoRoutes() {
     },
   })
   const newPollRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sondagens/nova', component: NewPollPage })
-  const newTeamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa/nova', component: CreateTeamPage })
-  const inviteRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/convite/$code',
-    component: function Invite() {
-      return <InvitePage code={inviteRoute.useParams().code} />
-    },
-  })
-  return [teamRoute, newTeamRoute, inviteRoute, moneyRoute, profileRoute, gameRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
+  return [moneyRoute, gameRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
 }
 
 // IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.
-const routeTree = rootRoute.addChildren(IS_DEMO ? [homeRoute, ...createDemoRoutes()] : [homeRoute])
+const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes, ...createDemoRoutes()] : [...liveRoutes])
 
 // BASE_URL is '/' normally, '/peladinhas/' in the demo build on GitHub Pages.
 export const router = createRouter({

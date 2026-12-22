@@ -1,10 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { LoadingScreen, Notice } from '@/components/bits'
-import { ErrorText, Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
-import { useAction, useInvite } from '@/data/queries'
+import { ErrorNotice } from '@/components/ErrorNotice'
+import { Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { useInvite, useSwitchTeam, useTeamAction } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { IS_DEMO } from '@/lib/demoMode'
 import { time, weekdayPlural } from '@/lib/format'
+import { useOnline } from '@/lib/useOnline'
 
 /** What someone sees when they open a team's invite link, after logging in. */
 export function InvitePage({ code }: { code: string }) {
@@ -12,9 +15,20 @@ export function InvitePage({ code }: { code: string }) {
   const navigate = useNavigate()
   const { signOut } = useAuth()
   const invite = useInvite(code)
-  const join = useAction((api) => api.joinByCode(code))
+  const join = useTeamAction((api) => api.joinByCode(code))
+  const switchTeam = useSwitchTeam()
+  const online = useOnline() || IS_DEMO
 
-  if (!invite.data) return <LoadingScreen failed={invite.isError} />
+  function accept() {
+    join.mutate([], {
+      onSuccess: (teamId) => {
+        switchTeam(teamId)
+        void navigate({ to: '/', replace: true })
+      },
+    })
+  }
+
+  if (!invite.data) return <LoadingScreen query={invite} />
   const i = invite.data
   const goHome = (
     <Link to="/" className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-semibold hover:bg-surface-2">
@@ -29,7 +43,7 @@ export function InvitePage({ code }: { code: string }) {
       </div>
       {!i.found ? (
         <>
-          <Notice tone="warn">{t('invite.notFound')}</Notice>
+          <Notice tone="warn">{t(IS_DEMO ? 'invite.notFoundDemo' : 'invite.notFound')}</Notice>
           {goHome}
         </>
       ) : (
@@ -47,10 +61,12 @@ export function InvitePage({ code }: { code: string }) {
             <>
               <Notice>{t('invite.alreadyIn')}</Notice>
               {goHome}
-              {/* Signing out keeps this address, so the invite is waiting after the new account is made. */}
-              <SecondaryButton type="button" onClick={() => void signOut()}>
-                {t('invite.otherAccount')}
-              </SecondaryButton>
+              {/* Demo: signing out keeps this address, so the invite is waiting after the new account is made. */}
+              {IS_DEMO && (
+                <SecondaryButton type="button" onClick={() => void signOut()}>
+                  {t('invite.otherAccount')}
+                </SecondaryButton>
+              )}
             </>
           ) : i.otherTeam ? (
             <>
@@ -64,8 +80,9 @@ export function InvitePage({ code }: { code: string }) {
             </>
           ) : (
             <>
-              {join.isError && <ErrorText>{t('login.genericError')}</ErrorText>}
-              <PrimaryButton type="button" disabled={join.isPending} onClick={() => join.mutate([], { onSuccess: () => void navigate({ to: '/', replace: true }) })}>
+              <ErrorNotice error={join.error} />
+              {!online && <p className="m-0 text-center text-sm text-warn-ink">{t('offline.needed')}</p>}
+              <PrimaryButton type="button" disabled={join.isPending || !online} onClick={accept}>
                 {t('invite.join')}
               </PrimaryButton>
               {goHome}
