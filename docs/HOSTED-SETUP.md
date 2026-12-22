@@ -144,7 +144,7 @@ The app logs in with a 6-digit code instead of a link. On an iPhone, a link in a
 
    - **Subject:** `O teu código 5aside`
    - **Body:** delete what's there and paste the whole of `supabase/templates/login_code.html` from this repo.
-2. Go to **Authentication → Sign In / Providers → Email**. Check that **Email OTP Length** is **6**. The app only accepts 6 digits.
+2. Go to **Authentication → Sign In / Providers → Email**. Change **Email OTP Length** from 8, the value it had on our project, to **6**. The app only accepts 6 digits.
 
 ## 9. Install on your phone and log in
 

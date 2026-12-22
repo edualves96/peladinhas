@@ -34,7 +34,7 @@ To log in, enter any email. The 6-digit code arrives in the local mail viewer at
 | Command | What it does |
 |---|---|
 | `npm run dev` | App with hot reload (no service worker) |
-| `npm run build && npm run preview` | Production build with the offline service worker, on http://localhost:4173 |
+| `npm run build && npm run preview` | Production build with the offline service worker, on http://localhost:4173 (or the next free port) |
 | `npm run typecheck` / `npm run lint` / `npm test` | Checks and unit tests |
 | `npm run db:test` | Database security tests (pgTAP) |
 | `npm run db:reset` | Rebuild the local database from `supabase/migrations` |

@@ -17,12 +17,8 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** you install the app on your phone from the HTTPS link and log in with a code.
 
-**Status (2026-12-16):**
-- **Done and tested locally:** the app, login with a code, first-login profile, the offline app shell and the profile security tests. The CI config is added and runs on the first push.
-- **Hosted Supabase ready:** project `dxdrhmvlftbhbjshyiyk` (Ireland, free plan) has both migrations, and Supabase's security and performance checks show no warnings.
-- **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the login email templates, merging `demo-full-app` (it contains M0) into `main`, connecting Cloudflare to GitHub, connecting 5aside.site, the Site URL, and installing on your phone.
-  - The hosted project lives in your second Supabase account. Claude reaches it through a connection set up only for this project folder.
-  - The email provider (Resend) is needed for M0 after all: Supabase's free plan doesn't allow editing the login emails without one, and the default emails carry a link instead of the code.
+**Status (2026-12-22): live.** https://5aside.site runs the app, and logging in with a code from the email works. The hosted project lives in your second Supabase account and the site in a separate Cloudflare account; [HOSTED-SETUP.md](HOSTED-SETUP.md) has every step. Installing it on your phone is the one part not confirmed yet.
+
 - **Decided:**
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
   - Local Supabase uses ports 55321–55329, so it can run alongside AIMentoring's local stack.
@@ -41,6 +37,12 @@ Each milestone ends with something you can install and use. The real group start
 - RLS and pgTAP tests for all of the above.
 
 **Done when:** your group's 10–15 players are in the team on their phones.
+
+**Status (2026-12-22): built and tested locally.**
+- Everything above works on the local database, tried with two players at once. That includes joining from a link while logged out, being removed, and an old link after the admin renews it.
+- The 15-member limit holds when people join at the same moment: 10 tried for 3 places, and exactly 3 got in.
+- Added on the way: football or futsal positions, an admin who can renew the invite link, and closing a team when its admin is the last one in it.
+- The live database gets the two M1 migrations before the merge, because merging to `main` publishes the app.
 
 ## M2 — Games and attendance
 
