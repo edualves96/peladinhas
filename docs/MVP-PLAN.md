@@ -42,7 +42,7 @@ Each milestone ends with something you can install and use. The real group start
 - Everything above works on the local database, tried with two players at once. That includes joining from a link while logged out, being removed, and an old link after the admin renews it.
 - The 15-member limit holds when people join at the same moment: 10 tried for 3 places, and exactly 3 got in.
 - Added on the way: football or futsal positions, an admin who can renew the invite link, and closing a team when its admin is the last one in it.
-- The live database gets the two M1 migrations before the merge, because merging to `main` publishes the app.
+- The live database got the two M1 migrations on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
 
 ## M2 — Games and attendance
 
