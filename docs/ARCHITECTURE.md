@@ -147,7 +147,7 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 | Data (my teams, upcoming events with votes, open polls, money) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner |
 | Attendance answers (`src/data/outbox.ts`) | Shown at once and saved on the device, one per game, marked "Por enviar" until the server has them. Sent when the connection is back, the app opens or comes to the front, the login is renewed, and every 30 seconds while one is waiting. Poll votes and "Já paguei" will use the same outbox |
 | Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted), and the app says why. Payment statuses only move forward |
-| Login without signal | A login lasts an hour and is renewed by itself. With no signal the renewal waits instead of failing (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
+| Login without signal | A login lasts an hour and is renewed by itself. With no signal, or a weak one, the renewal keeps trying instead of giving up (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
 | Online-only actions | Booking or changing games, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
 
 ## Notifications

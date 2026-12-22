@@ -8,34 +8,39 @@ const url = import.meta.env.VITE_SUPABASE_URL
 /** Where the login is saved on this device. The same name the client would choose by itself. */
 const sessionKey = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : ''
 
-/** Resolves when the browser has a connection. Also looks every 2 seconds: a phone waking up can miss the event. */
-function connection(): Promise<void> {
+/** Resolves when the browser says it has a connection, or after `max` ms: it can be wrong, or a waking phone can miss the event. */
+function connection(max: number): Promise<void> {
   return new Promise((resolve) => {
-    const check = () => {
-      if (!navigator.onLine) return
-      clearInterval(timer)
-      window.removeEventListener('online', check)
+    const done = () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', done)
       resolve()
     }
-    const timer = setInterval(check, 2000)
-    window.addEventListener('online', check)
-    check()
+    const timer = setTimeout(done, max)
+    window.addEventListener('online', done)
   })
 }
 
 /**
- * Without signal, renewing the login waits instead of failing. After a failure the client holds off
- * for a whole minute, so unsent answers would sit there well after the signal came back.
- * It always tries first: some computers say they're offline when they aren't.
+ * Renewing the login on a pitch with little or no signal. Left alone, the client gives up after 30
+ * seconds and then doesn't try again for a whole minute, and a request that hangs is never dropped.
+ * Unsent answers would sit there well after the signal came back. So this keeps trying: as long as it
+ * takes without signal, and for 2 minutes with one, so a screen with nothing saved can say it failed.
  */
 const patientFetch: typeof fetch = async (input, init) => {
   if (!String(input).includes('/auth/v1/token?grant_type=refresh_token')) return fetch(input, init)
+  let giveUpAt = Date.now() + 120_000
   for (;;) {
     try {
-      return await fetch(input, init)
+      return await fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(12_000) })
     } catch (error) {
-      if (navigator.onLine) throw error
-      await connection()
+      if (navigator.onLine) {
+        if (init?.signal?.aborted || Date.now() > giveUpAt) throw error
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+      } else {
+        await connection(15_000)
+        giveUpAt = Date.now() + 120_000
+      }
     }
   }
 }
