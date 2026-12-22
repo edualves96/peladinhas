@@ -1,0 +1,172 @@
+import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+import { LoadingScreen, Panel, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
+import { IconChevron, IconPlus } from '@/components/icons'
+import { InstallButton } from '@/components/InstallButton'
+import { Card, Logo } from '@/components/ui'
+import { myStatus, tally, type GameVM } from '@/data/games'
+import { useGames, useMyTeams, useTeamData } from '@/data/queries'
+import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
+import { NoTeamPage } from '@/features/team/NoTeamPage'
+import { TeamSwitcher } from '@/features/team/TeamSwitcher'
+import { IS_DEMO } from '@/lib/demoMode'
+import { dayOfMonth, euros, monthShort, time, weekdayShort } from '@/lib/format'
+import { DemoHomeExtras } from './DemoHomeExtras'
+
+/** Início: the next game and my answer, and what comes after it. */
+export function HomePage() {
+  const teams = useMyTeams()
+  if (!teams.data) return <LoadingScreen query={teams} />
+  return teams.data.length === 0 ? <NoTeamPage /> : <WithTeam />
+}
+
+const primaryLink = 'flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-bold text-bg hover:bg-accent-hover'
+
+function WithTeam() {
+  const { t } = useTranslation()
+  const games = useGames()
+  if (!games.data) return <LoadingScreen query={games} />
+  const { team, role, games: list } = games.data
+  const next = list.find((g) => g.kind === 'game' && !g.cancelled) ?? list.find((g) => !g.cancelled)
+  const later = list.filter((g) => g !== next).slice(0, 5)
+
+  const header = (
+    <header className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-3.5">
+      <span className="lg:hidden">
+        <Logo />
+      </span>
+      <h1 className="sr-only lg:not-sr-only lg:font-display lg:text-[32px] lg:font-bold lg:leading-none">{t('nav.home')}</h1>
+      <TeamSwitcher currentId={team.id} name={team.name} />
+    </header>
+  )
+
+  return (
+    <TabScreen header={header}>
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <div className="flex flex-col gap-3">
+          {next ? (
+            <NextGameCard game={next} />
+          ) : (
+            <Card className="flex flex-col gap-3">
+              <p className="m-0 text-sm text-soft">{t(role.isStaff ? 'teamHome.noGames' : 'teamHome.noGamesMember')}</p>
+              {role.isStaff && (
+                <Link to="/jogo/novo" className={primaryLink}>
+                  <IconPlus size={18} />
+                  {t('teamHome.schedule')}
+                </Link>
+              )}
+            </Card>
+          )}
+          <FewPlayers />
+        </div>
+        <div className="flex flex-col gap-3">
+          {(later.length > 0 || (role.isStaff && next)) && (
+            <section aria-labelledby="as" className="flex flex-col gap-2">
+              <div className="mt-1 flex items-center justify-between">
+                <SectionLabel id="as">{t('teamHome.upNext')}</SectionLabel>
+                {role.isStaff && (
+                  <Link to="/jogo/novo" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent hover:text-accent-hover">
+                    <IconPlus size={16} />
+                    {t('teamHome.schedule')}
+                  </Link>
+                )}
+              </div>
+              {later.map((g) => (
+                <LaterGame key={g.id} game={g} />
+              ))}
+            </section>
+          )}
+          {IS_DEMO && <DemoHomeExtras />}
+        </div>
+      </div>
+      <div className="lg:hidden">
+        <InstallButton variant="card" />
+      </div>
+    </TabScreen>
+  )
+}
+
+function NextGameCard({ game }: { game: GameVM }) {
+  const { t } = useTranslation()
+  const { costEachCents } = tally(game)
+  const details = [game.venue.address, costEachCents > 0 && t('teamHome.costEach', { amount: euros(costEachCents) })].filter(Boolean).join(' · ')
+  return (
+    <Panel aria-labelledby="pj">
+      <div className="flex items-center justify-between gap-3">
+        <SectionLabel id="pj">{t(game.kind === 'game' ? 'teamHome.nextGame' : 'teamHome.nextTraining')}</SectionLabel>
+        <DeadlineLabel game={game} />
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="w-14 shrink-0 rounded-[10px] bg-surface-2 py-1.5 text-center">
+          <div className="text-[11px] font-semibold text-muted">{weekdayShort(game.startsAt)}</div>
+          <div className="font-display text-[30px] font-bold leading-none">{dayOfMonth(game.startsAt)}</div>
+          <div className="text-[11px] font-semibold text-muted">{monthShort(game.startsAt)}</div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[17px] font-semibold">
+            {time(game.startsAt)} · {game.venue.name}
+          </div>
+          {details && <div className="mt-0.5 text-[13px] text-muted">{details}</div>}
+        </div>
+      </div>
+      <AnswerPanel game={game} countLabel={t('teamHome.confirmedOf', { min: game.minPlayers })} breakdown />
+      <Link
+        to="/jogo/$eventId"
+        params={{ eventId: game.id }}
+        className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line"
+      >
+        {t('teamHome.seeGame')}
+        <IconChevron />
+      </Link>
+    </Panel>
+  )
+}
+
+function LaterGame({ game }: { game: GameVM }) {
+  const { t } = useTranslation()
+  return (
+    <Link to="/jogo/$eventId" params={{ eventId: game.id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-muted">
+      <div className="w-10 shrink-0 text-center">
+        <div className="text-[11px] font-semibold text-muted">{weekdayShort(game.startsAt)}</div>
+        <div className="font-display text-2xl font-bold leading-none">{dayOfMonth(game.startsAt)}</div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className={`text-[15px] font-semibold ${game.cancelled ? 'text-muted line-through' : ''}`}>
+          {t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · {time(game.startsAt)}
+        </div>
+        <div className="mt-0.5 truncate text-xs text-muted">
+          {game.cancelled ? (
+            <span className="font-semibold text-danger">{t('game.cancelled')}</span>
+          ) : (
+            t('teamHome.eventLine', { venue: game.venue.name, going: tally(game).going, mine: t(`teamHome.mine.${myStatus(game) ?? 'none'}`) })
+          )}
+        </div>
+      </div>
+      <IconChevron className="text-muted" />
+    </Link>
+  )
+}
+
+/** While the team is still too small for a 5-a-side, points to the invite. */
+function FewPlayers() {
+  const { t } = useTranslation()
+  const team = useTeamData()
+  if (!team.data || team.data.members.length >= 10) return null
+  const { team: info, members } = team.data
+  return (
+    <Panel aria-labelledby="my-team">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="my-team" className="m-0 min-w-0 truncate text-base font-bold">
+          {info.name}
+        </h2>
+        <span className="shrink-0 text-[13px] text-muted">{t('invite.members', { count: members.length, max: info.max })}</span>
+      </div>
+      <SlotsBar filled={members.length} total={info.max} />
+      <p className="m-0 text-[13px] leading-snug text-muted">{t('liveHome.fewPlayers')}</p>
+      <Link to="/equipa" className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line">
+        {t('liveHome.invite')}
+        <IconChevron />
+      </Link>
+    </Panel>
+  )
+}

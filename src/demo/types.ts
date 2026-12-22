@@ -45,6 +45,8 @@ export interface DemoVenue {
   name: string
   area: string
   surface: string
+  /** Typed in the app. Missing in the sample data, which only has an area. */
+  address?: string
 }
 
 export interface DemoEvent {
@@ -57,8 +59,12 @@ export interface DemoEvent {
   min_players: number
   cost_cents: number
   rsvp_deadline: string
-  /** Shown as text, e.g. "todas as quintas". */
+  /** Shown as text, e.g. "todas as quintas". Empty for a one-off game. */
   repeats: string
+  /** The later fields are missing in data saved before games could be edited. */
+  series_id?: string | null
+  deadline_hours?: number
+  cancelled?: boolean
 }
 
 export interface DemoRsvp {
@@ -66,6 +72,7 @@ export interface DemoRsvp {
   user_id: string
   status: RsvpStatus
   updated_at: string
+  late?: boolean
 }
 
 /** Someone playing one game without being a member. Counts toward "Vou", never toward the limit. */

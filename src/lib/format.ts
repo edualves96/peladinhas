@@ -1,4 +1,7 @@
-// Portuguese labels for dates and money, worked out from the Date itself (local time).
+import { IS_DEMO } from './demoMode'
+
+// Portuguese labels for dates and money. A game's time is always the time in Portugal, even on a
+// phone set to another country. The demo makes its games up in the browser, so it uses local time.
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const WEEKDAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
@@ -7,29 +10,62 @@ const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', '
 const toDate = (d: Date | string) => (typeof d === 'string' ? new Date(d) : d)
 const pad = (n: number) => String(n).padStart(2, '0')
 
+const lisbon = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Lisbon',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+})
+
+/** What the calendar and the clock say at that moment. Months count from 0 and weekdays from Sunday, as in Date. */
+function clock(d: Date | string) {
+  const x = toDate(d)
+  if (IS_DEMO) return { year: x.getFullYear(), month: x.getMonth(), day: x.getDate(), weekday: x.getDay(), hours: x.getHours(), minutes: x.getMinutes() }
+  const parts = Object.fromEntries(lisbon.formatToParts(x).map((p) => [p.type, Number(p.value)]))
+  const [year, month, day] = [parts.year!, parts.month! - 1, parts.day!]
+  return { year, month, day, weekday: new Date(Date.UTC(year, month, day)).getUTCDay(), hours: parts.hour!, minutes: parts.minute! }
+}
+
 /** "QUI" */
-export const weekdayShort = (d: Date | string) => WEEKDAYS_SHORT[toDate(d).getDay()]!
+export const weekdayShort = (d: Date | string) => WEEKDAYS_SHORT[clock(d).weekday]!
+/** 24 */
+export const dayOfMonth = (d: Date | string) => clock(d).day
 /** "DEZ" */
-export const monthShort = (d: Date | string) => MONTHS[toDate(d).getMonth()]!.toUpperCase()
-/** "21:00" */
-export const time = (d: Date | string) => `${pad(toDate(d).getHours())}:${pad(toDate(d).getMinutes())}`
+export const monthShort = (d: Date | string) => MONTHS[clock(d).month]!.toUpperCase()
+export const year = (d: Date | string) => clock(d).year
+/** "21:00", which is also what a time field takes. */
+export const time = (d: Date | string) => {
+  const x = clock(d)
+  return `${pad(x.hours)}:${pad(x.minutes)}`
+}
+/** "2026-12-24", as a date field takes it. */
+export const dateValue = (d: Date | string) => {
+  const x = clock(d)
+  return `${x.year}-${pad(x.month + 1)}-${pad(x.day)}`
+}
 /** "Quinta, 24 dez" */
 export const longDate = (d: Date | string) => {
-  const x = toDate(d)
-  return `${WEEKDAYS[x.getDay()]}, ${x.getDate()} ${MONTHS[x.getMonth()]}`
+  const x = clock(d)
+  return `${WEEKDAYS[x.weekday]}, ${x.day} ${MONTHS[x.month]}`
 }
 /** "Qui 24 dez" */
 export const shortDate = (d: Date | string) => {
-  const x = toDate(d)
-  return `${WEEKDAYS[x.getDay()]!.slice(0, 3)} ${x.getDate()} ${MONTHS[x.getMonth()]}`
+  const x = clock(d)
+  return `${WEEKDAYS[x.weekday]!.slice(0, 3)} ${x.day} ${MONTHS[x.month]}`
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+const dayNumber = (d: Date | string) => {
+  const x = clock(d)
+  return Date.UTC(x.year, x.month, x.day) / 86_400_000
+}
 
 /** "hoje", "amanhã", or "qui 24 dez". */
 export function relativeDay(d: Date | string, now = new Date()): string {
   const x = toDate(d)
-  const days = Math.round((startOfDay(x) - startOfDay(now)) / 86_400_000)
+  const days = dayNumber(x) - dayNumber(now)
   if (days === 0) return 'hoje'
   if (days === 1) return 'amanhã'
   if (days === -1) return 'ontem'
@@ -56,11 +92,11 @@ export function initials(name: string): string {
 
 const WEEKDAYS_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados']
 /** "quintas" (as in "quintas às 21:00") */
-export const weekdayPlural = (d: Date | string) => WEEKDAYS_PLURAL[toDate(d).getDay()]!
+export const weekdayPlural = (d: Date | string) => WEEKDAYS_PLURAL[clock(d).weekday]!
 
 /** "todas as quintas", "todos os sábados" */
 export const everyWeekday = (d: Date | string) => {
-  const day = toDate(d).getDay()
+  const day = clock(d).weekday
   return `${day === 0 || day === 6 ? 'todos os' : 'todas as'} ${WEEKDAYS_PLURAL[day]}`
 }
 

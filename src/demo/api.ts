@@ -1,3 +1,4 @@
+import { byMeCaptainName, type Answer, type GameDetailVM, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
 import { euros, everyWeekday, initials, shortDate } from '@/lib/format'
 import { toPosition } from '@/lib/positions'
@@ -47,6 +48,7 @@ export interface EventCardVM {
 
 
 const DAY = 86_400_000
+const HOUR = 3_600_000
 
 const newInviteCode = () => crypto.randomUUID().slice(0, 6).toUpperCase()
 
@@ -130,9 +132,86 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   }
 
+  /** Weekly games made together. Data saved before series had ids falls back on the text they share. */
+  const seriesOf = (e: DemoEvent) => (e.series_id !== undefined ? e.series_id : e.repeats ? `${e.kind}:${e.repeats}` : null)
+
+  function gameVM(db: DemoDb, team: DemoTeam, e: DemoEvent, viewer: string): GameVM {
+    const venue = db.venues.find((v) => v.id === e.venue_id)
+    const isStaff = roleOf(team, viewer).isStaff
+    const members = memberIds(db, team.id)
+    return {
+      id: e.id,
+      kind: e.kind,
+      startsAt: e.starts_at,
+      endsAt: e.ends_at,
+      deadline: e.rsvp_deadline,
+      deadlineHours: e.deadline_hours ?? Math.round((new Date(e.starts_at).getTime() - new Date(e.rsvp_deadline).getTime()) / HOUR),
+      repeats: !!e.repeats,
+      cancelled: !!e.cancelled,
+      venue: { name: venue?.name ?? '', address: venue?.address ?? venue?.area ?? '' },
+      costCents: e.cost_cents,
+      minPlayers: e.min_players,
+      players: members
+        .map((id) => {
+          const p = person(db, team, id, viewer)
+          const answer = db.rsvps.find((r) => r.event_id === e.id && r.user_id === id)
+          return { id, name: p.name, initials: p.initials, position: p.position, isMe: p.isMe, isCaptain: p.isCaptain, status: answer?.status ?? null, late: answer?.late ?? false }
+        })
+        .sort(byMeCaptainName),
+      guests: db.guests
+        .filter((g) => g.event_id === e.id)
+        .map((g) => ({
+          id: g.id,
+          name: g.name,
+          initials: initials(g.name),
+          // Found with "find a player": nobody brought them.
+          addedBy: !g.user_id && members.includes(g.added_by) ? { name: name(db, g.added_by), isMe: g.added_by === viewer } : null,
+          canRemove: isStaff || g.added_by === viewer,
+        })),
+    }
+  }
+
+  /** A game that can still be answered or changed. */
+  function comingEvent(db: DemoDb, teamId: string, eventId: string): DemoEvent {
+    const e = findEvent(db, teamId, eventId)
+    if (new Date(e.starts_at).getTime() <= now().getTime()) throw new DemoForbiddenError('game_started')
+    return e
+  }
+
+  /** Checks what was typed, and works out the game's times on the given day (plus some weeks). */
+  function schedule(input: GameInput, addDays = 0, current?: DemoEvent) {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.date)
+    const hour = /^([01]\d|2[0-3]):([0-5]\d)/.exec(input.time)
+    const starts = day && hour ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]) + addDays, Number(hour[1]), Number(hour[2])) : null
+    if (!starts || starts.getTime() <= now().getTime() || starts.getTime() > now().getTime() + 366 * DAY) throw new DemoForbiddenError('bad_date')
+    if (input.venue.trim().length < 2 || input.costCents < 0 || input.minPlayers < 2 || input.minPlayers > 30) throw new DemoForbiddenError('not_allowed')
+    const closes = starts.getTime() - input.deadlineHours * HOUR
+    // Same rule as the database: too late for that deadline means until the start, or as it was.
+    const deadline = closes > now().getTime() ? closes : Math.min(starts.getTime(), current ? new Date(current.rsvp_deadline).getTime() : Infinity)
+    return {
+      starts_at: starts.toISOString(),
+      ends_at: new Date(starts.getTime() + input.durationMinutes * 60_000).toISOString(),
+      rsvp_deadline: new Date(deadline).toISOString(),
+      deadline_hours: input.deadlineHours,
+      min_players: input.minPlayers,
+      cost_cents: Math.round(input.costCents),
+    }
+  }
+
+  function saveVenue(db: DemoDb, teamId: string, input: GameInput): string {
+    const known = db.venues.find((v) => v.team_id === teamId && v.name.toLowerCase() === input.venue.trim().toLowerCase())
+    if (known) {
+      known.address = input.address.trim()
+      return known.id
+    }
+    const id = `venue-${crypto.randomUUID()}`
+    db.venues.push({ id, team_id: teamId, name: input.venue.trim(), area: '', surface: '', address: input.address.trim() })
+    return id
+  }
+
   function findEvent(db: DemoDb, teamId: string, eventId: string): DemoEvent {
     const e = db.events.find((x) => x.id === eventId && x.team_id === teamId)
-    if (!e) throw new DemoForbiddenError('Unknown event')
+    if (!e) throw new DemoForbiddenError('game_not_found')
     return e
   }
 
@@ -187,7 +266,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     if (!team) return { team: null } as const
     const role = roleOf(team, userId)
     const events = upcomingEvents(db, team.id)
-    const nextGame = events.find((e) => e.kind === 'game')
+    const nextGame = events.find((e) => e.kind === 'game' && !e.cancelled)
     const polls = db.polls
       .filter((p) => p.team_id === team.id && new Date(p.closes_at).getTime() > now().getTime())
       .sort((a, b) => a.closes_at.localeCompare(b.closes_at))
@@ -208,6 +287,23 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       polls,
       money,
     } as const
+  }
+
+  async function getGames(): Promise<GamesVM> {
+    await wait()
+    const { userId, team, role, db } = requireTeam(read())
+    return {
+      team: { id: team.id, name: team.name },
+      role,
+      games: upcomingEvents(db, team.id).map((e) => gameVM(db, team, e, userId)),
+      venues: db.venues.filter((v) => v.team_id === team.id).map((v) => ({ name: v.name, address: v.address ?? v.area })),
+    }
+  }
+
+  async function getGame(gameId: string): Promise<GameDetailVM> {
+    await wait()
+    const { userId, team, role, db } = requireTeam(read())
+    return { team: { id: team.id, name: team.name }, role, game: gameVM(db, team, findEvent(db, team.id, gameId), userId) }
   }
 
   async function getMoneySummary(state: DemoState) {
@@ -328,7 +424,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     const team = db.teams.find((t) => inviteCodeOf(t) === normaliseCode(code))
     if (!team) return { found: false }
     const mine = myTeam(db, userId)
-    const game = upcomingEvents(db, team.id).find((e) => e.kind === 'game')
+    const game = upcomingEvents(db, team.id).find((e) => e.kind === 'game' && e.repeats && !e.cancelled)
     const members = db.members.filter((m) => m.team_id === team.id).length
     return {
       found: true,
@@ -364,7 +460,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
         score: showScores ? (db.ratings.find((r) => r.team_id === team.id && r.user_id === id)?.score ?? null) : undefined,
       }))
       .sort(byMeThenName)
-    const game = db.events.find((e) => e.team_id === team.id && e.kind === 'game')
+    const game = upcomingEvents(db, team.id).find((e) => e.kind === 'game' && e.repeats && !e.cancelled)
     return {
       team: { id: team.id, name: team.name, city: team.city, createdAt: team.created_at, max: team.max_members, gameTime: game ? game.starts_at : null },
       role,
@@ -455,7 +551,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
             payers: shares.map((s) => ({ shareId: s.id, name: shareName(s), status: s.status })),
           }
         })
-      const next = upcomingEvents(db, team.id).find((e) => e.kind === 'game' && e.cost_cents > 0 && !db.expenses.some((x) => x.event_id === e.id))
+      const next = upcomingEvents(db, team.id).find((e) => e.kind === 'game' && !e.cancelled && e.cost_cents > 0 && !db.expenses.some((x) => x.event_id === e.id))
       const nextCard = next ? eventCard(db, team, next, userId) : null
       // Whoever paid the pitch doesn't owe themselves, so there must be someone else going.
       const others = nextCard ? nextCard.going - (nextCard.myStatus === 'going' ? 1 : 0) : 0
@@ -508,13 +604,109 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
 
   // ---------- writes ----------
 
-  async function setRsvp(eventId: string, status: RsvpStatus | null) {
+  async function setRsvp(eventId: string, status: RsvpStatus | null): Promise<Answer> {
+    await wait()
+    return store.write((state) => {
+      const { userId, team, db } = requireTeam(state)
+      const e = comingEvent(db, team.id, eventId)
+      if (e.cancelled) throw new DemoForbiddenError('game_cancelled')
+      const late = now().getTime() > new Date(e.rsvp_deadline).getTime()
+      db.rsvps = db.rsvps.filter((r) => !(r.event_id === eventId && r.user_id === userId))
+      if (status) db.rsvps.push({ event_id: eventId, user_id: userId, status, updated_at: now().toISOString(), late })
+      return { status, late }
+    })
+  }
+
+  function requireStaff(state: DemoState) {
+    const found = requireTeam(state)
+    if (!found.role.isStaff) throw new DemoForbiddenError('not_staff')
+    return found
+  }
+
+  /** A weekly game gets the next 4 weeks, like in the real app. */
+  async function createGame(kind: GameKind, input: GameInput, weekly: boolean): Promise<string> {
+    await wait()
+    return store.write((state) => {
+      const { team, db } = requireStaff(state)
+      const id = `e-${crypto.randomUUID()}`
+      const weeks = Array.from({ length: weekly ? 4 : 1 }, (_, week) => schedule(input, week * 7))
+      const venue_id = saveVenue(db, team.id, input)
+      weeks.forEach((times, week) =>
+        db.events.push({ id: week ? `${id}-${week}` : id, team_id: team.id, kind, venue_id, ...times, repeats: weekly ? everyWeekday(times.starts_at) : '', series_id: weekly ? id : null }),
+      )
+      return id
+    })
+  }
+
+  async function updateGame(gameId: string, input: GameInput, scope: 'one' | 'next') {
     await wait()
     store.write((state) => {
+      const { team, db } = requireStaff(state)
+      const e = comingEvent(db, team.id, gameId)
+      if (e.cancelled) throw new DemoForbiddenError('game_cancelled')
+      const series = seriesOf(e)
+      const all = scope === 'next' && series ? laterInSeries(db, e) : [e]
+      const from = new Date(e.starts_at).getTime()
+      const changes = all.map((x) => schedule(input, Math.round((new Date(x.starts_at).getTime() - from) / DAY), x))
+      const venue_id = saveVenue(db, team.id, input)
+      const newSeries = `s-${crypto.randomUUID()}`
+      all.forEach((x, i) => {
+        Object.assign(x, changes[i], { venue_id })
+        if (scope === 'next' && series) Object.assign(x, { series_id: newSeries, repeats: everyWeekday(x.starts_at) })
+        for (const r of db.rsvps) if (r.event_id === x.id && r.updated_at <= x.rsvp_deadline) r.late = false
+      })
+    })
+  }
+
+  /** This game and the later ones of the same weekly series. */
+  function laterInSeries(db: DemoDb, e: DemoEvent): DemoEvent[] {
+    return db.events.filter((x) => x.team_id === e.team_id && seriesOf(x) === seriesOf(e) && x.starts_at >= e.starts_at)
+  }
+
+  async function setCancelled(gameId: string, cancelled: boolean) {
+    await wait()
+    store.write((state) => {
+      const { team, db } = requireStaff(state)
+      comingEvent(db, team.id, gameId).cancelled = cancelled
+    })
+  }
+
+  async function stopRepeating(gameId: string) {
+    await wait()
+    store.write((state) => {
+      const { team, db } = requireStaff(state)
+      const e = comingEvent(db, team.id, gameId)
+      const later = new Set(laterInSeries(db, e).filter((x) => x.id !== e.id).map((x) => x.id))
+      const series = seriesOf(e)
+      db.events = db.events.filter((x) => !later.has(x.id))
+      for (const x of db.events) if (series && x.team_id === e.team_id && seriesOf(x) === series) Object.assign(x, { series_id: null, repeats: '' })
+    })
+  }
+
+  async function addGuest(gameId: string, guestName: string): Promise<string> {
+    await wait()
+    return store.write((state) => {
       const { userId, team, db } = requireTeam(state)
-      findEvent(db, team.id, eventId)
-      db.rsvps = db.rsvps.filter((r) => !(r.event_id === eventId && r.user_id === userId))
-      if (status) db.rsvps.push({ event_id: eventId, user_id: userId, status, updated_at: now().toISOString() })
+      const e = comingEvent(db, team.id, gameId)
+      if (e.cancelled) throw new DemoForbiddenError('game_cancelled')
+      const trimmed = guestName.trim()
+      if (trimmed.length < 2 || trimmed.length > 40) throw new DemoForbiddenError('not_allowed')
+      if (db.guests.filter((g) => g.event_id === e.id).length >= 20) throw new DemoForbiddenError('too_many_guests')
+      const id = `g-${crypto.randomUUID()}`
+      db.guests.push({ id, event_id: e.id, name: trimmed, position: null, user_id: null, added_by: userId })
+      return id
+    })
+  }
+
+  async function removeGuest(guestId: string) {
+    await wait()
+    store.write((state) => {
+      const { userId, team, role, db } = requireTeam(state)
+      const guest = db.guests.find((g) => g.id === guestId)
+      if (!guest) return
+      comingEvent(db, team.id, guest.event_id)
+      if (!role.isStaff && guest.added_by !== userId) throw new DemoForbiddenError('not_your_guest')
+      db.guests = db.guests.filter((g) => g.id !== guestId)
     })
   }
 
@@ -714,7 +906,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       for (let week = 0; week < 4; week++) {
         const startsAt = new Date(first)
         startsAt.setDate(startsAt.getDate() + week * 7)
-        // Answers close the day before, or an hour before when the first game is sooner than that.
+        // Answers close the day before, or at the start when the first game is sooner than that.
         const dayBefore = startsAt.getTime() - DAY
         db.events.push({
           id: `${id}-e${week}`,
@@ -725,8 +917,10 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
           venue_id: venueId,
           min_players: 10,
           cost_cents: Math.round(game.costCents),
-          rsvp_deadline: new Date(dayBefore > created.getTime() ? dayBefore : startsAt.getTime() - 3_600_000).toISOString(),
+          rsvp_deadline: new Date(dayBefore > created.getTime() ? dayBefore : startsAt.getTime()).toISOString(),
           repeats: everyWeekday(startsAt),
+          series_id: `${id}-series`,
+          deadline_hours: 24,
         })
       }
       const prefs = db.prefs.find((p) => p.user_id === userId)
@@ -792,6 +986,14 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
 
   return {
     getHome,
+    getGames,
+    getGame,
+    createGame,
+    updateGame,
+    setCancelled,
+    stopRepeating,
+    addGuest,
+    removeGuest,
     getEvent,
     getFindPlayers,
     getBalance,

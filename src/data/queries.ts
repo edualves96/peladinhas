@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { getDemoApi, type DemoApi } from '@/demo/api'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
-import { clearCache } from '@/lib/queryClient'
+import { clearCache, queryClient } from '@/lib/queryClient'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
-import { demoTeams } from './demo'
+import { demoGames, demoTeams } from './demo'
+import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
+import { liveGames } from './liveGames'
+import { createOutbox, deviceStorage, type PendingVote } from './outbox'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
-// Data for the screens beyond login. Teams (M1) come from the real database, or from the demo in
-// the demo build. Games, polls, money and the rest still exist only in the demo: as each
+// Data for the screens beyond login. Teams (M1) and games (M2) come from the real database, or from
+// the demo in the demo build. Polls, money and the rest still exist only in the demo: as each
 // milestone lands, its hooks move up to the first part.
 
 function useUserKey() {
@@ -86,6 +89,114 @@ export function useSetRating(teamId: string) {
       if (queryClient.isMutating() === 1) void queryClient.invalidateQueries({ queryKey: ['app'] })
     },
   })
+}
+
+// ---------- games: real and demo ----------
+
+const games = (): GamesApi => (IS_DEMO ? demoGames() : liveGames)
+
+/** Other people's answers show up by themselves while the screen is open. */
+const live = { ...options, refetchInterval: IS_DEMO ? (false as const) : 60_000 }
+
+/** Coming games of the team on screen, with my unsent answers already in place. */
+export const useGames = () => {
+  const key = useUserKey()
+  const userId = key[1]
+  const current = useCurrentTeamId(userId)
+  const pending = usePendingVotes()
+  const query = withoutRefused(
+    useQuery({
+      ...live,
+      queryKey: [...key, 'games', current],
+      queryFn: async () => {
+        const data = await games().getGames(current)
+        // Each game is also saved on its own, so any of them opens without signal, even one never opened before.
+        for (const game of data.games) queryClient.setQueryData<GameDetailVM>([...key, 'game', game.id], { team: data.team, role: data.role, game })
+        return data
+      },
+    }),
+  )
+  const data = useMemo(() => query.data && { ...query.data, games: query.data.games.map((g) => withPending(g, pending, userId)) }, [query.data, pending, userId])
+  return { ...query, data }
+}
+
+export const useGame = (gameId: string) => {
+  const key = useUserKey()
+  const userId = key[1]
+  const pending = usePendingVotes()
+  const query = withoutRefused(useQuery({ ...live, queryKey: [...key, 'game', gameId], queryFn: () => games().getGame(gameId) }))
+  const data = useMemo(() => query.data && { ...query.data, game: withPending(query.data.game, pending, userId) }, [query.data, pending, userId])
+  return { ...query, data }
+}
+
+/** Runs one change to a game (not an answer, see useRsvp), then refreshes what's on screen. */
+export function useGameAction<TArgs extends unknown[], TResult>(run: (api: GamesApi, ...args: TArgs) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (args: TArgs) => run(games(), ...args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
+// ---------- my answers: saved on the device first, sent when there's signal ----------
+
+const outbox = createOutbox({
+  storage: deviceStorage(),
+  online: () => IS_DEMO || navigator.onLine,
+  send: (vote, tappedMsAgo) => games().setRsvp(vote.gameId, vote.status, tappedMsAgo),
+  onSent: async (vote, answer) => {
+    const key = ['app', vote.userId]
+    // Anything loading right now may have been read before this answer arrived.
+    await queryClient.cancelQueries({ queryKey: key })
+    const put = (game: GameVM): GameVM => (game.id === vote.gameId ? withMyAnswer(game, answer) : game)
+    queryClient.setQueriesData<GamesVM>({ queryKey: [...key, 'games'] }, (old) => old && { ...old, games: old.games.map(put) })
+    queryClient.setQueriesData<GameDetailVM>({ queryKey: [...key, 'game'] }, (old) => old && { ...old, game: put(old.game) })
+    void queryClient.invalidateQueries({ queryKey: key })
+  },
+})
+
+const usePendingVotes = () => useSyncExternalStore(outbox.subscribe, outbox.pending)
+
+function withPending(game: GameVM, pending: ReadonlyMap<string, PendingVote>, userId: string): GameVM {
+  const vote = pending.get(`${userId}:${game.id}`)
+  if (!vote) return game
+  const answer: Answer = { status: vote.status, late: vote.tappedAt > new Date(game.deadline).getTime() }
+  return withMyAnswer(game, answer)
+}
+
+/** My answer to one game: give it, whether it's still waiting for signal, and why it was refused if it was. */
+export function useRsvp(gameId: string) {
+  const userId = useUserKey()[1]
+  const vote = usePendingVotes().get(`${userId}:${gameId}`)
+  const refusal = useSyncExternalStore(outbox.subscribe, () => outbox.refusal(userId, gameId))
+  return {
+    answer: (status: RsvpStatus | null) => void outbox.add({ userId, gameId, status, tappedAt: Date.now() }),
+    waiting: vote?.waiting ?? false,
+    refusal,
+  }
+}
+
+/** Sends unsent answers when the app opens, comes back to the front, gets signal or renews the login. */
+export function useSendAnswers(userId: string, accessToken: string) {
+  useEffect(() => {
+    void outbox.start(userId)
+    const send = () => void (document.visibilityState === 'visible' && outbox.flush())
+    window.addEventListener('online', send)
+    document.addEventListener('visibilitychange', send)
+    return () => {
+      window.removeEventListener('online', send)
+      document.removeEventListener('visibilitychange', send)
+      outbox.stop()
+    }
+  }, [userId])
+  useEffect(() => void outbox.flush(), [accessToken])
+}
+
+/** For logging out: whether some answers would be lost, and forgetting them. */
+export function useUnsentAnswers() {
+  const userId = useUserKey()[1]
+  const pending = usePendingVotes()
+  return { any: [...pending.values()].some((v) => v.userId === userId), forget: () => outbox.clear(userId) }
 }
 
 // ---------- the rest: demo only, for now ----------
