@@ -22,7 +22,7 @@ Each milestone ends with something you can install and use. The real group start
 - **Hosted Supabase ready:** project `dxdrhmvlftbhbjshyiyk` (Ireland, free plan) has both migrations, and Supabase's security and performance checks show no warnings.
 - **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the login email templates, merging `demo-full-app` (it contains M0) into `main`, connecting Cloudflare to GitHub, connecting 5aside.site, the Site URL, and installing on your phone.
   - The hosted project lives in your second Supabase account. Claude reaches it through a connection set up only for this project folder.
-  - An email provider isn't needed for M0: Supabase's built-in sender reaches your own address. It's needed before your group joins in M1.
+  - The email provider (Resend) is needed for M0 after all: Supabase's free plan doesn't allow editing the login emails without one, and the default emails carry a link instead of the code.
 - **Decided:**
   - Rows the server creates use `gen_random_uuid()`, because Supabase is on Postgres 17, which has no native `uuidv7()`.
   - Local Supabase uses ports 55321–55329, so it can run alongside AIMentoring's local stack.
@@ -114,7 +114,7 @@ Each milestone ends with something you can install and use. The real group start
 |---|---|---|
 | M0 | Hosting | Cloudflare |
 | M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
-| M1 | Email sender (SMTP) for login codes and notifications, needed before the group joins | Resend, sending from 5aside.site (HOSTED-SETUP step 9) |
+| M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
 | M2 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | Picked after a quick test |
