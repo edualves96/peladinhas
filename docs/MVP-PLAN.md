@@ -57,6 +57,11 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the group answers Thursday's game in the app, including someone who votes with no signal and syncs later.
 
+**Status (2026-12-22): built and tested on the local database, not live yet.**
+- Tried with two players at once, on phone and computer sizes: booking, answering, guests, changing one game or all the next ones, cancelling, late answers, stopping a weekly game.
+- Voting with no signal works even when the login has expired and the app is closed and opened again. The answer goes out as soon as the signal is back, with the time it was tapped.
+- Still to do: the migration `20261222180000_games` on the live database, then the pull request. The migration goes first, because merging to `main` publishes the app. Then check that the nightly job `create-weekly-games` ran on the live database.
+
 ## M3 — Notifications ⭐ the real group starts here
 
 - Push subscription per device. Install guide for iPhone. Permission is asked for only after a tap.
@@ -118,6 +123,6 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
 | M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
-| M2 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
+| M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | Picked after a quick test |
 | M4 | Who can create polls | Admin and captain (could later become a team setting) |

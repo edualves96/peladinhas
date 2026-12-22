@@ -126,15 +126,18 @@ function GameForm({ game, team }: { game?: GameVM; team?: GamesVM }) {
     <DetailScreen header={<FormHeader title={title} gameId={game?.id} />}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {game?.repeats && (
-          <Choice
-            label={t('gameForm.scope')}
-            value={scope}
-            onChange={setScope}
-            options={[
-              { value: 'one', label: t('gameForm.scopeOne') },
-              { value: 'next', label: t('gameForm.scopeNext') },
-            ]}
-          />
+          <div>
+            <Choice
+              label={t('gameForm.scope')}
+              value={scope}
+              onChange={setScope}
+              options={[
+                { value: 'one', label: t('gameForm.scopeOne') },
+                { value: 'next', label: t('gameForm.scopeNext') },
+              ]}
+            />
+            {scope === 'next' && every && time && <p className="m-0 mt-1.5 text-[13px] leading-snug text-muted">{t('gameForm.scopeNote', { every, time })}</p>}
+          </div>
         )}
         {!game && (
           <Choice

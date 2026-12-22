@@ -127,6 +127,7 @@ Each player picks one:
 - Only the captain and the admin create, change or cancel games.
 - A game booked less than 24 hours ahead has no earlier deadline: people answer until it starts.
 - Changing a weekly game asks whether it's just this one, or this one and the next ones. Answers already given are kept.
+  - "And the next ones" means all of them, including one that was moved on its own. The form says so before saving.
 - "Deixar de repetir" keeps the game you're looking at and deletes the later ones.
 - A cancelled game stays visible, marked "Cancelado", until its time has passed. It can be put back.
 - Someone who leaves the team loses their answers for games that haven't started.

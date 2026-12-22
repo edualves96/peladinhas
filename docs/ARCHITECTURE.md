@@ -25,16 +25,11 @@ peladinhas/
   public/                     icons, manifest assets
   src/
     app/                      routes and layout (bottom nav, offline banner)
-    features/
-      auth/                   email code login, profile setup
-      teams/                  team, members, roles, invites
-      events/                 games, trainings, attendance votes, guests
-      polls/
-      money/                  pitch costs, shares, paid / confirmed
-      players/                "Aberto para jogo", find a player, invites
-      lineups/                balance sides
-      notifications/          inbox, push subscription, install guide
-    lib/                      supabase client, outbox, query persistence, dates
+    features/                 one folder per part of the app: auth, team, home, game, polls, money, profile
+    data/                     what the screens read and write: queries.ts, the outbox for unsent answers,
+                              and one source per build (live = Supabase, demo = in the browser)
+    demo/                     the demo's data and rules; left out of the real build
+    lib/                      supabase client, saved queries, dates, installing
     locales/pt-PT.json        (en.json later)
     sw.ts                     service worker: precache + push + notification click
   supabase/
@@ -47,7 +42,7 @@ peladinhas/
 
 Every table lives in `public` with RLS switched on. Helper functions live in a `private` schema that the API doesn't expose.
 
-**IDs are `uuid` and the client generates them, as UUIDv7.** A row created offline (a vote, a poll created at the pitch) needs its ID before it reaches the server. UUIDv7 is time-ordered, so the indexes stay compact. Rows the server creates itself (events from pg_cron, notifications, guests) use a database default; which one is decided in M0.
+**IDs are `uuid`, made by the database with `gen_random_uuid()`.** Everything created so far (teams, games, guests) needs a connection, and an answer given offline needs no ID of its own: its key is the game and the player. If something can later be created offline, such as a poll, the app will have to make its ID.
 
 **Types:**
 - Timestamps are `timestamptz`.
@@ -84,7 +79,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 |---|---|---|
 | `polls` | `id`, `team_id`, `created_by`, `question`, `closes_at` | Single choice in the MVP |
 | `poll_options` | `id`, `poll_id`, `label`, `position` | |
-| `poll_votes` | PK (`poll_id`, `user_id`), `option_id`, `client_updated_at` | The later vote wins, as with `rsvps` |
+| `poll_votes` | PK (`poll_id`, `user_id`), `option_id`, `answered_at` | The later vote wins, as with `rsvps` |
 | `expenses` | `id`, `team_id`, `event_id`, `kind` (`pitch/other`; `subscription` in v2), `description`, `total_cents`, `paid_by` | "I paid €50 for the pitch" |
 | `expense_shares` | `id`, `expense_id`, `user_id` or `guest_id`, `amount_cents`, `status` (`owed/claimed_paid/confirmed`) | The member taps "Já paguei" and the payer confirms. Money never moves through the app |
 | `notifications` | `id`, `user_id`, `type`, `payload jsonb`, `created_at`, `read_at` | The bell inbox, and the source for every push |
@@ -150,9 +145,10 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 |---|---|
 | App shell (HTML, JS, CSS, fonts, icons) | Precached by the service worker; opens with no connection |
 | Data (my teams, upcoming events with votes, open polls, money) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner |
-| Writes (attendance votes, poll votes, "Já paguei") | Shown on screen at once, then saved to the outbox with a client time. Sent when the connection is back, when the app opens or on the `online` event. Background Sync is a bonus where supported; iPhone doesn't have it |
-| Conflicts | A vote is one row per person, so the later client time wins. Payment statuses only move forward |
-| Online-only actions | Find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
+| Attendance answers (`src/data/outbox.ts`) | Shown at once and saved on the device, one per game, marked "Por enviar" until the server has them. Sent when the connection is back, the app opens or comes to the front, the login is renewed, and every 30 seconds while one is waiting. Poll votes and "Já paguei" will use the same outbox |
+| Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted), and the app says why. Payment statuses only move forward |
+| Login without signal | A login lasts an hour and is renewed by itself. With no signal the renewal waits instead of failing (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
+| Online-only actions | Booking or changing games, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
 
 ## Notifications
 

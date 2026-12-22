@@ -128,7 +128,7 @@ function SideNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
   return (
-    <aside className="sticky top-0 hidden w-60 shrink-0 flex-col gap-6 self-start border-r border-line py-6 pr-5 lg:flex lg:min-h-[calc(100dvh-4rem)]">
+    <aside className={`sticky top-0 hidden w-60 shrink-0 flex-col gap-6 self-start border-r border-line py-6 pr-5 lg:flex ${IS_DEMO ? 'lg:min-h-[calc(100dvh-4rem)]' : 'lg:min-h-dvh'}`}>
       <Link to="/" aria-label={t('nav.home')} className="px-3">
         <Logo />
       </Link>

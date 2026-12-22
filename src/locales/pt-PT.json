@@ -131,12 +131,12 @@
     "upNext": "A seguir",
     "game": "Jogo",
     "training": "Treino",
-    "eventLine": "{{venue}} · {{going}} vão · {{mine}}",
+    "eventLine": "{{mine}} · {{going}} vão · {{venue}}",
     "mine": {
-      "none": "ainda não respondeste",
-      "going": "vais",
-      "maybe": "talvez vás",
-      "not_going": "não vais"
+      "none": "Ainda não respondeste",
+      "going": "Vais",
+      "maybe": "Talvez vás",
+      "not_going": "Não vais"
     },
     "polls": "Sondagens abertas",
     "newPoll": "Nova sondagem",
@@ -234,6 +234,7 @@
     "scope": "O que queres mudar?",
     "scopeOne": "Só este",
     "scopeNext": "Este e os seguintes",
+    "scopeNote": "Passam a ser {{every}} às {{time}}, com estes dados. Conta também para os que mudaste à parte.",
     "create": "Marcar",
     "save": "Guardar",
     "errorDate": "Escolhe um dia e uma hora que ainda não passaram.",
