@@ -4,6 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
+  // Only names the local containers and their data, so it keeps the app's old name.
   "project_id": "Peladinhas",
 
   "api": {
@@ -282,15 +283,15 @@
       //   "sender_name": "Admin"
       // },
 
-      // Peladinhas logs in with a 6-digit code (not a link), so it works inside the installed iPhone app.
+      // 5aside logs in with a 6-digit code (not a link), so it works inside the installed iPhone app.
       // Both templates carry {{ .Token }}: magic_link for returning users, confirmation for first sign-up.
       "template": {
         "magic_link": {
-          "subject": "O teu código Peladinhas",
+          "subject": "O teu código 5aside",
           "content_path": "./supabase/templates/login_code.html"
         },
         "confirmation": {
-          "subject": "O teu código Peladinhas",
+          "subject": "O teu código 5aside",
           "content_path": "./supabase/templates/login_code.html"
         }
       },

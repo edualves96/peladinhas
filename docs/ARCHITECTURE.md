@@ -1,4 +1,4 @@
-# Peladinhas — Architecture (MVP)
+# 5aside — Architecture (MVP)
 
 How the MVP is built. The product decisions are in [DECISIONS.md](DECISIONS.md) and the build order is in [MVP-PLAN.md](MVP-PLAN.md).
 

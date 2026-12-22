@@ -1,6 +1,6 @@
-# Peladinhas — MVP plan
+# 5aside — MVP plan
 
-**Goal:** your real group uses Peladinhas instead of WhatsApp to decide who's coming each week, and the app keeps working offline.
+**Goal:** your real group uses 5aside instead of WhatsApp to decide who's coming each week, and the app keeps working offline.
 
 How it's built: [ARCHITECTURE.md](ARCHITECTURE.md). Why: [DECISIONS.md](DECISIONS.md). Look: [the mockup](https://claude.ai/artifact/4CF4eeopWqnpBqgCQsnZ6z).
 
@@ -20,7 +20,7 @@ Each milestone ends with something you can install and use. The real group start
 **Status (2026-12-16):**
 - **Done and tested locally:** the app, login with a code, first-login profile, the offline app shell and the profile security tests. The CI config is added and runs on the first push.
 - **Hosted Supabase ready:** project `dxdrhmvlftbhbjshyiyk` (Ireland, free plan) has both migrations, and Supabase's security and performance checks show no warnings.
-- **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the login email templates, merging M0 into `main`, connecting Cloudflare to GitHub, the Site URL, and installing on your phone.
+- **Still to do ([HOSTED-SETUP.md](HOSTED-SETUP.md) says who does each step):** the login email templates, merging `demo-full-app` (it contains M0) into `main`, connecting Cloudflare to GitHub, connecting 5aside.site, the Site URL, and installing on your phone.
   - The hosted project lives in your second Supabase account. Claude reaches it through a connection set up only for this project folder.
   - An email provider isn't needed for M0: Supabase's built-in sender reaches your own address. It's needed before your group joins in M1.
 - **Decided:**
@@ -114,7 +114,7 @@ Each milestone ends with something you can install and use. The real group start
 |---|---|---|
 | M0 | Hosting | Cloudflare |
 | M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
-| M1 | Email sender (SMTP) for login codes and notifications, needed before the group joins | Resend, which needs a domain you own |
+| M1 | Email sender (SMTP) for login codes and notifications, needed before the group joins | Resend, sending from 5aside.site (HOSTED-SETUP step 9) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
 | M2 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | Picked after a quick test |

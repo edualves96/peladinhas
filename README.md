@@ -1,4 +1,6 @@
-# Peladinhas
+# 5aside
+
+Called Peladinhas until 2026-12-22. The repo and the demo's address keep the old name.
 
 A PWA for casual 5-a-side football groups. You can:
 - manage the team;

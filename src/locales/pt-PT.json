@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Peladinhas",
-    "tagline": "Quem vai à peladinha? Responde aqui.",
+    "name": "5aside",
+    "tagline": "Quem vai ao jogo? Responde aqui.",
     "loading": "A carregar…"
   },
   "offline": {
@@ -73,7 +73,7 @@
     "createAccountHint": "O processo completo: email, código, perfil e a tua equipa.",
     "emailNote": "Na demonstração não é enviado nenhum email. Podes inventar um: fica só neste aparelho.",
     "inboxLabel": "Email simulado (não foi enviado)",
-    "inboxSubject": "O teu código Peladinhas",
+    "inboxSubject": "O teu código 5aside",
     "inboxHint": "Na app a sério, este código chega ao teu email."
   },
   "nav": {
@@ -205,7 +205,7 @@
     "copy": "Copiar link",
     "copied": "Link copiado",
     "inviteHint": "O link abre no WhatsApp, ou onde quiseres partilhar.",
-    "inviteText": "Junta-te aos {{team}} no Peladinhas",
+    "inviteText": "Junta-te aos {{team}} no 5aside",
     "members": "Membros",
     "oneCaptain": "Só há um capitão",
     "scoreLegendCaptain": "O número ao lado de cada jogador é a tua pontuação (1 a 10). Só tu e o admin a veem. Toca em ⋮ para mudar.",
@@ -313,7 +313,7 @@
     "planSplit_other": "a app divide pelos {{count}} membros: {{each}} cada"
   },
   "auth": {
-    "heroTitle": "Quem vai à peladinha?",
+    "heroTitle": "Quem vai ao jogo?",
     "heroText": "A app para organizar o futebol 5 da tua equipa, no telemóvel ou no computador.",
     "point1": "Respondes Vou, Talvez ou Não vou num toque.",
     "point2": "Falta gente? Encontra jogadores perto do campo.",

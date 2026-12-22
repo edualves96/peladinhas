@@ -5,7 +5,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // The demo build (`npm run build:demo`) runs without a server and is served from
-// https://edualves96.github.io/peladinhas/, so everything lives under /peladinhas/.
+// https://edualves96.github.io/peladinhas/, so everything lives under /peladinhas/ (the
+// GitHub repo keeps the app's old name, and its Pages address comes from it).
 export default defineConfig(({ mode }) => {
   const demo = mode === 'demo'
   const base = demo ? '/peladinhas/' : '/'
@@ -27,9 +28,9 @@ export default defineConfig(({ mode }) => {
         },
         manifest: {
           id: base,
-          name: demo ? 'Peladinhas (demo)' : 'Peladinhas',
-          short_name: 'Peladinhas',
-          description: 'Organiza a tua peladinha: quem vai, onde e quanto custa.',
+          name: demo ? '5aside (demo)' : '5aside',
+          short_name: '5aside',
+          description: 'Organiza o teu futebol 5: quem vai, onde e quanto custa.',
           lang: 'pt-PT',
           start_url: base,
           scope: base,

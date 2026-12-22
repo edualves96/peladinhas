@@ -2,6 +2,8 @@
 
 The hosted Supabase project lives in your second Supabase account. Claude reaches it through a Supabase connection that exists only for this project folder, called `supabase-peladinhas`. Your other projects keep the original Supabase connection.
 
+The app was called Peladinhas until 2026-12-22. The GitHub repo, this folder and the `supabase-peladinhas` connection keep that name on purpose: links and settings depend on them, and players never see them.
+
 Each step says who does it. Claude adds to this file whenever a milestone needs something new.
 
 Never paste into the chat: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key or the **connection string**. The project URL and the publishable key (`sb_publishable_…`) are fine. They're public by design.
@@ -13,8 +15,10 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 3. [Set up the login email](#3-set-up-the-login-email) (you)
 4. [Merge M0 into `main`](#4-merge-m0-into-main) (you)
 5. [Connect Cloudflare to GitHub](#5-connect-cloudflare-to-github) (you, with values from Claude)
-6. [Point Supabase at the app's address](#6-point-supabase-at-the-apps-address) (you)
-7. [Install on your phone and log in](#7-install-on-your-phone-and-log-in) (you, then Claude checks)
+6. [Connect 5aside.site](#6-connect-5asidesite) (you). Parts A and B can be done now.
+7. [Point Supabase at the app's address](#7-point-supabase-at-the-apps-address) (you)
+8. [Install on your phone and log in](#8-install-on-your-phone-and-log-in) (you, then Claude checks)
+9. [Send the login codes from 5aside.site](#9-send-the-login-codes-from-5asidesite) (you), before your group joins
 
 ## 1. Sign in the project's Supabase connection
 
@@ -40,7 +44,7 @@ Claude does this through the connection: applies the database changes in `supaba
 | Database changes | `20261216100000_profiles` and `20261216110000_data_api_grants`, recorded under the same versions as the files |
 | Supabase's checks | Security and performance: no warnings |
 
-The project still has its default name. You can rename it to `peladinhas` under **Project Settings → General**; nothing depends on the name.
+The project still has its default name. You can rename it to `5aside` under **Project Settings → General**; nothing depends on the name.
 
 ## 3. Set up the login email
 
@@ -55,19 +59,19 @@ The app logs in with a 6-digit code instead of a link. On an iPhone, a link in a
    | **Confirm sign up** | A player logging in for the first time |
    | **Magic link** | A player who has logged in before |
 
-   - **Subject:** `O teu código Peladinhas`
+   - **Subject:** `O teu código 5aside`
    - **Body:** delete what's there and paste the whole of `supabase/templates/login_code.html` from this repo.
 2. Go to **Authentication → Sign In / Providers → Email**. Check that **Email OTP Length** is **6**. The app only accepts 6 digits.
 
-Until we set up an email provider (before your group joins, in M1), Supabase's built-in sender has two limits:
+Until the email provider is set up (step 9, before your group joins), Supabase's built-in sender has two limits:
 - It only sends to members of your new Supabase organization, so for now log in with the email of the new Supabase account.
 - It only sends a few emails an hour, so don't keep pressing "Reenviar código".
 
 ## 4. Merge M0 into `main`
 
-Cloudflare publishes the `main` branch, which only has the docs until M0 is merged.
+Cloudflare publishes the `main` branch, which only has the docs until this is merged. One pull request is enough: `demo-full-app` contains everything in `m0-foundations`, plus the new name, the computer layout and the demo. The demo's screens and sample data stay out of the real app's build.
 
-1. Open [the pull request for `m0-foundations`](https://github.com/edualves96/peladinhas/pull/new/m0-foundations) and create it.
+1. Open [the pull request for `demo-full-app`](https://github.com/edualves96/peladinhas/pull/new/demo-full-app) and create it.
 2. Wait for the two checks ("Type-check, lint, test, build" and "Database security tests") to turn green. If one fails, tell Claude.
 3. Click **Merge**.
 
@@ -80,7 +84,7 @@ Every push to `main` will then deploy the app, and every other branch gets a pre
 
    | Field | Value |
    | --- | --- |
-   | Project name | `peladinhas` (must match `wrangler.jsonc`) |
+   | Project name | `5aside` (must match `wrangler.jsonc`) |
    | Production branch | `main` |
    | Build command | `npm run build` |
    | Deploy command | `npx wrangler deploy` (the default) |
@@ -93,19 +97,64 @@ Every push to `main` will then deploy the app, and every other branch gets a pre
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_dLeGSfXQGObwA2-xIpcw_g_JWQkzTwY` |
 
    If preview builds have their own settings (**Settings → Builds → Previews**), add the same two variables there.
-4. Deploy. When the build finishes, the app's address is shown, for example `https://peladinhas.<your-subdomain>.workers.dev`.
+4. Deploy. When the build finishes, the app's address is shown, for example `https://5aside.<your-subdomain>.workers.dev`.
 
 If you build the app on this PC, it uses the local Supabase from `.env.local`. That's why there's no local deploy command: it would publish an app pointing at your computer.
 
-## 6. Point Supabase at the app's address
+## 6. Connect 5aside.site
 
-In Supabase: **Authentication → URL Configuration → Site URL**. Paste the address from step 5.
+The domain was registered on 2026-12-22 through dominios.pt. Cloudflare can only serve the app at the domain once it manages the domain's DNS, so the domain stays at dominios.pt but its **nameservers** change to Cloudflare's.
 
-## 7. Install on your phone and log in
+**A. At dominios.pt (now)**
 
-1. Open the address on your phone.
+1. Check that `5aside.site` shows up in your my.dominios.pt account.
+2. Look for an email asking you to confirm the owner's contact details, and confirm it. New `.site` domains are suspended if that isn't done within 15 days.
+3. Check the **renewal** price. For `.site` it's often much higher than the first year's.
+
+**B. Move the DNS to Cloudflare (now)**
+
+1. In the Cloudflare dashboard, in the same account as step 5: **Domains → Onboard a domain**. Enter `5aside.site` and choose the **Free** plan.
+2. Cloudflare lists any DNS records it finds. Leave them as they are and continue. It then gives you **two nameservers**.
+3. In my.dominios.pt, open the domain and find its nameservers (*servidores DNS*). Replace the current `dns1`–`dns4.host-redirect.com` with Cloudflare's two. If DNSSEC is on, turn it off first.
+4. Wait for Cloudflare to show the domain as **Active**. It usually takes minutes, and at most about a day.
+
+Don't skip ahead to the nameservers: Cloudflare only tells you which two to use after step 1.
+
+**C. Point it at the app (after step 5)**
+
+1. In Cloudflare: **Workers & Pages → 5aside → Settings → Domains & Routes → Add → Custom Domain**.
+2. Enter `5aside.site`. Cloudflare creates the DNS record and the HTTPS certificate. If it says a record already exists for `5aside.site`, delete that record under the domain's **DNS → Records** and try again.
+
+## 7. Point Supabase at the app's address
+
+In Supabase: **Authentication → URL Configuration → Site URL**. Set it to `https://5aside.site`, or to the address from step 5 if the domain isn't active yet.
+
+## 8. Install on your phone and log in
+
+1. Open the address on your phone. Use `https://5aside.site` if you can: an app installed from the `workers.dev` address stays tied to that address.
    - **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
    - **Android:** in Chrome, tap **Install app**.
 2. Open it from the home screen and log in with the email of the new Supabase account. Enter the code from the email.
 
 That's M0 done. Send Claude the app's address so it can check the page loads.
+
+## 9. Send the login codes from 5aside.site
+
+Supabase's own sender only reaches you. For everyone else, the codes go out through Resend, from an address at your domain. Do this once the domain is **Active** in Cloudflare.
+
+1. Create an account at resend.com, add the domain `5aside.site`, and add the DNS records it shows to **Cloudflare → 5aside.site → DNS → Records**. Wait until Resend marks the domain as verified.
+2. In Resend, create an API key. It's a secret: paste it only into Supabase, never into the chat.
+3. In Supabase: **Authentication → Emails → SMTP Settings**, turn on custom SMTP:
+
+   | Field | Value |
+   | --- | --- |
+   | Sender email | `codigo@5aside.site` |
+   | Sender name | `5aside` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | The Resend API key |
+
+   Resend can also fill these in for you with its Supabase integration.
+4. Under **Authentication → Rate Limits**, raise the emails per hour. It starts at 30, which is tight when a whole team joins at once.
+5. Test it by logging in with an email that isn't in your Supabase organization.

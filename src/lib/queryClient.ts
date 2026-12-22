@@ -18,7 +18,7 @@ export const queryClient = new QueryClient({
 })
 
 export const persister = createAsyncStoragePersister({
-  key: 'peladinhas-cache',
+  key: '5aside-cache',
   storage: {
     getItem: async (k) => (await get<string>(k)) ?? null,
     setItem: (k, v) => set(k, v),

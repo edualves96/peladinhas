@@ -24,7 +24,7 @@ export function TeamPage() {
   async function share() {
     const text = t('team.inviteText', { team: info.name })
     if (navigator.share) {
-      await navigator.share({ title: 'Peladinhas', text, url: inviteUrl }).catch(() => undefined)
+      await navigator.share({ title: t('app.name'), text, url: inviteUrl }).catch(() => undefined)
     } else {
       await copy()
     }

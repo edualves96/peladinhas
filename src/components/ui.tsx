@@ -45,7 +45,9 @@ export function Logo({ size = 28 }: { size?: number }) {
         <path d="M12 7.5l4 2.9-1.5 4.6h-5L8 10.4z" fill="currentColor" />
         <path d="M12 7.5V2.5M16 10.4l5-1.4M14.5 15l2.6 4.3M9.5 15l-2.6 4.3M8 10.4L3 9" />
       </svg>
-      <span className="font-display text-2xl font-bold tracking-wide">PELADINHAS</span>
+      <span className="font-display text-[28px] font-bold leading-none tracking-wide">
+        <span className="text-accent">5</span>aside
+      </span>
     </div>
   )
 }

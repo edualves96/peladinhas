@@ -3,7 +3,7 @@
 // Cloudflare build variables. There is no local deploy: a build on this PC points at the local Supabase.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "peladinhas",
+  "name": "5aside",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",

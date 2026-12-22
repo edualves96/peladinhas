@@ -6,6 +6,7 @@ import type { DemoState } from './types'
 export type DemoStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 /** v3: the full app. Older demo data (v1, v2) is ignored and the sample team starts again. */
+// The key keeps the app's old name: changing it would wipe what people already did in the demo.
 export const DEMO_STORAGE_KEY = 'peladinhas-demo-v3'
 const WEEK = 7 * 24 * 60 * 60 * 1000
 
