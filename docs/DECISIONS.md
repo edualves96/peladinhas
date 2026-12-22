@@ -119,6 +119,7 @@ Each player picks one:
 
 - **Any member can share the invite link.** Only the admin can renew it.
 - The link doesn't expire. Renewing it is how you stop an old one from working.
+- Someone the admin removes can come back with the same link, until the admin renews it. Renewing it automatically would break the link already shared in the group's WhatsApp.
 - One person can be the admin of **at most 5 teams**. There's no limit on how many teams they play in.
 - The admin has to hand over before leaving. If nobody else is left, leaving closes the team.
 - If the captain leaves or is removed, the admin becomes captain until they choose someone.

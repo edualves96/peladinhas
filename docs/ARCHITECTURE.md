@@ -63,7 +63,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | `player_locations` | `user_id` PK, `area_label`, `location geography(Point)`, `open_for_match`, `max_distance_km` (2/5/10), `available_days` (`smallint[]`, 0 = Monday) | **Only the owner can read it.** A trigger snaps `location` to a ~1 km grid before saving (see Privacy) |
 | `teams` | `id`, `name`, `city`, `admin_id`, `captain_id`, `max_members` (15), `trial_ends_at`, `subscription_status` | One admin and exactly one captain, who can be the same person. The billing columns exist but aren't enforced until v2 |
 | `team_members` | PK (`team_id`, `user_id`), `joined_at` | A trigger blocks joining past `max_members`. Guests never live here |
-| `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read or write it |
+| `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read it, and only the captain changes it (through `set_rating`) |
 | `team_invites` | `team_id` PK, `code` (8 characters, random, unique) | One link per team. It doesn't expire; the admin renews it, and the old one stops working. Joining goes through `join_team(code)` |
 
 ### Games and attendance
