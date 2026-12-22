@@ -46,7 +46,7 @@ Each milestone ends with something you can install and use. The real group start
 
 ## M2 — Games and attendance
 
-- Venues: name, address and a map pin, plus "Abrir no mapa" (opens Google or Apple Maps).
+- Venues: a typed name and address, plus "Abrir no mapa". The exact map pin moved to M6, which is what needs it.
 - One-off games and weekly series ("todas as quintas às 21:00"). The pg_cron job creates the next 4 weeks.
 - Attendance poll: Vou / Talvez / Não vou, a minimum (default 10, the captain can change it), and a deadline.
   - More than 10 saying "Vou" is fine.

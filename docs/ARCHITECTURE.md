@@ -70,11 +70,11 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `venues` | `id`, `team_id`, `name`, `address`, `location geography(Point)`, `surface` | The exact pitch location. GiST index |
-| `event_series` | `id`, `team_id`, `kind` (`game/training`), `weekday`, `start_time`, `duration`, `venue_id`, `min_players`, `cost_cents`, `rsvp_deadline_before`, `timezone` (`Europe/Lisbon`), `active` | "Every Thursday at 21:00" |
-| `events` | `id`, `team_id`, `series_id`, `kind`, `starts_at`, `ends_at`, `venue_id`, `min_players` (default 10), `cost_cents`, `rsvp_deadline`, `status` (`scheduled/cancelled`) | **Each occurrence is a real row**, created 4 weeks ahead by a daily pg_cron job. Unique (`series_id`, `starts_at`), so the job can run safely more than once. Index (`team_id`, `starts_at`) |
-| `rsvps` | PK (`event_id`, `user_id`), `status` (`going/maybe/not_going`), `client_updated_at`, `synced_at` | Written only through `set_rsvp()`, which ignores a vote older than the one already stored |
-| `event_guests` | `id`, `event_id`, `name`, `user_id` (when the guest came from find-a-player), `added_by` | Counts toward "Vou", never toward the member limit |
+| `venues` | `id`, `team_id`, `name`, `address` | A pitch, typed by the captain and reused for the next game. `location geography(Point)` and its GiST index arrive in M6 |
+| `event_series` | `id`, `team_id`, `kind` (`game/training`), `starts_on` (its weekday is the day it repeats), `start_time`, `duration_minutes`, `venue_id`, `min_players`, `cost_cents`, `deadline_hours`, `active` | "Every Thursday at 21:00", always in Portugal mainland time. "This one and the next ones" ends the series and moves those games to a new one, so past games keep what they had |
+| `events` | `id`, `team_id`, `series_id`, `kind`, `starts_at`, `ends_at`, `venue_id`, `min_players` (default 10), `cost_cents`, `rsvp_deadline`, `status` (`scheduled/cancelled`) | **Each occurrence is a real row**, created 4 weeks ahead by a daily pg_cron job. Unique (`series_id`, `series_date`), so the job can run safely more than once. `series_date` is the day the series meant, so moving one game doesn't make the job create it again. Index (`team_id`, `starts_at`) |
+| `rsvps` | PK (`event_id`, `user_id`), `team_id`, `status` (`going/maybe/not_going`, or null when taken back), `answered_at` (when the player tapped), `late` | Written only through `set_rsvp()`, which ignores an answer older than the one already stored. The app sends how long ago the tap was, not the phone's clock. `late` is decided when the answer arrives: giving people more time can clear it, but changing a game never sets it |
+| `event_guests` | `id`, `event_id`, `team_id`, `name`, `added_by` (`user_id` arrives in M6, for guests from find-a-player) | Counts toward "Vou", never toward the member limit. At most 20 per game |
 | `player_invites` | `id`, `event_id`, `invited_user_id`, `invited_by`, `status` (`pending/accepted/declined/expired/cancelled`) | Unique (`event_id`, `invited_user_id`). Accepting creates the `event_guests` row |
 | `event_lineups` | `event_id`, `side` (`bibs/no_bibs`), `user_id` or `guest_id`, `confirmed_at` | Balance sides (M7) |
 
@@ -92,7 +92,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 ## Security (Row Level Security)
 
-- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. `can_see_event(event_id)` comes with M2.
+- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. `can_see_event(event_id)` comes with M6, when players from outside the team can be invited to one game. Until then a game is visible to its team.
   - They are `security definer`, check `auth.uid()` inside, and run with `set search_path = ''`.
   - Policies call them wrapped as `(select …)`, so each runs once per query rather than once per row.
 - **The team tables are read-only for the app.** Creating, joining, leaving, changing roles and scoring each go through a database function.

@@ -23,7 +23,103 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "member_ratings": {
+            "event_guests": {
+                  Row: {
+                    "added_by": string | null,"created_at": string,"event_id": string,"id": string,"name": string,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"name": string,"team_id": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_guests_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_guests_event_id_team_id_fkey"
+      columns: ["event_id","team_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","team_id"]
+    }
+                  ]
+                },"event_series": {
+                  Row: {
+                    "active": boolean,"cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"duration_minutes": number,"id": string,"kind": string,"min_players": number,"start_time": string,"starts_on": string,"team_id": string,"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"duration_minutes": number,"id"?: string,"kind": string,"min_players": number,"start_time": string,"starts_on": string,"team_id": string,"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"duration_minutes"?: number,"id"?: string,"kind"?: string,"min_players"?: number,"start_time"?: string,"starts_on"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_series_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_series_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_series_team_id_venue_id_fkey"
+      columns: ["team_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["team_id","id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"min_players": number,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"min_players": number,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"min_players"?: number,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_team_id_series_id_fkey"
+      columns: ["team_id","series_id"]
+isOneToOne: false
+      referencedRelation: "event_series"
+      referencedColumns: ["team_id","id"]
+    },{
+      foreignKeyName: "events_team_id_venue_id_fkey"
+      columns: ["team_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["team_id","id"]
+    }
+                  ]
+                },"member_ratings": {
                   Row: {
                     "rated_by": string | null,"score": number,"team_id": string,"updated_at": string,"user_id": string
                   }
@@ -62,6 +158,32 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"rsvps": {
+                  Row: {
+                    "answered_at": string,"event_id": string,"late": boolean,"status": string | null,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at": string,"event_id": string,"late"?: boolean,"status"?: string | null,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "answered_at"?: string,"event_id"?: string,"late"?: boolean,"status"?: string | null,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rsvps_event_id_team_id_fkey"
+      columns: ["event_id","team_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "rsvps_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"team_invites": {
                   Row: {
@@ -141,13 +263,39 @@ isOneToOne: false
       referencedColumns: ["team_id","user_id"]
     }
                   ]
+                },"venues": {
+                  Row: {
+                    "address": string,"created_at": string,"id": string,"name": string,"team_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string,"created_at"?: string,"id"?: string,"name": string,"team_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"created_at"?: string,"id"?: string,"name"?: string,"team_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venues_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "create_team":
+            "add_guest":
+{ Args: { "p_event_id": string,"p_name": string }; Returns: string
+                           },
+"create_event":
+{ Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_kind": string,"p_min_players": number,"p_team_id": string,"p_time": string,"p_venue": string,"p_weekly": boolean }; Returns: string
+                           },
+"create_team":
 { Args: { "p_city": string,"p_name": string }; Returns: string
                            },
 "invite_preview":
@@ -161,6 +309,9 @@ isOneToOne: false
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"remove_guest":
+{ Args: { "p_guest_id": string }; Returns: undefined
+                           },
 "remove_member":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -170,11 +321,25 @@ isOneToOne: false
 "set_captain":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
                            },
+"set_event_cancelled":
+{ Args: { "p_cancelled": boolean,"p_event_id": string }; Returns: undefined
+                           },
 "set_rating":
 { Args: { "p_score": number,"p_team_id": string,"p_user_id": string }; Returns: undefined
                            },
+"set_rsvp":
+{ Args: { "p_age_seconds"?: number,"p_event_id": string,"p_status": string }; Returns: {
+              "answered_at": string,"late": boolean,"status": string
+            }[]
+                           },
+"stop_series":
+{ Args: { "p_event_id": string }; Returns: undefined
+                           },
 "transfer_admin":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"update_event":
+{ Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_event_id": string,"p_min_players": number,"p_scope": string,"p_time": string,"p_venue": string }; Returns: undefined
                            }
           }
           Enums: {
