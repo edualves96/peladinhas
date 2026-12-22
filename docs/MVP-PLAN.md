@@ -57,10 +57,11 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the group answers Thursday's game in the app, including someone who votes with no signal and syncs later.
 
-**Status (2026-12-22): built and tested on the local database, not live yet.**
+**Status (2026-12-22): built and tested, and the live database is ready. Merging the pull request puts it live.**
 - Tried with two players at once, on phone and computer sizes: booking, answering, guests, changing one game or all the next ones, cancelling, late answers, stopping a weekly game.
 - Voting with no signal works even when the login has expired and the app is closed and opened again. The answer goes out as soon as the signal is back, with the time it was tapped.
-- Still to do: the migration `20261222180000_games` on the live database, then the pull request. The migration goes first, because merging to `main` publishes the app. Then check that the nightly job `create-weekly-games` ran on the live database.
+- The live database got the migration `20261222180000_games` on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
+- Still to do: check that the nightly job `create-weekly-games` ran on the live database (03:10 UTC), and try voting with no signal on a real phone.
 
 ## M3 — Notifications ⭐ the real group starts here
 
