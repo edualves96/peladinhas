@@ -80,9 +80,9 @@ Each milestone ends with something you can install and use. The real group start
 **Done when:** nobody has to ask "quem vai?" on WhatsApp for a whole month.
 
 **Status (2026-12-23): built and tested on this computer, not live yet.** Going live is step 10 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
-- A real browser got real alerts through Google's push service. That found four problems the simulated phones hadn't, now fixed (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+- Google's push service delivered real alerts to the app in a test browser. That found four problems the simulated phones hadn't, now fixed (see [ARCHITECTURE.md](ARCHITECTURE.md)). That browser doesn't draw notifications, so nobody has seen one on a screen yet.
 - Emails were only sent to the test inbox on this computer.
-- Still to do: try it on a real iPhone and a real Android phone.
+- Still to do: a real iPhone, a real Android phone, tapping an alert with the app closed, and a real email.
 
 ## M4 — Polls
 

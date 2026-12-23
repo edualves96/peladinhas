@@ -1,7 +1,7 @@
 -- Alerts: who gets told what, when, and by which way (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(110);
+select plan(114);
 
 -- On this computer there may be alerts, devices and a sender already (seed.sql). These tests start without any.
 delete from public.notifications;
@@ -332,6 +332,31 @@ select results_eq($$ select x -> 'devices' -> 0 ->> 'endpoint' from jsonb_array_
 select pg_temp.finish((select jsonb_agg(jsonb_build_object('id', q.notification_id, 'outcome', 'no_push', 'gone', jsonb_build_array(s.id)))
   from private.notification_queue q, private.push_subscriptions s where q.done_at is null and q.leased_until is not null and s.endpoint like '%/d12'));
 select is((select gone_at from private.push_subscriptions where endpoint like '%/d12'), null, 'a phone that signed up minutes ago isn''t written off: Google may not know it yet');
+
+-- A push that fails just before the quiet hours must not be tried again during them.
+reset role;
+update private.push_subscriptions set gone_at = null;
+select pg_temp.time_is(0, '22:58');
+select pg_temp.clear();
+select pg_temp.act_as(1);
+select pg_temp.keep('late', pg_temp.new_game(8, '20:00'));
+select pg_temp.keep('early', pg_temp.new_game(1, '10:00'));
+reset role;
+select pg_temp.clear();
+select pg_temp.act_as(1);
+select public.set_event_cancelled(pg_temp.id('late'), true);
+select public.set_event_cancelled(pg_temp.id('early'), true);
+reset role;
+create temp table evening as select x from jsonb_array_elements(pg_temp.claim()) x;
+select ok((select count(*) from evening) > 0, 'two games are cancelled at 22:58 and the pushes fail');
+select pg_temp.finish((select jsonb_agg(jsonb_build_object('id', x ->> 'id', 'outcome', 'retry', 'error', '503')) from evening));
+select pg_temp.time_is(0, '23:04');
+create temp table night as select x from jsonb_array_elements(pg_temp.claim()) x;
+select results_eq($$ select distinct (x ->> 'event_id')::uuid from night $$, $$ values (pg_temp.id('early')) $$, 'at night only the one that starts before 11:00 is tried again');
+select is((select count(*)::int from private.notification_queue q join public.notifications n on n.id = q.notification_id
+  where n.event_id = pg_temp.id('late') and q.done_at is null and q.send_after <> pg_temp.at(1, '09:00')), 0, 'the other waits for 09:00');
+select pg_temp.time_is(1, '09:00');
+select ok(exists (select 1 from jsonb_array_elements(pg_temp.claim()) x where (x ->> 'event_id')::uuid = pg_temp.id('late')), 'and goes out then');
 
 -- Things change between writing an alert and sending it.
 select pg_temp.clear();

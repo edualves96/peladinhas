@@ -404,6 +404,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare
   v_now timestamptz := private.clock();
+  v_awake timestamptz := private.next_awake(v_now);
   v_ids uuid[];
   v_items jsonb;
   -- The free email plan sends 100 a day, shared with the login codes. The codes must always fit.
@@ -412,6 +413,16 @@ declare
     where outcome = 'email' and done_at >= date_trunc('day', v_now at time zone 'UTC') at time zone 'UTC');
 begin
   perform private.check_sender(p_key);
+
+  -- Whatever is late (a failed push being retried, a call that never came) respects the quiet hours too.
+  -- Two things may still go out: a cancelled game that's about to start, and the message someone is
+  -- waiting for after turning notifications on.
+  update private.notification_queue q set send_after = v_awake
+    from public.notifications n left join public.events e on e.id = n.event_id
+    where v_awake > v_now and n.id = q.notification_id
+      and q.done_at is null and q.send_after <= v_now and coalesce(q.leased_until, v_now) <= v_now
+      and n.type <> 'push_on'
+      and (n.type <> 'event_cancelled' or e.starts_at >= v_awake + interval '2 hours');
 
   delete from public.notifications n
     using private.notification_queue q, public.events e
