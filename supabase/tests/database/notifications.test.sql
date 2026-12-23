@@ -3,6 +3,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(106);
 
+-- Where the sender is set up on this computer (seed.sql), these tests must not count on it.
+delete from vault.secrets where name in ('notifications_url', 'vapid_public', 'vapid_private');
+
 -- Ana is admin, Bruno is captain, Carla, Diogo and Eva are members. Fábio is in another team.
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'n' || n || '@test.local' from generate_series(1, 6) n;

@@ -1,0 +1,90 @@
+// The words of every alert. Push, email and the bell inbox all say the same thing, so the app
+// imports this file too (src/data/notifications.ts). No imports here: it runs in both places.
+
+export type AlertType =
+  | 'event_created'
+  | 'event_cancelled'
+  | 'event_restored'
+  | 'reminder_first'
+  | 'reminder_last'
+  | 'reminder_manual'
+  | 'players_missing'
+  | 'push_on'
+
+/** Written by private.event_payload() in the database. */
+export interface AlertPayload {
+  team?: string
+  kind?: 'game' | 'training'
+  starts_at?: string
+  deadline?: string
+  venue?: string
+  going?: number
+  min?: number
+  weekly?: boolean
+}
+
+const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+const WEEKDAYS_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados']
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+const lisbon = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Lisbon',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+})
+
+/** Always the day itself, never "amanhã": an alert may be read days later. */
+function when(iso: string) {
+  const part = Object.fromEntries(lisbon.formatToParts(new Date(iso)).map((p) => [p.type, Number(p.value)]))
+  const weekday = new Date(Date.UTC(part.year!, part.month! - 1, part.day!)).getUTCDay()
+  return {
+    weekday,
+    day: `${WEEKDAYS[weekday]} ${part.day} ${MONTHS[part.month! - 1]}`,
+    time: `${String(part.hour).padStart(2, '0')}:${String(part.minute).padStart(2, '0')}`,
+  }
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+export function alertText(type: AlertType, payload: AlertPayload): { title: string; body: string } {
+  if (type === 'push_on') {
+    return { title: 'Notificações ligadas', body: 'É aqui que te avisamos de jogos novos, jogos cancelados e prazos a acabar.' }
+  }
+  const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
+  const game = payload.kind === 'training' ? 'treino' : 'jogo'
+  const start = when(starts_at)
+  const place = `${start.day}, ${start.time} · ${venue}`
+  const until = deadline === starts_at ? 'Responde antes do início.' : `Responde até ${when(deadline).day}, ${when(deadline).time}.`
+
+  switch (type) {
+    case 'event_created': {
+      if (!weekly) return { title: `${team}: novo ${game}`, body: `${capital(place)}. Vais?` }
+      const every = start.weekday === 0 || start.weekday === 6 ? 'todos os' : 'todas as'
+      return { title: `${team}: ${game} ${every} ${WEEKDAYS_PLURAL[start.weekday]}`, body: `Começa ${place}. Vais?` }
+    }
+    case 'event_cancelled':
+      return { title: `${team}: ${game} cancelado`, body: `Era ${place}.` }
+    case 'event_restored':
+      return { title: `${team}: afinal há ${game}`, body: `Volta a estar marcado: ${place}.` }
+    case 'reminder_first':
+      return { title: `Vais ao ${game} de ${start.day}?`, body: `${team} · ${start.time}. ${until}` }
+    case 'reminder_last':
+      return { title: `Última chamada: vais ao ${game} de ${start.day}?`, body: `${team} · ${start.time}. ${until}` }
+    case 'reminder_manual':
+      return { title: `Vais ao ${game} de ${start.day}?`, body: `${team} · ${start.time}. Estão à espera da tua resposta.` }
+    case 'players_missing': {
+      const missing = Math.max(1, min - going)
+      return {
+        title: `${missing === 1 ? 'Falta' : 'Faltam'} ${missing} para o ${game} de ${start.day}`,
+        body: `${team} · ${start.time}. ${going} ${going === 1 ? 'confirmado' : 'confirmados'}, mínimo ${min}.`,
+      }
+    }
+  }
+}
+
+/** Where a tap leads, inside the app. */
+export const alertPath = (eventId: string | null) => (eventId ? `/jogo/${eventId}` : '/notificacoes')

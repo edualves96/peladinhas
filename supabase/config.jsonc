@@ -463,6 +463,13 @@
     }
   },
 
+  "functions": {
+    // Called only by the database, which proves it with its own key (x-notifications-key), so there's no user login to check.
+    "send-notifications": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
