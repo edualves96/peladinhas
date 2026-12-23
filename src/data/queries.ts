@@ -12,7 +12,7 @@ import { liveGames } from './liveGames'
 import { livePolls } from './livePolls'
 import { getAlerts, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
 import { createOutbox, gameVotes, outboxKey, pollVotes, type GameVote, type Pending, type PollVote } from './outbox'
-import { withMyVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
+import { withMyVote, withUnsentVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
 // Data for the screens beyond login. Teams (M1), games (M2) and polls (M4) come from the real database,
@@ -263,10 +263,7 @@ const outboxes = [gameOutbox, pollOutbox]
 const usePendingVotes = () => useSyncExternalStore(gameOutbox.subscribe, gameOutbox.pending)
 const usePendingPollVotes = () => useSyncExternalStore(pollOutbox.subscribe, pollOutbox.pending)
 
-function withPendingVote(poll: PollVM, pending: ReadonlyMap<string, Pending<PollVote>>, userId: string): PollVM {
-  const vote = pending.get(outboxKey(userId, poll.id))
-  return vote ? withMyVote(poll, vote.optionId) : poll
-}
+const withPendingVote = (poll: PollVM, pending: ReadonlyMap<string, Pending<PollVote>>, userId: string) => withUnsentVote(poll, pending.get(outboxKey(userId, poll.id)))
 
 function withPending(game: GameVM, pending: ReadonlyMap<string, Pending<GameVote>>, userId: string): GameVM {
   const vote = pending.get(outboxKey(userId, game.id))

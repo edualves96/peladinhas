@@ -149,6 +149,7 @@ Each player picks one:
 - Tapping your own option again takes the vote back.
 - A closed poll stays on Início for 7 days, so everyone sees how it ended. After that it only opens from its link or alert.
 - Someone who leaves the team stops counting in open polls. Closed ones keep their vote, without the name.
+- Someone who joins after a poll closed doesn't show up as missing a vote.
 - **Not built yet:** deleting a poll, closing it early or correcting a typo.
 
 ## Decided while building notifications (2026-12-23, to be confirmed by the owner)

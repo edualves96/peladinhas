@@ -16,7 +16,7 @@ const CLOSES = [1, 2, 3, 7] as const
 export function NewPollPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const online = useOnline()
+  const online = useOnline() || IS_DEMO
   const polls = usePolls()
   const create = usePollAction((api, teamId: string, input: PollInput) => api.createPoll(teamId, input))
   const [question, setQuestion] = useState('')

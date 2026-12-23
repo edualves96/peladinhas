@@ -39,7 +39,7 @@ function PollLink({ poll }: { poll: PollVM }) {
     poll.author && (poll.author.isMe ? t('common.you') : poll.author.name),
     t('teamHome.votes', { count: voted }),
     t(closed ? 'poll.closedOn' : 'poll.closes', { when: relativeDay(poll.closesAt) }),
-    waiting ? t('teamHome.voteWaiting') : mine && t('teamHome.voted'),
+    waiting && !closed ? t('teamHome.voteWaiting') : mine && t('teamHome.voted'),
   ]
   return (
     <Link to="/sondagem/$pollId" params={{ pollId: poll.id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">

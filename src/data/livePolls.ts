@@ -10,7 +10,7 @@ const selectPolls = () =>
   supabase.from('polls').select('id, team_id, question, closes_at, created_by, reminded_at, poll_options(id, label, position), poll_votes(user_id, option_id)')
 type PollRow = NonNullable<Awaited<ReturnType<typeof selectPolls>>['data']>[number]
 
-const selectMembers = (teamId: string) => supabase.from('team_members').select('user_id, profiles(display_name)').eq('team_id', teamId)
+const selectMembers = (teamId: string) => supabase.from('team_members').select('user_id, joined_at, profiles(display_name)').eq('team_id', teamId)
 type MemberRow = NonNullable<Awaited<ReturnType<typeof selectMembers>>['data']>[number]
 
 interface TeamRow {
@@ -35,7 +35,8 @@ function toPoll(row: PollRow, members: MemberRow[], team: TeamRow, userId: strin
     remindedAt: row.reminded_at,
     options: row.poll_options.sort((a, b) => a.position - b.position).map(({ id, label }) => ({ id, label })),
     voters: [
-      ...members.map((m) => voter(m.user_id, m.profiles.display_name)),
+      // Whoever joined after it closed never had a vote to give.
+      ...members.filter((m) => new Date(m.joined_at) < new Date(row.closes_at) || votes.has(m.user_id)).map((m) => voter(m.user_id, m.profiles.display_name)),
       // Someone who voted before it closed and has since left the team still counts.
       ...row.poll_votes.filter((v) => v.option_id && !nameOf.has(v.user_id)).map((v) => voter(v.user_id, '')),
     ].sort(byMeName),

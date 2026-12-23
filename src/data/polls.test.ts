@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byClosing, isClosed, pollTally, withMyVote, type PollVM } from './polls'
+import { byClosing, isClosed, pollTally, withMyVote, withUnsentVote, type PollVM } from './polls'
 
 const NOW = new Date('2026-12-23T12:00:00Z').getTime()
 const voter = (id: string, optionId: string | null) => ({ id, name: id, initials: id[0]!, isMe: id === 'ana', optionId })
@@ -25,6 +25,13 @@ describe('polls', () => {
     const voted = withMyVote(poll(), 'sat')
     expect(pollTally(voted)).toMatchObject({ voted: 4, left: 0, mine: 'sat' })
     expect(pollTally(withMyVote(voted, null))).toMatchObject({ voted: 3, left: 1, mine: null })
+  })
+
+  it('never add an unsent vote to a result that is already final', () => {
+    const closed = poll({ closesAt: '2026-12-23T11:00:00Z' })
+    expect(withUnsentVote(poll(), { optionId: 'sat' }, NOW)).toEqual(withMyVote(poll(), 'sat'))
+    expect(withUnsentVote(closed, { optionId: 'sat' }, NOW)).toBe(closed)
+    expect(withUnsentVote(poll(), undefined, NOW)).toEqual(poll())
   })
 
   it('close at their time', () => {

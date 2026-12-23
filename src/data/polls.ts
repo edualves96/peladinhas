@@ -94,3 +94,7 @@ export function pollTally(poll: PollVM) {
 export function withMyVote(poll: PollVM, optionId: string | null): PollVM {
   return { ...poll, voters: poll.voters.map((v) => (v.isMe ? { ...v, optionId } : v)) }
 }
+
+/** The same for a vote that hasn't reached the server. Once the poll has closed, it's too late for it to count. */
+export const withUnsentVote = (poll: PollVM, vote: { optionId: string | null } | undefined, now = Date.now()) =>
+  vote && !isClosed(poll, now) ? withMyVote(poll, vote.optionId) : poll
