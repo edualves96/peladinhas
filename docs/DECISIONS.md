@@ -1,6 +1,6 @@
 # 5aside — Product decisions
 
-Last updated 2026-12-22.
+Last updated 2026-12-23.
 
 ## Name (decided by the owner, 2026-12-22)
 
@@ -42,6 +42,13 @@ Last updated 2026-12-22.
 
 - Web push, with email as a backup.
 - Onboarding has a guided "install the app" step, because iPhone only delivers web push after Add to Home Screen (iOS 16.4+).
+
+**The four rules (decided by the owner, 2026-12-23):**
+
+1. **Quiet hours:** no alerts between 23:00 and 09:00, unless a game that's about to start is cancelled.
+2. **Weekly games:** one alert when the game is booked. After that only reminders, 24 hours and 3 hours before answers close, and only to people who haven't answered.
+3. **"Lembrar":** the captain or the admin can use it once every 12 hours per game.
+4. **Email:** only for people without notifications turned on, and only for a new game, a cancelled game and the last reminder.
 
 ## Money
 
@@ -122,6 +129,22 @@ Each player picks one:
 - **Any member can add a guest** to a game, and their name shows next to the guest. Only the captain, the admin or whoever added the guest can remove them.
 - **The pitch is a typed name and address**, with an "Abrir no mapa" button. The exact map pin waits for "find a player" (M6), which is what needs it.
 
+## Decided while building notifications (2026-12-23, to be confirmed by the owner)
+
+- Whoever does something isn't alerted about it.
+- A cancelled game is announced to everyone except those who said "Não vou".
+  - "About to start" means before 11:00 the next morning: only then does a cancellation go out at night.
+- **Added:** an alert, and an email, when a cancelled game is put back on. Without it, people who saw "cancelado" wouldn't show up.
+- **Added:** an on/off switch for the emails, in Perfil.
+- "Faltam X" goes to the captain and the admin when answers close, or 3 hours before the start if answers stay open until then. Guests count as players. It also goes out if someone drops out later and leaves the game short.
+- A reminder that falls at night waits for 09:00 if that still leaves an hour to answer. Otherwise it goes out at 22:00 the evening before.
+- Two reminders about the same game are never less than 2 hours apart. A game booked at the last minute skips the ones that are already late.
+- "Lembrar" says how many people it reached, and how many of them will only see it when they open the app.
+- At most 60 alert emails a day. The free Resend plan sends 100, and the login codes need the rest.
+- Turning notifications on sends one message straight away, to show that it works. Logging out turns them off on that device.
+- "Agora não" hides the invitation to turn them on for 30 days.
+- Changing a game's time or place doesn't alert anyone yet. See "Still open".
+
 ## Decided while building games (2026-12-22, to be confirmed by the owner)
 
 - Only the captain and the admin create, change or cancel games.
@@ -149,6 +172,7 @@ Each player picks one:
 
 ## Still open
 
+- Should people get an alert when a game's time or place changes? Suggested: yes, as a push and in the bell, and by email if it's less than 24 hours away.
 - The price of the +5 places pack (v2).
 
 The build plan is in [MVP-PLAN.md](MVP-PLAN.md).

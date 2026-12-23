@@ -79,6 +79,11 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** nobody has to ask "quem vai?" on WhatsApp for a whole month.
 
+**Status (2026-12-23): built and tested on this computer, not live yet.** Going live is step 10 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+- A real browser got real alerts through Google's push service. That found four problems the simulated phones hadn't, now fixed (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+- Emails were only sent to the test inbox on this computer.
+- Still to do: try it on a real iPhone and a real Android phone.
+
 ## M4 — Polls
 
 - Admin or captain creates a poll: question, 2–6 options, closing date.
@@ -127,5 +132,5 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
 | M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
-| M3 | Web Push library for the Edge Function | Picked after a quick test |
+| M3 | Web Push library for the Edge Function | **Decided:** `@block65/webcrypto-web-push` for the encryption, with our own signature |
 | M4 | Who can create polls | Admin and captain (could later become a team setting) |

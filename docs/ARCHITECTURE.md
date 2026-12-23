@@ -34,7 +34,7 @@ peladinhas/
     sw.ts                     service worker: precache + push + notification click
   supabase/
     migrations/               SQL, one file per change
-    functions/                Edge Functions (send-push, reminders, …)
+    functions/                Edge Functions (send-notifications)
     tests/                    pgTAP tests for RLS and database functions
 ```
 
@@ -82,8 +82,9 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | `poll_votes` | PK (`poll_id`, `user_id`), `option_id`, `answered_at` | The later vote wins, as with `rsvps` |
 | `expenses` | `id`, `team_id`, `event_id`, `kind` (`pitch/other`; `subscription` in v2), `description`, `total_cents`, `paid_by` | "I paid €50 for the pitch" |
 | `expense_shares` | `id`, `expense_id`, `user_id` or `guest_id`, `amount_cents`, `status` (`owed/claimed_paid/confirmed`) | The member taps "Já paguei" and the payer confirms. Money never moves through the app |
-| `notifications` | `id`, `user_id`, `type`, `payload jsonb`, `created_at`, `read_at` | The bell inbox, and the source for every push |
-| `push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `last_used_at` | One per device. Deleted when the push service answers 404 or 410 |
+| `notifications` | `id`, `user_id`, `type`, `team_id`, `event_id`, `payload jsonb`, `about`, `created_at`, `read_at` | The bell. Each person reads only their own. The same alert about the same game exists once (`about` lets a day repeat). Deleted after 60 days |
+| `private.notification_queue` | `notification_id`, `send_after`, `expires_at`, `attempts`, `leased_until`, `outcome`, `error` | What still has to leave, and how it went |
+| `private.push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `last_used_at`, `gone_at` | One per device, 10 per person. `gone_at` is set when the push service answers 404 or 410 |
 
 ## Security (Row Level Security)
 
@@ -152,16 +153,33 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 
 ## Notifications
 
-1. Something happens: a new game or poll, a deadline approaching, an invite, the sides published, a game cancelled.
-2. A row goes into `notifications`, written by a database trigger or function, so it never depends on the sender's phone.
-3. A database webhook (pg_net) calls the `send-push` Edge Function. It sends Web Push with VAPID keys to each of that user's devices and deletes any subscription that no longer works.
-4. **Reminders:** pg_cron runs every 15 minutes and calls the `reminders` function.
-   - It reminds non-responders 24 h and 3 h before the deadline.
-   - At the deadline it tells the captain and admin "Faltam X" if the game is short.
-5. **Email fallback** for people with no push subscription: one email per notification type, grouped together.
-6. **iPhone:** onboarding detects Safari outside the installed app and shows the "Partilhar › Adicionar ao ecrã principal" steps. Push permission is only asked for after a tap, inside the installed app.
+**The database decides everything** (who, what, when, push or email), in the migration `20261223092411_notifications`. One Edge Function, `send-notifications`, only delivers. The rules themselves are in [DECISIONS.md](DECISIONS.md).
 
-The Web Push library for Deno is picked and tested at the start of M3.
+1. Something happens: a game is booked or cancelled, someone taps "Lembrar", or a deadline gets close. Reminders come from pg_cron, which looks every 5 minutes.
+2. The database writes one row per person in `notifications`, which is what the bell shows, and one in `private.notification_queue`, with the time it may go out. At night that time is moved to the morning.
+3. If something is due now, the database calls the function through pg_net. The same 5-minute job calls it for anything waiting, so a failed call only means a delay.
+4. The function asks what to send (`claim_notifications`), sends it, and says how it went (`finish_notifications`). An alert is lent for 2 minutes, so two calls never send the same one twice. Between writing and sending, the database checks again: someone who has answered or left the team gets nothing.
+5. **Push** goes to every device the person has turned on. If all of them fail for good, and for people with none, the important alerts go by **email**. The rest stay in the bell.
+6. **iPhone:** push only exists once the app is on the home screen. In a Safari tab, the app shows how to add it. Permission is only asked for after a tap.
+
+**Secrets**
+
+| What | Where | Who makes it |
+|---|---|---|
+| `notifications_key`: proves to the function that it's the database calling | Supabase Vault | The migration |
+| `vapid_public`, `vapid_private`: prove to Apple, Google and Mozilla that it's us | Supabase Vault | The function, on its first call. The public one is given to the app on request |
+| `notifications_url`: the function's address. Without it nothing is sent | Supabase Vault | Set once per project |
+| `RESEND_API_KEY` | Edge Function secrets | The owner, in the dashboard |
+
+If the VAPID pair ever changes, each device gets a new address the next time the app is opened on it.
+
+**Library:** `@block65/webcrypto-web-push` encrypts the messages. The signature is our own (`push.ts`).
+
+**Learned from real deliveries to Google (2026-12-23)**, none of which a fake push service showed:
+- Google refuses a signature that says when it was made (`iat`) if our clock is even a moment ahead of its own. The library adds that field, so we sign ourselves, without it.
+- For up to 15 seconds after a device signs up, Google can call it "gone". So a device is only written off if it signed up more than an hour ago, and the welcome message tries a few times.
+- A dead address is kept, marked `gone_at`, instead of deleted. The browser may not know it's dead, so the database has to tell the app to get another.
+- The app never uses a saved copy of the public key. An address made with an old key looks fine on the device and never gets anything.
 
 ## Balance sides (M7)
 

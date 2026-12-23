@@ -19,6 +19,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 7. [Send the login codes from 5aside.site](#7-send-the-login-codes-from-5asidesite) (you) ✅
 8. [Set up the login email](#8-set-up-the-login-email) (you) ✅
 9. [Install on your phone and log in](#9-install-on-your-phone-and-log-in) (you, then Claude checks)
+10. [Turn on notifications](#10-turn-on-notifications) (M3: Claude and you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -156,3 +157,24 @@ The app logs in with a 6-digit code instead of a link. On an iPhone, a link in a
 2. Open it from the home screen and log in with your email. Enter the code from the email.
 
 That's M0 done. Send Claude the app's address so it can check the page loads.
+
+## 10. Turn on notifications
+
+In this order: the new app needs the new database, so the merge comes last. Until it does, the live app keeps working as it is.
+
+1. **Claude** updates the live database (migration `20261223092411_notifications`). Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+2. **Claude** puts the sender online: the `send-notifications` function, with JWT verification off because it checks its own key. Then Claude tells the database its address:
+
+   ```sql
+   select vault.create_secret('https://dxdrhmvlftbhbjshyiyk.supabase.co/functions/v1/send-notifications', 'notifications_url');
+   ```
+
+   Up to 5 minutes later the first call makes the key pair for push, by itself.
+3. **You** give the sender permission to send email. Don't paste the key in the chat.
+   1. In Resend, go to **API Keys → Create API Key**. Name it `5aside alerts`, choose **Sending access** and the domain `5aside.site`, then copy it. Resend only shows it once.
+   2. In Supabase, go to **Edge Functions → Secrets**. Add one with the name `RESEND_API_KEY`, paste the key as its value, and save.
+
+   Without it, everything else works and only the emails fail.
+4. **You** merge the M3 pull request. Cloudflare publishes the app about a minute later.
+5. **You** open the app on your phone and tap **Ligar notificações**. A "Notificações ligadas" message should arrive within half a minute. On an iPhone, open it from the home screen, not from Safari.
+6. **Claude** checks in the live database that it was delivered.
