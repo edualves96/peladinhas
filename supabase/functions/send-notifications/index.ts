@@ -66,7 +66,14 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   // A newer alert about the same game takes the older one's place on the lock screen.
   const tag = `${event_id ?? type}${type === 'players_missing' ? ':players' : ''}`
   const urgent = type !== 'event_created'
-  const sent = await Promise.all(devices.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
+  const send = () => Promise.all(devices.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
+  let sent = await send()
+  // The welcome message goes out the instant a device signs up, and Google may need some seconds to know it (15 in one of our tests).
+  for (const seconds of type === 'push_on' ? [2, 4, 8, 15] : []) {
+    if (!sent.some((s) => s.result === 'gone') || sent.some((s) => s.result === 'sent')) break
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
+    sent = await send()
+  }
   const errors = sent.flatMap((s) => ('error' in s ? [s.error] : [])).join('; ') || undefined
   const gone = devices.filter((_, i) => sent[i]!.result === 'gone').map((d) => d.id)
   const got = (result: string) => sent.some((s) => s.result === result)

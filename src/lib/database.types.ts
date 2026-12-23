@@ -358,7 +358,7 @@ isOneToOne: false
                            },
 "remind_event":
 { Args: { "p_event_id": string }; Returns: {
-              "people": number,"sends_at": string
+              "people": number,"sends_at": string,"without_push": number
             }[]
                            },
 "remove_guest":
@@ -371,7 +371,7 @@ isOneToOne: false
 { Args: { "p_team_id": string }; Returns: string
                            },
 "save_push_device":
-{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_welcome"?: boolean }; Returns: boolean
                            },
 "save_vapid_keys":
 { Args: { "p_key": string,"p_private": string,"p_public": string }; Returns: string

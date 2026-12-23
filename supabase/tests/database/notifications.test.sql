@@ -1,9 +1,11 @@
 -- Alerts: who gets told what, when, and by which way (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(106);
+select plan(110);
 
--- Where the sender is set up on this computer (seed.sql), these tests must not count on it.
+-- On this computer there may be alerts, devices and a sender already (seed.sql). These tests start without any.
+delete from public.notifications;
+delete from private.push_subscriptions;
 delete from vault.secrets where name in ('notifications_url', 'vapid_public', 'vapid_private');
 
 -- Ana is admin, Bruno is captain, Carla, Diogo and Eva are members. Fábio is in another team.
@@ -55,8 +57,8 @@ create function pg_temp.claim() returns jsonb language sql security definer as
 create function pg_temp.finish(results jsonb) returns void language sql security definer as
   $$ select private.finish_notifications(private.secret('notifications_key'), results) $$;
 create function pg_temp.clear() returns void language sql security definer as $$ delete from public.notifications $$;
-create function pg_temp.device(n int, name text) returns void language sql as
-  $$ select public.save_push_device('https://fcm.googleapis.com/fcm/send/' || name, repeat('B', 87), repeat('a', 22)) $$;
+create function pg_temp.device(n int, name text) returns boolean language sql as
+  $$ select public.save_push_device('https://fcm.googleapis.com/fcm/send/' || name, repeat('B', 87), repeat('a', 22), true) $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 select pg_temp.time_is(0, '12:00');
@@ -206,8 +208,10 @@ update public.events set created_at = pg_temp.at(11, '18:30') where id = pg_temp
 select is(pg_temp.job(11, '18:35', 'soon', 'reminder_last'), '', 'booked after both were due: the new-game alert was enough');
 update public.events set created_at = pg_temp.at(1, '12:00') where id = pg_temp.id('soon');
 select pg_temp.time_is(11, '17:30');
+select pg_temp.act_as(4);
+select public.save_push_device('https://fcm.googleapis.com/fcm/send/first', repeat('B', 87), repeat('a', 22));
 select pg_temp.act_as(1);
-select results_eq($$ select * from public.remind_event(pg_temp.id('soon')) $$, $$ values (4, pg_temp.at(11, '17:30')) $$, '"Lembrar" tells whoever hasn''t answered, right away');
+select results_eq($$ select * from public.remind_event(pg_temp.id('soon')) $$, $$ values (4, 3, pg_temp.at(11, '17:30')) $$, '"Lembrar" tells whoever hasn''t answered, right away, and says how many have no notifications on');
 select is(pg_temp.told('soon', 'reminder_manual'), 'Bruno Carla Diogo Eva', 'except who tapped it');
 select is(pg_temp.job(11, '18:00', 'soon', 'reminder_last'), 'Ana', 'nobody gets two reminders in a row');
 select is(pg_temp.job(11, '19:35', 'soon', 'reminder_last'), 'Ana Bruno Carla Diogo Eva', 'the last one comes 2 hours later');
@@ -217,7 +221,7 @@ select pg_temp.time_is(11, '20:00');
 select pg_temp.act_as(2);
 select throws_ok($$ select public.remind_event(pg_temp.id('soon')) $$, 'P0001', 'reminded_recently', 'once every 12 hours per game, whoever taps it');
 select pg_temp.time_is(12, '05:30');
-select results_eq($$ select * from public.remind_event(pg_temp.id('soon')) $$, $$ values (4, pg_temp.at(12, '09:00')) $$, 'at night it waits for 09:00, and says so');
+select results_eq($$ select * from public.remind_event(pg_temp.id('soon')) $$, $$ values (4, 3, pg_temp.at(12, '09:00')) $$, 'at night it waits for 09:00, and says so');
 select pg_temp.act_as(3);
 select throws_ok($$ select public.remind_event(pg_temp.id('soon')) $$, '42501', 'not_staff', 'a plain member can''t');
 select pg_temp.act_as(6);
@@ -262,6 +266,8 @@ select is(pg_temp.job(17, '17:55', 'open', 'players_missing'), '', 'when answers
 select is(pg_temp.job(17, '18:00', 'open', 'players_missing'), 'Ana', 'it goes out 3 hours before, once for someone who is both');
 
 -- ---------- devices ----------
+reset role;
+delete from private.push_subscriptions;
 select pg_temp.clear();
 select pg_temp.time_is(0, '12:00');
 select pg_temp.act_as(3);
@@ -277,6 +283,11 @@ select pg_temp.device(3, 'phone');
 select pg_temp.device(3, 'phone');
 reset role;
 select is((select count(*)::int from public.notifications where type = 'push_on' and read_at is not null), 1, 'turning it on sends one message to show it works');
+select pg_temp.clear();
+select pg_temp.act_as(3);
+select is(public.save_push_device('https://fcm.googleapis.com/fcm/send/phone', repeat('B', 87), repeat('a', 22)), true, 'the app confirms it on every open');
+reset role;
+select is((select count(*)::int from public.notifications), 0, 'quietly');
 select pg_temp.act_as(4);
 select pg_temp.device(4, 'phone');
 reset role;
@@ -296,6 +307,9 @@ update public.profiles set email_alerts = false where id = pg_temp.uid(5);
 select pg_temp.clear();
 select pg_temp.act_as(1);
 select pg_temp.keep('send', pg_temp.new_game(8, '21:00'));
+reset role;
+update private.push_subscriptions set created_at = pg_temp.at(0, '09:00') where endpoint like '%/phone';
+update private.push_subscriptions set created_at = pg_temp.at(0, '11:55') where endpoint like '%/d12';
 create temp table claimed as select x from jsonb_array_elements(pg_temp.claim()) x;
 reset role;
 select results_eq(
@@ -307,11 +321,17 @@ select pg_temp.finish((select jsonb_agg(case
     when x ->> 'email' is not null then jsonb_build_object('id', x ->> 'id', 'outcome', 'email')
     when x -> 'devices' -> 0 ->> 'endpoint' like '%phone' then jsonb_build_object('id', x ->> 'id', 'outcome', 'no_push', 'gone', jsonb_build_array(x -> 'devices' -> 0 ->> 'id'))
     else jsonb_build_object('id', x ->> 'id', 'outcome', 'retry', 'error', '503') end) from claimed));
-select is((select count(*)::int from private.push_subscriptions), 1, 'a device that no longer exists is forgotten');
+select results_eq('select gone_at is not null from private.push_subscriptions order by endpoint', 'values (false), (true)', 'a device that no longer exists gets nothing more');
+select pg_temp.act_as(4);
+select is(pg_temp.device(4, 'phone'), false, 'and the app is told to get a new address');
+reset role;
 select results_eq($$ select x ->> 'email' from jsonb_array_elements(pg_temp.claim()) x $$, $$ values ('n4@test.local') $$, 'and its owner gets an email instead');
 select pg_temp.time_is(0, '12:06');
 select results_eq($$ select x -> 'devices' -> 0 ->> 'endpoint' from jsonb_array_elements(pg_temp.claim()) x where x ->> 'email' is null $$,
   $$ values ('https://fcm.googleapis.com/fcm/send/d12') $$, 'a push that failed is tried again 5 minutes later');
+select pg_temp.finish((select jsonb_agg(jsonb_build_object('id', q.notification_id, 'outcome', 'no_push', 'gone', jsonb_build_array(s.id)))
+  from private.notification_queue q, private.push_subscriptions s where q.done_at is null and q.leased_until is not null and s.endpoint like '%/d12'));
+select is((select gone_at from private.push_subscriptions where endpoint like '%/d12'), null, 'a phone that signed up minutes ago isn''t written off: Google may not know it yet');
 
 -- Things change between writing an alert and sending it.
 select pg_temp.clear();

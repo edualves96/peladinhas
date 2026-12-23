@@ -7,6 +7,8 @@ import { Card, Logo } from '@/components/ui'
 import { myStatus, tally, type GameVM } from '@/data/games'
 import { useGames, useMyTeams, useTeamData } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
+import { BellLink } from '@/features/notifications/BellLink'
+import { PushPrompt } from '@/features/notifications/PushSettings'
 import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { TeamSwitcher } from '@/features/team/TeamSwitcher'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -36,7 +38,10 @@ function WithTeam() {
         <Logo />
       </span>
       <h1 className="sr-only lg:not-sr-only lg:font-display lg:text-[32px] lg:font-bold lg:leading-none">{t('nav.home')}</h1>
-      <TeamSwitcher currentId={team.id} name={team.name} />
+      <div className="flex min-w-0 items-center gap-1">
+        <TeamSwitcher currentId={team.id} name={team.name} />
+        {!IS_DEMO && <BellLink />}
+      </div>
     </header>
   )
 
@@ -57,6 +62,7 @@ function WithTeam() {
               )}
             </Card>
           )}
+          {!IS_DEMO && <PushPrompt />}
           <FewPlayers />
         </div>
         <div className="flex flex-col gap-3">

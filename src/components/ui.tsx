@@ -25,6 +25,22 @@ export function TextInput({ className = '', ...props }: InputHTMLAttributes<HTML
   )
 }
 
+export function Switch({ on, onChange, disabled, labelledBy }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean; labelledBy: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby={labelledBy}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className={`relative h-8 w-[52px] shrink-0 rounded-full disabled:opacity-50 ${on ? 'bg-accent' : 'bg-[#3a4250]'}`}
+    >
+      <span className={`absolute top-1 h-6 w-6 rounded-full transition-all ${on ? 'left-6 bg-bg' : 'left-1 bg-soft'}`} />
+    </button>
+  )
+}
+
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-2xl border border-line bg-surface p-4 ${className}`}>{children}</div>
 }

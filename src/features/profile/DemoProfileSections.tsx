@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { IconPin } from '@/components/icons'
+import { Switch } from '@/components/ui'
 import { useAction, useProfileExtras } from '@/data/queries'
 import { DAYS_MONDAY_FIRST } from '@/lib/format'
 
@@ -32,16 +33,7 @@ export function DemoProfileSections() {
               </h2>
               <div className="mt-1 text-xs leading-snug text-muted">{t('profilePage.openText')}</div>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={open}
-              aria-labelledby="aberto"
-              onClick={() => savePrefs.mutate([{ open_for_match: !open }])}
-              className={`relative h-8 w-[52px] shrink-0 rounded-full ${open ? 'bg-accent' : 'bg-[#3a4250]'}`}
-            >
-              <span className={`absolute top-1 h-6 w-6 rounded-full transition-all ${open ? 'left-6 bg-bg' : 'left-1 bg-soft'}`} />
-            </button>
+            <Switch on={open} onChange={(on) => savePrefs.mutate([{ open_for_match: on }])} labelledBy="aberto" />
           </div>
           {open && (
             <div className="flex flex-col gap-3">

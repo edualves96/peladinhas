@@ -159,7 +159,7 @@ describe('money', () => {
     let money = await api.getMoney()
     expect(money.plan).toMatchObject({ memberCount: 12, perMemberCents: 83 })
     store.write((s) => void addNewPlayer(s.db, 'new-1', SAT))
-    store.write((s) => void (s.db.profiles['new-1'] = { id: 'new-1', display_name: 'Novo', position: null, locale: 'pt-PT', created_at: '', updated_at: '' }))
+    store.write((s) => void (s.db.profiles['new-1'] = { id: 'new-1', display_name: 'Novo', position: null, locale: 'pt-PT', email_alerts: true, created_at: '', updated_at: '' }))
     money = await api.getMoney()
     expect(money.plan).toMatchObject({ memberCount: 13, perMemberCents: 77 })
 

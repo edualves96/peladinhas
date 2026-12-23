@@ -4,10 +4,7 @@ export function isStandalone(): boolean {
   return iosStandalone || window.matchMedia('(display-mode: standalone)').matches
 }
 
-/**
- * iPhone/iPad in a browser tab: web push only works once the app is added to the home screen,
- * so we show the "Partilhar › Adicionar ao ecrã principal" hint.
- */
-export function needsIosInstallHint(userAgent: string, standalone: boolean): boolean {
-  return /iPhone|iPad|iPod/i.test(userAgent) && !standalone
+/** iPhone or iPad. An iPad says it's a Mac, but no Mac has a touch screen. */
+export function isAppleTouch(userAgent = navigator.userAgent, touchPoints = navigator.maxTouchPoints): boolean {
+  return /iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && touchPoints > 1)
 }

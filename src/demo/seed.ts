@@ -44,6 +44,7 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
     display_name: name,
     position,
     locale: 'pt-PT',
+    email_alerts: true,
     created_at: iso(created),
     updated_at: iso(created),
   })

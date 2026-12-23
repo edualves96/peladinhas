@@ -9,6 +9,7 @@ import { demoGames, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
 import { liveGames } from './liveGames'
+import { getAlerts, markAlertsRead, remindGame } from './notifications'
 import { createOutbox, deviceStorage, type PendingVote } from './outbox'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
@@ -134,6 +135,37 @@ export function useGameAction<TArgs extends unknown[], TResult>(run: (api: Games
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (args: TArgs) => run(games(), ...args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
+// ---------- alerts: real only ----------
+
+/** The bell. */
+export const useAlerts = () => {
+  const key = useUserKey()
+  return useQuery({ ...live, enabled: !IS_DEMO, queryKey: [...key, 'alerts'], queryFn: getAlerts })
+}
+
+/** Marks what's on screen as read: alerts about one game, or all of them. Without signal it waits for the next time. */
+export function useReadAlerts(gameId: string | null) {
+  const queryClient = useQueryClient()
+  const alerts = useAlerts()
+  const unread = alerts.data?.some((a) => a.unread && (gameId === null || a.eventId === gameId)) ?? false
+  const { mutate } = useMutation({
+    mutationFn: async () => void (!IS_DEMO && (await markAlertsRead(gameId))),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['app'], predicate: (q) => q.queryKey[2] === 'alerts' }),
+  })
+  useEffect(() => {
+    if (unread) mutate()
+  }, [unread, mutate])
+}
+
+/** "Lembrar", for the captain and admin. */
+export function useRemind(gameId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => remindGame(gameId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
   })
 }

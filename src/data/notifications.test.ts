@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { alertPath, alertText, type AlertPayload } from '../../supabase/functions/send-notifications/messages'
+import { nextReminder, type GameVM } from './games'
+
+// Thursday 24 December at 21:00 in Lisbon, answers until the day before.
+const game: AlertPayload = {
+  team: 'Quintas FC', kind: 'game', venue: 'Campo do Bairro', starts_at: '2026-12-24T21:00:00+00:00', deadline: '2026-12-23T21:00:00+00:00', going: 7, min: 10, weekly: false,
+}
+
+describe('alertText', () => {
+  it('announces a game', () => {
+    expect(alertText('event_created', game)).toEqual({ title: 'Quintas FC: novo jogo', body: 'Qui 24 dez, 21:00 · Campo do Bairro. Vais?' })
+    expect(alertText('event_created', { ...game, kind: 'training' }).title).toBe('Quintas FC: novo treino')
+  })
+
+  it('announces a weekly one with the right gender', () => {
+    expect(alertText('event_created', { ...game, weekly: true })).toEqual({ title: 'Quintas FC: jogo todas as quintas', body: 'Começa qui 24 dez, 21:00 · Campo do Bairro. Vais?' })
+    expect(alertText('event_created', { ...game, weekly: true, starts_at: '2026-12-26T10:00:00+00:00' }).title).toBe('Quintas FC: jogo todos os sábados')
+  })
+
+  it('says when a game is off, and back on', () => {
+    expect(alertText('event_cancelled', game)).toEqual({ title: 'Quintas FC: jogo cancelado', body: 'Era qui 24 dez, 21:00 · Campo do Bairro.' })
+    expect(alertText('event_restored', game).title).toBe('Quintas FC: afinal há jogo')
+  })
+
+  it('reminds, with the time answers close', () => {
+    expect(alertText('reminder_first', game)).toEqual({ title: 'Vais ao jogo de qui 24 dez?', body: 'Quintas FC · 21:00. Responde até qua 23 dez, 21:00.' })
+    expect(alertText('reminder_last', { ...game, deadline: game.starts_at })).toEqual({
+      title: 'Última chamada: vais ao jogo de qui 24 dez?', body: 'Quintas FC · 21:00. Responde antes do início.',
+    })
+  })
+
+  it('counts who is missing', () => {
+    expect(alertText('players_missing', game)).toEqual({ title: 'Faltam 3 para o jogo de qui 24 dez', body: 'Quintas FC · 21:00. 7 confirmados, mínimo 10.' })
+    expect(alertText('players_missing', { ...game, going: 1, min: 2 })).toEqual({ title: 'Falta 1 para o jogo de qui 24 dez', body: 'Quintas FC · 21:00. 1 confirmado, mínimo 2.' })
+  })
+
+  it('uses the time in Portugal, summer time included', () => {
+    expect(alertText('event_created', { ...game, starts_at: '2026-07-10T23:30:00+00:00' }).body).toContain('Sáb 11 jul, 00:30')
+  })
+
+  it('opens the game, or the bell when there is none', () => {
+    expect(alertPath('abc')).toBe('/jogo/abc')
+    expect(alertPath(null)).toBe('/notificacoes')
+  })
+})
+
+describe('nextReminder', () => {
+  const at = (iso: string) => new Date(iso).getTime()
+  it('waits 12 hours', () => {
+    const reminded = { remindedAt: '2026-12-23T10:00:00Z' } as GameVM
+    expect(nextReminder(reminded, at('2026-12-23T21:59:00Z'))?.toISOString()).toBe('2026-12-23T22:00:00.000Z')
+    expect(nextReminder(reminded, at('2026-12-23T22:00:00Z'))).toBeNull()
+  })
+  it('is free when it was never used, also in a copy saved before this existed', () => {
+    expect(nextReminder({ remindedAt: null } as GameVM)).toBeNull()
+    expect(nextReminder({} as GameVM)).toBeNull()
+  })
+})

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { isStandalone } from './device'
+import { isAppleTouch, isStandalone } from './device'
 
 // "Instalar app": Chrome, Edge and Android fire `beforeinstallprompt` when the app can be installed.
 // We keep that event and show our own button, which opens the browser's install dialog.
@@ -37,10 +37,10 @@ export function listenForInstall() {
   })
 }
 
-export function installMode(userAgent = navigator.userAgent): InstallMode {
+export function installMode(): InstallMode {
   if (installedNow || isStandalone()) return 'installed'
   if (promptEvent) return 'prompt'
-  if (/iPhone|iPad|iPod/i.test(userAgent)) return 'ios'
+  if (isAppleTouch()) return 'ios'
   return 'manual'
 }
 

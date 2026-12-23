@@ -2,9 +2,10 @@ import { Link, Navigate, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
-import { IconBack, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { IconBack, IconBell, IconHome, IconTeam, IconUser, IconWallet } from './icons'
 import { Logo, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
+import { UnreadBadge } from '@/features/notifications/UnreadBadge'
 import { IS_DEMO } from '@/lib/demoMode'
 
 /** Small uppercase heading above a block, as in the mockup. */
@@ -88,11 +89,15 @@ export function BackIcon() {
   return <IconBack />
 }
 
-function useTabs() {
-  const { t } = useTranslation()
+function useCurrentPath() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
-  const current = path.startsWith(base) ? path.slice(base.length) || '/' : path
+  return path.startsWith(base) ? path.slice(base.length) || '/' : path
+}
+
+function useTabs() {
+  const { t } = useTranslation()
+  const current = useCurrentPath()
   return [
     { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || current.startsWith('/sondage') },
     { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') },
@@ -124,9 +129,12 @@ export function BottomNav() {
 }
 
 /** Computers and tablets in landscape: logo, the main sections and "Instalar app" down the left. */
+const sideLink = (on: boolean) => `flex h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold ${on ? 'bg-surface text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`
+
 function SideNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
+  const onAlerts = useCurrentPath().startsWith('/notificacoes')
   return (
     <aside className={`sticky top-0 hidden w-60 shrink-0 flex-col gap-6 self-start border-r border-line py-6 pr-5 lg:flex ${IS_DEMO ? 'lg:min-h-[calc(100dvh-4rem)]' : 'lg:min-h-dvh'}`}>
       <Link to="/" aria-label={t('nav.home')} className="px-3">
@@ -138,12 +146,19 @@ function SideNav() {
             key={tab.to}
             to={tab.to}
             aria-current={tab.on ? 'page' : undefined}
-            className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold ${tab.on ? 'bg-surface text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
+            className={sideLink(tab.on)}
           >
             {tab.icon}
             {tab.label}
           </Link>
         ))}
+        {!IS_DEMO && (
+          <Link to="/notificacoes" aria-current={onAlerts ? 'page' : undefined} className={sideLink(onAlerts)}>
+            <IconBell size={22} />
+            <span className="flex-1">{t('nav.alerts')}</span>
+            <UnreadBadge />
+          </Link>
+        )}
       </nav>
       <div className="border-t border-line px-1 pt-5">
         <InstallButton />

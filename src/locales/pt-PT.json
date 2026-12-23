@@ -91,7 +91,8 @@
     "home": "Início",
     "team": "Equipa",
     "money": "Pagamentos",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "alerts": "Notificações"
   },
   "common": {
     "back": "Voltar",
@@ -331,7 +332,9 @@
     "notifDemo": "Na demonstração não são enviadas notificações. Na app, chegam a este telemóvel e, se falharem, por email.",
     "reset": "Recomeçar a demonstração",
     "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos e pontuações. As contas e equipas criadas neste aparelho são apagadas.",
-    "otherTeam": "Criar outra equipa"
+    "otherTeam": "Criar outra equipa",
+    "emails": "Avisos por email",
+    "emailsText": "Só se não tiveres as notificações ligadas, e só para o importante: jogo novo, jogo cancelado e último lembrete."
   },
   "poll": {
     "title": "Sondagem · {{team}}",
@@ -473,6 +476,49 @@
     "game_cancelled": "Foi cancelado, por isso já não dá para mudar nada.",
     "not_your_guest": "Só quem trouxe este convidado, o capitão ou o admin o pode tirar.",
     "too_many_guests": "Este jogo já tem 20 convidados, que é o máximo.",
-    "not_allowed": "Há um valor que não é válido. Revê o que escreveste."
+    "not_allowed": "Há um valor que não é válido. Revê o que escreveste.",
+    "reminded_recently": "Este jogo já teve um lembrete nas últimas 12 horas.",
+    "quiet_hours": "Entre as 23:00 e as 9:00 não enviamos lembretes, e este jogo começa antes disso.",
+    "nobody_to_remind": "Já toda a gente respondeu."
+  },
+  "alerts": {
+    "empty": "Ainda não há nada. É aqui que aparecem os jogos novos, os cancelados e os lembretes.",
+    "unread_one": "{{count}} por ler",
+    "unread_other": "{{count}} por ler",
+    "new": "Nova:"
+  },
+  "push": {
+    "offTitle": "Liga as notificações",
+    "why": "Avisamos-te quando há jogo novo, quando um é cancelado e quando te falta responder. De noite não te acordamos, a não ser que cancelem um jogo dessa manhã.",
+    "turnOn": "Ligar notificações",
+    "turningOn": "A ligar…",
+    "later": "Agora não",
+    "on": "Ligadas neste aparelho",
+    "turnOff": "Desligar",
+    "error": "Não deu para ligar. Vê se tens rede e tenta outra vez.",
+    "notSupported": "As notificações deste browser ainda não funcionam com a 5aside. Experimenta o Chrome, o Edge, o Firefox ou o Safari.",
+    "install-first": {
+      "title": "Primeiro, instala a app",
+      "text": "No iPhone e no iPad, as notificações só chegam com a app instalada. No Safari, toca em Partilhar e depois em «Adicionar ao ecrã principal». Abre a 5aside a partir daí e volta aqui."
+    },
+    "unsupported": {
+      "title": "Este browser não recebe notificações",
+      "text": "Abre a 5aside no Chrome, no Edge, no Firefox ou no Safari, com o telemóvel atualizado. Até lá, os avisos importantes seguem por email."
+    },
+    "blocked": {
+      "title": "As notificações estão bloqueadas",
+      "text": "Já respondeste «não» neste aparelho e só tu podes mudar isso: abre as definições do browser (ou da app, no telemóvel), permite as notificações da 5aside e volta aqui."
+    }
+  },
+  "remind": {
+    "button": "Lembrar quem falta",
+    "sent_one": "Lembrete enviado a {{count}} pessoa.",
+    "sent_other": "Lembrete enviado a {{count}} pessoas.",
+    "waits_one": "A esta hora não incomodamos: {{count}} pessoa recebe o lembrete {{day}}, às {{time}}.",
+    "waits_other": "A esta hora não incomodamos: {{count}} pessoas recebem o lembrete {{day}}, às {{time}}.",
+    "already": "Último lembrete: {{day}}, {{time}}.",
+    "again": "Podes voltar a lembrar {{day}}, a partir das {{time}}.",
+    "withoutPush_one": "{{count}} pessoa ainda não ligou as notificações e só o vê quando abrir a app.",
+    "withoutPush_other": "{{count}} pessoas ainda não ligaram as notificações e só o veem quando abrirem a app."
   }
 }

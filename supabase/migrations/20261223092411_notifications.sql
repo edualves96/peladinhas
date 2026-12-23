@@ -60,7 +60,9 @@ create table private.push_subscriptions (
   p256dh text not null check (p256dh ~ '^[A-Za-z0-9_-]{87}=?$'),
   auth text not null check (auth ~ '^[A-Za-z0-9_-]{22}(==)?$'),
   created_at timestamptz not null default now(),
-  last_used_at timestamptz not null default now()
+  last_used_at timestamptz not null default now(),
+  -- The push service says this address is dead. Kept, so the app knows to ask the browser for another.
+  gone_at timestamptz
 );
 comment on table private.push_subscriptions is 'One row per device with notifications on. The address is a secret: whoever has it can write to that device.';
 create index push_subscriptions_user_idx on private.push_subscriptions (user_id);
@@ -346,9 +348,10 @@ end;
 $$;
 
 /* "Lembrar": the captain or admin nudges whoever hasn't answered, once every 12 hours per game.
-   Says how many people, and when it goes out: at night it waits for 09:00. */
+   Says how many people, how many of them have no notifications on and will only see it in the app, and
+   when it goes out: at night it waits for 09:00. */
 create function private.remind_event(p_event_id uuid)
-returns table (people integer, sends_at timestamptz)
+returns table (people integer, without_push integer, sends_at timestamptz)
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -356,7 +359,7 @@ declare
   v_user uuid := private.require_user();
   v_now timestamptz := private.clock();
   v_send_at timestamptz := private.next_awake(v_now);
-  v_people integer;
+  v_people uuid[];
 begin
   if v_event.status = 'cancelled' then
     raise exception 'game_cancelled' using errcode = 'P0001';
@@ -367,14 +370,16 @@ begin
   if v_send_at >= v_event.starts_at then
     raise exception 'quiet_hours' using errcode = 'P0001';
   end if;
-  v_people := private.notify(array(select u from private.not_answered(v_event) u where u <> v_user),
-    'reminder_manual', v_event, v_send_at, v_event.starts_at);
-  if v_people = 0 then
+  v_people := array(select u from private.not_answered(v_event) u where u <> v_user);
+  if v_people = '{}' then
     raise exception 'nobody_to_remind' using errcode = 'P0001';
   end if;
+  perform private.notify(v_people, 'reminder_manual', v_event, v_send_at, v_event.starts_at);
   update public.events set reminded_at = v_now where id = v_event.id;
   perform private.wake_sender();
-  return query select v_people, v_send_at;
+  return query select cardinality(v_people),
+    (select count(*)::integer from unnest(v_people) u where not exists (select 1 from private.push_subscriptions s where s.user_id = u and s.gone_at is null)),
+    v_send_at;
 end;
 $$;
 
@@ -451,7 +456,7 @@ begin
     join auth.users u on u.id = n.user_id
     left join lateral (
       select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) as devices
-      from private.push_subscriptions s where s.user_id = n.user_id and not q.push_failed) d on true
+      from private.push_subscriptions s where s.user_id = n.user_id and s.gone_at is null and not q.push_failed) d on true
     where q.notification_id = any (v_ids)
   ), numbered as (
     select r.*, count(r.email) over (order by r.created_at, r.id) as email_number from ready r
@@ -480,9 +485,10 @@ declare
   v_now timestamptz := private.clock();
 begin
   perform private.check_sender(p_key);
-  delete from private.push_subscriptions s
-    using jsonb_array_elements(p_results) r, jsonb_array_elements_text(coalesce(r -> 'gone', '[]')) g
-    where s.id = g::uuid;
+  -- Google takes a moment to know a device that has just signed up, and calls it gone until then.
+  update private.push_subscriptions s set gone_at = v_now
+    from jsonb_array_elements(p_results) r, jsonb_array_elements_text(coalesce(r -> 'gone', '[]')) g
+    where s.id = g::uuid and s.created_at < v_now - interval '1 hour';
   update private.notification_queue q
     set leased_until = null,
       error = coalesce(left(r.error, 500), q.error),
@@ -520,14 +526,14 @@ language sql stable security definer set search_path = ''
 as $$ select private.secret('vapid_public') $$;
 
 /* Turns notifications on for this device, or confirms they still are: the app calls it on every open.
-   A device belongs to whoever is logged in on it. The first time, it gets a message to show it works. */
-create function private.save_push_device(p_endpoint text, p_p256dh text, p_auth text)
-returns void
+   A device belongs to whoever is logged in on it. p_welcome sends it a message, to show that it works.
+   False means the address is dead: the app must ask the browser for another and call again. */
+create function private.save_push_device(p_endpoint text, p_p256dh text, p_auth text, p_welcome boolean)
+returns boolean
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_user uuid := private.require_user();
-  v_known boolean;
   v_id uuid;
 begin
   -- Only the browsers' own services, so nobody can point our sender at another address.
@@ -535,17 +541,19 @@ begin
     raise log 'push service refused: %', left(split_part(p_endpoint, '/', 3), 200);
     raise exception 'push_not_supported' using errcode = 'P0001';
   end if;
-  v_known := exists (select 1 from private.push_subscriptions where endpoint = p_endpoint and user_id = v_user);
+  if exists (select 1 from private.push_subscriptions where endpoint = p_endpoint and gone_at is not null) then
+    return false;
+  end if;
   insert into private.push_subscriptions as s (user_id, endpoint, p256dh, auth)
     values (v_user, p_endpoint, p_p256dh, p_auth)
     on conflict (endpoint) do update
     set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, last_used_at = now();
-  if v_known then
-    return;
-  end if;
   -- 10 devices each. The one unused for longest makes room.
   delete from private.push_subscriptions where id in (
     select id from private.push_subscriptions where user_id = v_user order by (endpoint = p_endpoint) desc, last_used_at desc offset 10);
+  if not p_welcome then
+    return true;
+  end if;
 
   delete from public.notifications where user_id = v_user and type = 'push_on';
   insert into public.notifications (user_id, type, created_at, read_at) values (v_user, 'push_on', private.clock(), private.clock())
@@ -553,6 +561,7 @@ begin
   insert into private.notification_queue (notification_id, send_after, expires_at)
     values (v_id, private.clock(), private.clock() + interval '10 minutes');
   perform private.wake_sender();
+  return true;
 end;
 $$;
 
@@ -587,14 +596,14 @@ create trigger team_members_forget_notifications
 
 -- ---------- what the app and the sender can call ----------
 
-create function public.remind_event(p_event_id uuid) returns table (people integer, sends_at timestamptz)
+create function public.remind_event(p_event_id uuid) returns table (people integer, without_push integer, sends_at timestamptz)
   language sql set search_path = '' as $$ select * from private.remind_event(p_event_id) $$;
 create function public.read_notifications(p_event_id uuid default null) returns void
   language sql set search_path = '' as $$ select private.read_notifications(p_event_id) $$;
 create function public.push_public_key() returns text
   language sql stable set search_path = '' as $$ select private.push_public_key() $$;
-create function public.save_push_device(p_endpoint text, p_p256dh text, p_auth text) returns void
-  language sql set search_path = '' as $$ select private.save_push_device(p_endpoint, p_p256dh, p_auth) $$;
+create function public.save_push_device(p_endpoint text, p_p256dh text, p_auth text, p_welcome boolean default false) returns boolean
+  language sql set search_path = '' as $$ select private.save_push_device(p_endpoint, p_p256dh, p_auth, p_welcome) $$;
 create function public.forget_push_device(p_endpoint text) returns void
   language sql set search_path = '' as $$ select private.forget_push_device(p_endpoint) $$;
 
@@ -617,9 +626,9 @@ revoke execute on all functions in schema private from public, anon;
 revoke execute on all functions in schema public from public, anon;
 grant execute on function
   private.remind_event(uuid), private.read_notifications(uuid), private.push_public_key(),
-  private.save_push_device(text, text, text), private.forget_push_device(text),
+  private.save_push_device(text, text, text, boolean), private.forget_push_device(text),
   public.remind_event(uuid), public.read_notifications(uuid), public.push_public_key(),
-  public.save_push_device(text, text, text), public.forget_push_device(text)
+  public.save_push_device(text, text, text, boolean), public.forget_push_device(text)
   to authenticated;
 
 -- The sender logs in with the project's secret key and nothing else can call these.
@@ -638,7 +647,8 @@ select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'noti
 select cron.schedule('send-notifications', '*/5 * * * *',
   $$ select private.queue_reminders(), private.wake_sender() $$);
 
--- Old alerts, and the log of these jobs, which would otherwise grow by 300 lines a day.
+-- Old alerts and dead addresses, and the log of these jobs, which would otherwise grow by 300 lines a day.
 select cron.schedule('clean-notifications', '40 3 * * *',
-  $$ with old as (delete from public.notifications where created_at < now() - interval '60 days')
+  $$ with old as (delete from public.notifications where created_at < now() - interval '60 days'),
+       dead as (delete from private.push_subscriptions where gone_at < now() - interval '60 days')
      delete from cron.job_run_details where end_time < now() - interval '7 days' $$);
