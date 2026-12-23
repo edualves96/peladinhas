@@ -11,7 +11,7 @@ const REFUSALS = [
   'team_full', 'invite_not_found', 'admin_must_hand_over', 'too_many_teams',
   'not_admin', 'not_captain', 'not_member', 'no_profile', 'not_signed_in',
   'not_staff', 'bad_date', 'too_many_games', 'game_not_found', 'game_started', 'game_cancelled',
-  'not_your_guest', 'too_many_guests',
+  'not_your_guest', 'too_many_guests', 'reminded_recently', 'quiet_hours', 'nobody_to_remind',
 ]
 
 export function toError(error: { code?: string; message: string }): Error {

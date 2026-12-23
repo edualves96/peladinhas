@@ -5,3 +5,17 @@ This directory holds the local configuration for your Supabase project, along wi
 Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
 
 [Supabase](https://supabase.com) is an open source Postgres development platform.
+
+## Notifications on this computer
+
+How they work is in [ARCHITECTURE.md](../docs/ARCHITECTURE.md#notifications).
+
+1. Copy `functions/.env.example` to `functions/.env`. Emails then go to the test inbox at http://127.0.0.1:55324.
+2. Run `npx supabase functions serve` and leave it running. `seed.sql` already tells the local database where to find it.
+3. Build the app and serve it (`npm run build`, then `npm run preview`). In `npm run dev` there's no service worker, so notifications can't be turned on.
+
+Pushes are real: they go through Google, Apple or Mozilla to the browser you turned them on in. To send them to a fake phone instead, set `PUSH_TEST_URL` in `functions/.env`.
+
+`npx supabase db reset` makes a new key pair, so open the app once afterwards and each browser signs up again.
+
+Going live is step 10 of [HOSTED-SETUP.md](../docs/HOSTED-SETUP.md).

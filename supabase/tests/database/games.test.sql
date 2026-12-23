@@ -3,6 +3,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(97);
 
+-- On this computer there may be teams with weekly games already, and the nightly job would count them too.
+delete from public.teams;
+
 -- Ana is admin, Bruno is captain, Carla and Diogo are members. Eva and Fábio are in another team.
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'g' || n || '@test.local' from generate_series(1, 6) n;

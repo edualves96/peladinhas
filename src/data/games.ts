@@ -40,6 +40,8 @@ export interface GameVM {
   /** Part of a weekly series that is still going. */
   repeats: boolean
   cancelled: boolean
+  /** When "Lembrar" was last used. Missing in the demo, and in copies saved on the device before M3. */
+  remindedAt?: string | null
   venue: { name: string; address: string }
   costCents: number
   minPlayers: number
@@ -128,6 +130,14 @@ export function answering(game: GameVM, now = Date.now()): 'open' | 'late' | 'st
   if (now >= new Date(game.endsAt).getTime()) return 'over'
   if (now >= new Date(game.startsAt).getTime()) return 'started'
   return now > new Date(game.deadline).getTime() ? 'late' : 'open'
+}
+
+const REMIND_EVERY = 12 * 60 * 60 * 1000
+
+/** When "Lembrar" can be used again, or null if that's now. The database has the last word. */
+export function nextReminder(game: GameVM, now = Date.now()): Date | null {
+  const next = game.remindedAt ? new Date(new Date(game.remindedAt).getTime() + REMIND_EVERY) : null
+  return next && next.getTime() > now ? next : null
 }
 
 /** Before the start, and not cancelled: answers, guests and changes are possible. */

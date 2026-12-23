@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { IS_DEMO } from '@/lib/demoMode'
+import { turnOffPush } from '@/lib/push'
 import { clearCache } from '@/lib/queryClient'
 import { forgetSavedSession, savedSession, supabase } from '@/lib/supabase'
 
@@ -8,6 +10,9 @@ type AuthState = {
   loading: boolean
   signOut: () => Promise<void>
 }
+
+/** Waits for it to finish or fail, but never longer than this. */
+const atMost = (ms: number, work: Promise<unknown>) => Promise.race([work.catch(() => undefined), new Promise((resolve) => setTimeout(resolve, ms))])
 
 const AuthContext = createContext<AuthState | null>(null)
 
@@ -28,9 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function signOut() {
+    // This device stops getting the alerts, while the login still lets us say so.
+    if (!IS_DEMO) await atMost(2000, turnOffPush())
     // 'local' only ends the session on this device. Without signal that can take half a minute,
     // so after a moment the saved login is deleted here.
-    await Promise.race([supabase.auth.signOut({ scope: 'local' }), new Promise((resolve) => setTimeout(resolve, 2000))])
+    await atMost(2000, supabase.auth.signOut({ scope: 'local' }))
     forgetSavedSession()
     setSession(null)
     await clearCache()

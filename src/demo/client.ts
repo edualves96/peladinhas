@@ -120,6 +120,7 @@ export function createDemoClient(store: DemoStore, delayMs = 300) {
                 display_name: row.display_name,
                 position: row.position ?? null,
                 locale: row.locale ?? before?.locale ?? 'pt-PT',
+                email_alerts: true,
                 created_at: before?.created_at ?? now,
                 updated_at: now,
               }

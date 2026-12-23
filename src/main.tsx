@@ -4,6 +4,7 @@ import '@fontsource/barlow-condensed/700.css'
 import './styles.css'
 import './i18n'
 
+import { defaultShouldDehydrateQuery } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
@@ -24,7 +25,7 @@ if (!root) throw new Error('Missing #root')
 
 createRoot(root).render(
   <StrictMode>
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: persistMaxAge, buster: 'v1' }}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: persistMaxAge, buster: 'v1', dehydrateOptions: { shouldDehydrateQuery: (query) => defaultShouldDehydrateQuery(query) && query.meta?.saved !== false } }}>
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>

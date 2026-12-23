@@ -17,4 +17,50 @@ precacheAndRoute(self.__WB_MANIFEST)
 // It sits next to the service worker, which is under /peladinhas/ in the demo build.
 registerRoute(new NavigationRoute(createHandlerBoundToURL(new URL('index.html', self.registration.scope).pathname)))
 
-// M3 adds the 'push' and 'notificationclick' handlers here.
+// ---------- alerts (M3): written by supabase/functions/send-notifications ----------
+
+interface AlertMessage {
+  title: string
+  body: string
+  /** The screen it opens, such as "/jogo/<id>". */
+  path: string
+  /** A newer alert with the same tag takes the place of the older one. */
+  tag: string
+}
+
+self.addEventListener('push', (event) => event.waitUntil(showAlert(event.data)))
+
+/** Always shows something: a browser stops delivering to apps that receive messages and stay quiet. */
+async function showAlert(data: PushMessageData | null) {
+  let message: AlertMessage = { title: '5aside', body: 'Há novidades na tua equipa.', path: '/notificacoes', tag: 'app' }
+  try {
+    message = { ...message, ...(data?.json() as Partial<AlertMessage>) }
+  } catch {
+    // Not ours, or cut short. The general message will do.
+  }
+  const { title, body, path, tag } = message
+  const image = (name: string) => new URL(name, self.registration.scope).href
+  // `renotify` (buzz again when replacing an older one) isn't in TypeScript's list yet.
+  const options: NotificationOptions & { renotify: boolean } = {
+    body, tag, renotify: true, lang: 'pt-PT', icon: image('pwa-192x192.png'), badge: image('badge-96x96.png'), data: { path },
+  }
+  await self.registration.showNotification(title, options)
+  // An open app shows it in the bell, and refreshes the game, straight away.
+  for (const window of await self.clients.matchAll({ type: 'window' })) window.postMessage({ type: 'alert' })
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(openApp((event.notification.data as { path?: string } | null)?.path ?? '/'))
+})
+
+/** Brings the open app to the front, on the right screen. Opens it if it's closed. */
+async function openApp(path: string) {
+  const [window] = await self.clients.matchAll({ type: 'window' })
+  if (!window) {
+    await self.clients.openWindow(new URL(path.replace(/^\/+/, ''), self.registration.scope))
+    return
+  }
+  window.postMessage({ type: 'open', path })
+  await window.focus()
+}

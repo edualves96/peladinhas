@@ -2,19 +2,22 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, SectionLabel, TabScreen } from '@/components/bits'
+import { ErrorNotice } from '@/components/ErrorNotice'
 import { InstallButton } from '@/components/InstallButton'
 import { IconChevron } from '@/components/icons'
-import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
+import { ErrorText, PrimaryButton, SecondaryButton, Switch, TextInput } from '@/components/ui'
 import { useCurrentProfile } from '@/app/profileContext'
 import { confirmAndResetDemo, useMyTeams, useSwitchTeam, useUnsentAnswers } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { PushSettings } from '@/features/notifications/PushSettings'
 import { initials } from '@/lib/format'
 import { IS_DEMO } from '@/lib/demoMode'
 import { toPosition, type Position } from '@/lib/positions'
+import { useOnline } from '@/lib/useOnline'
 import { isValidDisplayName } from '@/lib/validation'
 import { DemoProfileSections } from './DemoProfileSections'
 import { PositionPicker } from './PositionPicker'
-import { useSaveProfile } from './useProfile'
+import { useEmailAlerts, useSaveProfile } from './useProfile'
 
 export function ProfilePage() {
   const { t } = useTranslation()
@@ -94,14 +97,19 @@ export function ProfilePage() {
         <InstallButton variant="card" />
       </div>
 
-      {IS_DEMO && (
-        <section aria-labelledby="notif" className="flex flex-col gap-2">
-          <SectionLabel id="notif" className="mt-1">
-            {t('profilePage.notifications')}
-          </SectionLabel>
+      <section aria-labelledby="notif" className="flex flex-col gap-2">
+        <SectionLabel id="notif" className="mt-1">
+          {t('profilePage.notifications')}
+        </SectionLabel>
+        {IS_DEMO ? (
           <div className="rounded-xl border border-line bg-surface p-3 text-[13px] leading-snug text-soft">{t('profilePage.notifDemo')}</div>
-        </section>
-      )}
+        ) : (
+          <>
+            <PushSettings />
+            <EmailAlerts />
+          </>
+        )}
+      </section>
 
       <div className="mt-2 flex flex-col gap-2">
         <SecondaryButton type="button" onClick={() => void leave()}>
@@ -118,6 +126,30 @@ export function ProfilePage() {
         )}
       </div>
     </TabScreen>
+  )
+}
+
+/** Emails are the backup for people without notifications, so they're on unless someone turns them off. */
+function EmailAlerts() {
+  const { t } = useTranslation()
+  const profile = useCurrentProfile()
+  const online = useOnline()
+  const save = useEmailAlerts(profile.id)
+  // A copy saved on the device before M3 doesn't have this yet.
+  const on = save.isPending ? save.variables : (profile.email_alerts ?? true)
+  return (
+    <div className="flex flex-col gap-2 rounded-[14px] border border-line bg-surface p-3.5">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div id="emails" className="text-sm font-semibold">
+            {t('profilePage.emails')}
+          </div>
+          <div className="mt-1 text-xs leading-snug text-muted">{t('profilePage.emailsText')}</div>
+        </div>
+        <Switch on={on} onChange={(next) => save.mutate(next)} disabled={!online || save.isPending} labelledBy="emails" />
+      </div>
+      <ErrorNotice error={save.error} />
+    </div>
   )
 }
 

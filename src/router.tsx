@@ -7,6 +7,7 @@ import { EditGamePage, NewGamePage } from '@/features/game/GameFormPage'
 import { GamePage } from '@/features/game/GamePage'
 import { HomePage } from '@/features/home/HomePage'
 import { MoneyPage } from '@/features/money/MoneyPage'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NewPollPage } from '@/features/polls/NewPollPage'
 import { PollPage } from '@/features/polls/PollPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
@@ -53,7 +54,10 @@ const editGameRoute = createRoute({
 })
 const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, newGameRoute, gameRoute, editGameRoute] as const
 
-/** The screens past M2. Only built into the demo for now; each milestone moves its screens into the real app. */
+/** Alerts are real only: the demo sends none. */
+const createAlertRoutes = () => [createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage })] as const
+
+/** The screens past M3. Only built into the demo for now; each milestone moves its screens into the real app. */
 function createDemoRoutes() {
   const moneyRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pagamentos', component: MoneyPage })
   const findRoute = createRoute({
@@ -82,7 +86,7 @@ function createDemoRoutes() {
 }
 
 // IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.
-const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes, ...createDemoRoutes()] : [...liveRoutes])
+const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes, ...createDemoRoutes()] : [...liveRoutes, ...createAlertRoutes()])
 
 // BASE_URL is '/' normally, '/peladinhas/' in the demo build on GitHub Pages.
 export const router = createRouter({

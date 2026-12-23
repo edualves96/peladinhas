@@ -61,7 +61,9 @@ Each milestone ends with something you can install and use. The real group start
 - Tried with two players at once, on phone and computer sizes: booking, answering, guests, changing one game or all the next ones, cancelling, late answers, stopping a weekly game.
 - Voting with no signal works even when the login has expired and the app is closed and opened again. The answer goes out as soon as the signal is back, with the time it was tapped.
 - The live database got the migration `20261222180000_games` on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
-- Still to do: check that the nightly job `create-weekly-games` ran on the live database (03:10 UTC), and try voting with no signal on a real phone.
+- The nightly job `create-weekly-games` ran on the live database for the first time on 2026-12-23 at 03:10 UTC, without errors. There were no weekly games yet, so it still has to be seen adding one.
+- Pull request 4 (2026-12-23): "Equipa" without a team offers to create or join one. Before, it went back to Início.
+- Still to do: try voting with no signal on a real phone.
 
 ## M3 — Notifications ⭐ the real group starts here
 
@@ -69,13 +71,19 @@ Each milestone ends with something you can install and use. The real group start
 - The bell inbox (`notifications` table).
 - Alerts for:
   - a new game or training;
-  - a game cancelled;
+  - a game cancelled, or put back on;
+  - a game that changes time or pitch;
   - reminders to people who haven't answered, 24 h and 3 h before the deadline;
   - "Faltam X" to the captain and admin at the deadline;
   - the "Lembrar" button to nudge non-responders by hand.
 - Email fallback for people without push. The SMTP provider is connected here.
 
 **Done when:** nobody has to ask "quem vai?" on WhatsApp for a whole month.
+
+**Status (2026-12-23): the live database and the sender are ready, the app isn't live yet.** What's left is in step 10 of [HOSTED-SETUP.md](HOSTED-SETUP.md): the email key, then merging.
+- Google's push service delivered real alerts to the app in a test browser. That found four problems the simulated phones hadn't, now fixed (see [ARCHITECTURE.md](ARCHITECTURE.md)). That browser doesn't draw notifications, so nobody has seen one on a screen yet.
+- Emails were only sent to the test inbox on this computer.
+- Still to do: a real iPhone, a real Android phone, tapping an alert with the app closed, and a real email.
 
 ## M4 — Polls
 
@@ -125,5 +133,5 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
 | M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
-| M3 | Web Push library for the Edge Function | Picked after a quick test |
+| M3 | Web Push library for the Edge Function | **Decided:** `@block65/webcrypto-web-push` for the encryption, with our own signature |
 | M4 | Who can create polls | Admin and captain (could later become a team setting) |

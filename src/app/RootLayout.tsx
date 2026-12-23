@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { DemoLoginPage } from '@/features/auth/DemoLoginPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfileSetupPage } from '@/features/profile/ProfileSetupPage'
+import { useAlertArrivals } from '@/features/notifications/useAlertArrivals'
 import { useProfile } from '@/features/profile/useProfile'
 import { useDemoLiveData, useSendAnswers } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -48,7 +49,7 @@ function SignedIn({ userId, accessToken }: { userId: string; accessToken: string
 
   return (
     <ProfileContext.Provider value={profile.data}>
-      {IS_DEMO && <DemoLiveData />}
+      {IS_DEMO ? <DemoLiveData /> : <Alerts userId={userId} />}
       <Outlet />
     </ProfileContext.Provider>
   )
@@ -57,6 +58,12 @@ function SignedIn({ userId, accessToken }: { userId: string; accessToken: string
 /** Demo build: refreshes the screens when the in-browser data changes. */
 function DemoLiveData() {
   useDemoLiveData()
+  return null
+}
+
+/** The real app: this device's notifications, and what happens when one arrives or is tapped. */
+function Alerts({ userId }: { userId: string }) {
+  useAlertArrivals(userId)
   return null
 }
 

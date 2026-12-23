@@ -6,7 +6,7 @@ export function TeamSwitcher({ currentId, name, onlyIfSeveral = false }: { curre
   const { t } = useTranslation()
   const teams = useMyTeams()
   const switchTeam = useSwitchTeam()
-  const look = 'h-9 max-w-[190px] truncate rounded-full border border-line bg-surface px-3 text-[13px] font-semibold text-ink'
+  const look = 'h-9 min-w-0 max-w-[190px] truncate rounded-full border border-line bg-surface px-3 text-[13px] font-semibold text-ink'
 
   if ((!teams.data || teams.data.length < 2) && onlyIfSeveral) return null
   if (!teams.data || teams.data.length < 2) return <span className={`inline-flex items-center ${look}`}>{name}</span>

@@ -7,7 +7,7 @@ import { RefusedError, roleOf } from './teams'
 
 // Games from the real database.
 
-const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players,
+const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players, reminded_at,
   venues(name, address), event_series(active), rsvps(user_id, status, late), event_guests(id, name, added_by, created_at)` as const
 
 const selectGames = () => supabase.from('events').select(GAME)
@@ -45,6 +45,7 @@ function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: strin
     deadlineHours: row.deadline_hours,
     repeats: row.event_series?.active ?? false,
     cancelled: row.status === 'cancelled',
+    remindedAt: row.reminded_at,
     venue: { name: row.venues.name, address: row.venues.address },
     costCents: row.cost_cents,
     minPlayers: row.min_players,

@@ -978,7 +978,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       JOINERS.forEach(([display_name, position, answer], i) => {
         const id = `${team.id}-p${i}`
         if (db.profiles[id] || !joinTeam(db, team.id, id, now())) return
-        db.profiles[id] = { id, display_name, position, locale: 'pt-PT', created_at: at, updated_at: at }
+        db.profiles[id] = { id, display_name, position, locale: 'pt-PT', email_alerts: true, created_at: at, updated_at: at }
         if (next && answer) db.rsvps.push({ event_id: next.id, user_id: id, status: answer, updated_at: at })
       })
     })
