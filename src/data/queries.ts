@@ -5,16 +5,18 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { clearCache, queryClient } from '@/lib/queryClient'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
-import { demoGames, demoTeams } from './demo'
+import { demoGames, demoPolls, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
 import { liveGames } from './liveGames'
-import { getAlerts, markAlertsRead, remindGame } from './notifications'
-import { createOutbox, deviceStorage, type PendingVote } from './outbox'
+import { livePolls } from './livePolls'
+import { getAlerts, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
+import { createOutbox, gameVotes, outboxKey, pollVotes, type GameVote, type Pending, type PollVote } from './outbox'
+import { withMyVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
-// Data for the screens beyond login. Teams (M1) and games (M2) come from the real database, or from
-// the demo in the demo build. Polls, money and the rest still exist only in the demo: as each
+// Data for the screens beyond login. Teams (M1), games (M2) and polls (M4) come from the real database,
+// or from the demo in the demo build. Money and the rest still exist only in the demo: as each
 // milestone lands, its hooks move up to the first part.
 
 function useUserKey() {
@@ -139,6 +141,59 @@ export function useGameAction<TArgs extends unknown[], TResult>(run: (api: Games
   })
 }
 
+// ---------- polls: real and demo ----------
+
+const polls = (): PollsApi => (IS_DEMO ? demoPolls() : livePolls)
+
+/** Polls of the team on screen: open ones, and those that closed in the last week. With my unsent votes already in place. */
+export const usePolls = () => {
+  const key = useUserKey()
+  const userId = key[1]
+  const current = useCurrentTeamId(userId)
+  const pending = usePendingPollVotes()
+  const query = withoutRefused(
+    useQuery({
+      ...live,
+      queryKey: [...key, 'polls', current],
+      queryFn: async () => {
+        const data = await polls().getPolls(current)
+        // As with games: each one is also saved on its own, so any of them opens without signal.
+        for (const poll of data.polls) queryClient.setQueryData<PollDetailVM>([...key, 'poll-detail', poll.id], { team: data.team, role: data.role, poll })
+        return data
+      },
+    }),
+  )
+  const data = useMemo(() => query.data && { ...query.data, polls: query.data.polls.map((p) => withPendingVote(p, pending, userId)) }, [query.data, pending, userId])
+  return { ...query, data }
+}
+
+export const usePoll = (pollId: string) => {
+  const key = useUserKey()
+  const userId = key[1]
+  const pending = usePendingPollVotes()
+  const query = withoutRefused(useQuery({ ...live, queryKey: [...key, 'poll-detail', pollId], queryFn: () => polls().getPoll(pollId) }))
+  const data = useMemo(() => query.data && { ...query.data, poll: withPendingVote(query.data.poll, pending, userId) }, [query.data, pending, userId])
+  return { ...query, data }
+}
+
+/** Runs one change to a poll (not a vote, see useVote), then refreshes what's on screen. */
+export function usePollAction<TArgs extends unknown[], TResult>(run: (api: PollsApi, ...args: TArgs) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (args: TArgs) => run(polls(), ...args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
+/** "Lembrar" for a poll, for the captain and admin. */
+export function useRemindPoll(pollId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => polls().remind(pollId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
 // ---------- alerts: real only ----------
 
 /** The bell. */
@@ -147,13 +202,13 @@ export const useAlerts = () => {
   return useQuery({ ...live, enabled: !IS_DEMO, queryKey: [...key, 'alerts'], queryFn: getAlerts })
 }
 
-/** Marks what's on screen as read: alerts about one game, or all of them. Without signal it waits for the next time. */
-export function useReadAlerts(gameId: string | null) {
+/** Marks what's on screen as read. Without signal it waits for the next time. */
+export function useReadAlerts(about: AlertsAbout) {
   const queryClient = useQueryClient()
   const alerts = useAlerts()
-  const unread = alerts.data?.some((a) => a.unread && (gameId === null || a.eventId === gameId)) ?? false
+  const unread = alerts.data?.some((a) => a.unread && (about === 'all' || ('gameId' in about ? a.eventId === about.gameId : a.pollId === about.pollId))) ?? false
   const { mutate } = useMutation({
-    mutationFn: async () => void (!IS_DEMO && (await markAlertsRead(gameId))),
+    mutationFn: async () => void (!IS_DEMO && (await markAlertsRead(about))),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['app'], predicate: (q) => q.queryKey[2] === 'alerts' }),
   })
   useEffect(() => {
@@ -161,7 +216,7 @@ export function useReadAlerts(gameId: string | null) {
   }, [unread, mutate])
 }
 
-/** "Lembrar", for the captain and admin. */
+/** "Lembrar" for a game, for the captain and admin. */
 export function useRemind(gameId: string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -172,9 +227,11 @@ export function useRemind(gameId: string) {
 
 // ---------- my answers: saved on the device first, sent when there's signal ----------
 
-const outbox = createOutbox({
-  storage: deviceStorage(),
-  online: () => IS_DEMO || navigator.onLine,
+const online = () => IS_DEMO || navigator.onLine
+
+const gameOutbox = createOutbox({
+  ...gameVotes(),
+  online,
   send: (vote) => games().setRsvp(vote.gameId, vote.status, vote.tappedAt),
   onSent: async (vote, answer) => {
     const key = ['app', vote.userId]
@@ -187,10 +244,32 @@ const outbox = createOutbox({
   },
 })
 
-const usePendingVotes = () => useSyncExternalStore(outbox.subscribe, outbox.pending)
+const pollOutbox = createOutbox({
+  ...pollVotes(),
+  online,
+  send: (vote) => polls().vote(vote.pollId, vote.optionId, vote.tappedAt),
+  onSent: async (vote, optionId) => {
+    const key = ['app', vote.userId]
+    await queryClient.cancelQueries({ queryKey: key })
+    const put = (poll: PollVM): PollVM => (poll.id === vote.pollId ? withMyVote(poll, optionId) : poll)
+    queryClient.setQueriesData<PollsVM>({ queryKey: [...key, 'polls'] }, (old) => old && { ...old, polls: old.polls.map(put) })
+    queryClient.setQueriesData<PollDetailVM>({ queryKey: [...key, 'poll-detail'] }, (old) => old && { ...old, poll: put(old.poll) })
+    void queryClient.invalidateQueries({ queryKey: key })
+  },
+})
 
-function withPending(game: GameVM, pending: ReadonlyMap<string, PendingVote>, userId: string): GameVM {
-  const vote = pending.get(`${userId}:${game.id}`)
+const outboxes = [gameOutbox, pollOutbox]
+
+const usePendingVotes = () => useSyncExternalStore(gameOutbox.subscribe, gameOutbox.pending)
+const usePendingPollVotes = () => useSyncExternalStore(pollOutbox.subscribe, pollOutbox.pending)
+
+function withPendingVote(poll: PollVM, pending: ReadonlyMap<string, Pending<PollVote>>, userId: string): PollVM {
+  const vote = pending.get(outboxKey(userId, poll.id))
+  return vote ? withMyVote(poll, vote.optionId) : poll
+}
+
+function withPending(game: GameVM, pending: ReadonlyMap<string, Pending<GameVote>>, userId: string): GameVM {
+  const vote = pending.get(outboxKey(userId, game.id))
   if (!vote) return game
   const answer: Answer = { status: vote.status, late: vote.tappedAt > new Date(game.deadline).getTime() }
   return withMyAnswer(game, answer)
@@ -199,10 +278,22 @@ function withPending(game: GameVM, pending: ReadonlyMap<string, PendingVote>, us
 /** My answer to one game: give it, whether it's still waiting for signal, and why it was refused if it was. */
 export function useRsvp(gameId: string) {
   const userId = useUserKey()[1]
-  const vote = usePendingVotes().get(`${userId}:${gameId}`)
-  const refusal = useSyncExternalStore(outbox.subscribe, () => outbox.refusal(userId, gameId))
+  const vote = usePendingVotes().get(outboxKey(userId, gameId))
+  const refusal = useSyncExternalStore(gameOutbox.subscribe, () => gameOutbox.refusal(userId, gameId))
   return {
-    answer: (status: RsvpStatus | null) => void outbox.add({ userId, gameId, status, tappedAt: Date.now() }),
+    answer: (status: RsvpStatus | null) => void gameOutbox.add({ userId, gameId, status, tappedAt: Date.now() }),
+    waiting: vote?.waiting ?? false,
+    refusal,
+  }
+}
+
+/** The same, for my vote in one poll. */
+export function useVote(pollId: string) {
+  const userId = useUserKey()[1]
+  const vote = usePendingPollVotes().get(outboxKey(userId, pollId))
+  const refusal = useSyncExternalStore(pollOutbox.subscribe, () => pollOutbox.refusal(userId, pollId))
+  return {
+    vote: (optionId: string | null) => void pollOutbox.add({ userId, pollId, optionId, tappedAt: Date.now() }),
     waiting: vote?.waiting ?? false,
     refusal,
   }
@@ -211,24 +302,25 @@ export function useRsvp(gameId: string) {
 /** Sends unsent answers when the app opens, comes back to the front, gets signal or renews the login. */
 export function useSendAnswers(userId: string, accessToken: string) {
   useEffect(() => {
-    void outbox.start(userId)
-    const send = () => void (document.visibilityState === 'visible' && outbox.flush())
+    for (const outbox of outboxes) void outbox.start(userId)
+    const flush = () => outboxes.forEach((outbox) => void outbox.flush())
+    const send = () => document.visibilityState === 'visible' && flush()
     window.addEventListener('online', send)
     document.addEventListener('visibilitychange', send)
     return () => {
       window.removeEventListener('online', send)
       document.removeEventListener('visibilitychange', send)
-      outbox.stop()
+      for (const outbox of outboxes) outbox.stop()
     }
   }, [userId])
-  useEffect(() => void outbox.flush(), [accessToken])
+  useEffect(() => outboxes.forEach((outbox) => void outbox.flush()), [accessToken])
 }
 
 /** For logging out: whether some answers would be lost, and forgetting them. */
 export function useUnsentAnswers() {
   const userId = useUserKey()[1]
-  const pending = usePendingVotes()
-  return { any: [...pending.values()].some((v) => v.userId === userId), forget: () => outbox.clear(userId) }
+  const pending = [...usePendingVotes().values(), ...usePendingPollVotes().values()]
+  return { any: pending.some((v) => v.userId === userId), forget: () => outboxes.forEach((outbox) => outbox.clear(userId)) }
 }
 
 // ---------- the rest: demo only, for now ----------
@@ -256,10 +348,6 @@ export const useFindPlayers = (eventId: string, radiusKm: number) => {
 export const useBalance = (eventId: string, seed: number) => {
   const key = useUserKey()
   return useQuery({ ...options, queryKey: [...key, 'balance', eventId, seed], queryFn: () => demo().getBalance(eventId, seed) })
-}
-export const usePoll = (pollId: string) => {
-  const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'poll', pollId], queryFn: () => demo().getPoll(pollId) })
 }
 export const useMoney = () => {
   const key = useUserKey()

@@ -1,22 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Answer } from './games'
-import { createOutbox, type OutboxStorage, type Vote } from './outbox'
+import { createOutbox, type GameVote, type OutboxStorage, type PollVote } from './outbox'
 import { RefusedError } from './teams'
 
-const vote = (gameId: string, status: Vote['status'], tappedAt = Date.now(), userId = 'ana'): Vote => ({ userId, gameId, status, tappedAt })
+const vote = (gameId: string, status: GameVote['status'], tappedAt = Date.now(), userId = 'ana'): GameVote => ({ userId, gameId, status, tappedAt })
 
-function memory(): OutboxStorage & { saved: Map<string, Vote> } {
-  const saved = new Map<string, Vote>()
-  const key = (v: Vote) => `${v.userId}:${v.gameId}`
+function memory(): OutboxStorage<GameVote> & { saved: Map<string, GameVote> } {
+  const saved = new Map<string, GameVote>()
+  const key = (v: GameVote) => `${v.userId}:${v.gameId}`
   return { saved, load: async () => [...saved.values()], save: async (v) => void saved.set(key(v), v), remove: async (v) => void saved.delete(key(v)) }
 }
 
-function setup(send: (vote: Vote) => Promise<Answer>, storage = memory()) {
-  const sent: Vote[] = []
-  const outbox = createOutbox({ storage, onSent: (v) => void sent.push(v), send })
+function setup(send: (vote: GameVote) => Promise<Answer>, storage = memory()) {
+  const sent: GameVote[] = []
+  const outbox = createOutbox({ about: (v: GameVote) => v.gameId, storage, onSent: (v) => void sent.push(v), send })
   return { outbox, storage, sent }
 }
-const ok = async (v: Vote): Promise<Answer> => ({ status: v.status, late: false })
+const ok = async (v: GameVote): Promise<Answer> => ({ status: v.status, late: false })
 const noSignal = async (): Promise<Answer> => {
   throw new TypeError('Failed to fetch')
 }
@@ -75,7 +75,7 @@ describe('answers waiting to be sent', () => {
 
   it('keep only the last answer for each game, even if it comes while the first is on its way', async () => {
     const release: (() => void)[] = []
-    const arrived: Vote['status'][] = []
+    const arrived: GameVote['status'][] = []
     const { outbox, storage } = setup(async (v) => {
       await new Promise<void>((resolve) => release.push(resolve))
       arrived.push(v.status)
@@ -140,5 +140,34 @@ describe('answers waiting to be sent', () => {
     after.outbox.clear('ana')
     await vi.advanceTimersByTimeAsync(0)
     expect(storage.saved.size).toBe(0)
+  })
+})
+
+describe('votes in polls', () => {
+  it('wait in the same way, and leave when the poll closed first', async () => {
+    let signal = false
+    const saved = new Map<string, PollVote>()
+    const outbox = createOutbox({
+      about: (v: PollVote) => v.pollId,
+      storage: { load: async () => [...saved.values()], save: async (v) => void saved.set(v.pollId, v), remove: async (v) => void saved.delete(v.pollId) },
+      send: async (v) => {
+        if (!signal) throw new TypeError('Failed to fetch')
+        if (v.pollId === 'closed') throw new RefusedError('poll_closed')
+        return v.optionId
+      },
+      onSent: () => undefined,
+    })
+    await outbox.start('ana')
+    await outbox.add({ userId: 'ana', pollId: 'open', optionId: 'a', tappedAt: Date.now() })
+    await outbox.add({ userId: 'ana', pollId: 'closed', optionId: 'b', tappedAt: Date.now() })
+    expect(outbox.pending().get('ana:open')).toMatchObject({ optionId: 'a', waiting: true })
+    expect(saved.size).toBe(2)
+
+    signal = true
+    await outbox.flush()
+    expect(outbox.pending().size).toBe(0)
+    expect(saved.size).toBe(0)
+    expect(outbox.refusal('ana', 'open')).toBeNull()
+    expect(outbox.refusal('ana', 'closed')).toBe('poll_closed')
   })
 })

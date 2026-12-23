@@ -16,7 +16,7 @@ export function NotificationsPage() {
   const [fresh, setFresh] = useState<readonly string[]>([])
   const arrived = alerts.data?.filter((a) => a.unread && !fresh.includes(a.id)) ?? []
   if (arrived.length > 0) setFresh([...fresh, ...arrived.map((a) => a.id)])
-  useReadAlerts(null)
+  useReadAlerts('all')
 
   if (!alerts.data) return <LoadingScreen query={alerts} />
   const header = (
@@ -65,11 +65,16 @@ function Alert({ alert, isNew }: { alert: AlertVM; isNew: boolean }) {
       </span>
     </>
   )
-  if (!alert.eventId) return <div className={look}>{content}</div>
-  return (
-    <Link to="/jogo/$eventId" params={{ eventId: alert.eventId }} className={`${look} hover:border-muted`}>
-      {content}
-      <IconChevron className="shrink-0 self-center text-muted" />
-    </Link>
-  )
+  const link = {
+    className: `${look} hover:border-muted`,
+    children: (
+      <>
+        {content}
+        <IconChevron className="shrink-0 self-center text-muted" />
+      </>
+    ),
+  }
+  if (alert.eventId) return <Link to="/jogo/$eventId" params={{ eventId: alert.eventId }} {...link} />
+  if (alert.pollId) return <Link to="/sondagem/$pollId" params={{ pollId: alert.pollId }} {...link} />
+  return <div className={look}>{content}</div>
 }

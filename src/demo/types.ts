@@ -118,6 +118,7 @@ export interface DemoPoll {
   question: string
   closes_at: string
   created_at: string
+  reminded_at?: string
 }
 
 export interface DemoPollOption {
@@ -182,7 +183,7 @@ export interface DemoDb {
   expenses: DemoExpense[]
   shares: DemoShare[]
   prefs: DemoPrefs[]
-  /** Things already reminded, e.g. "event:<id>" or "poll:<id>". Nothing is really sent. */
+  /** Games already reminded, as "event:<id>". Nothing is really sent. */
   reminders: string[]
 }
 

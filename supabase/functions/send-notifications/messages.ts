@@ -11,8 +11,11 @@ export type AlertType =
   | 'reminder_manual'
   | 'players_missing'
   | 'push_on'
+  | 'poll_created'
+  | 'poll_reminder'
+  | 'poll_reminder_manual'
 
-/** Written by private.event_payload() in the database. */
+/** Written by private.event_payload() in the database, or by private.notify_poll() for a poll. */
 export interface AlertPayload {
   team?: string
   kind?: 'game' | 'training'
@@ -25,6 +28,9 @@ export interface AlertPayload {
   /** How it was before, in event_changed. */
   was_starts_at?: string
   was_venue?: string
+  /** Polls only. */
+  question?: string
+  closes_at?: string
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -57,6 +63,14 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 export function alertText(type: AlertType, payload: AlertPayload): { title: string; body: string } {
   if (type === 'push_on') {
     return { title: 'Notificações ligadas', body: 'É aqui que te avisamos de jogos novos, mudanças, cancelamentos e prazos a acabar.' }
+  }
+  if (type === 'poll_created' || type === 'poll_reminder' || type === 'poll_reminder_manual') {
+    const closes = when(payload.closes_at!)
+    const news = type === 'poll_created'
+    return {
+      title: `${payload.team}: ${news ? 'nova sondagem' : type === 'poll_reminder' ? 'falta o teu voto' : 'estão à espera do teu voto'}`,
+      body: `${payload.question} · ${news ? 'Vota até' : 'Fecha'} ${closes.day}, ${closes.time}.`,
+    }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
@@ -103,4 +117,5 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
 }
 
 /** Where a tap leads, inside the app. */
-export const alertPath = (eventId: string | null) => (eventId ? `/jogo/${eventId}` : '/notificacoes')
+export const alertPath = (eventId: string | null, pollId?: string | null) =>
+  eventId ? `/jogo/${eventId}` : pollId ? `/sondagem/${pollId}` : '/notificacoes'

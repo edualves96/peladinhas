@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answering, tally } from '@/data/games'
+import { isClosed, pollTally } from '@/data/polls'
 import { createDemoApi } from './api'
 import { balanceSides } from './balance'
 import { createDemoClient } from './client'
@@ -35,6 +36,47 @@ describe('sample data', () => {
     const after = state.db.events.find((e) => e.id === 'e-next')!.starts_at
     expect(new Date(after).getTime() - new Date(before).getTime()).toBe(14 * 86_400_000)
     expect(new Date(after).getDay()).toBe(4)
+  })
+})
+
+describe('polls', () => {
+  const pollOf = async (api: ReturnType<typeof setup>['api'], pollId: string) => (await api.getPoll(pollId)).poll
+
+  it('list the team\'s open polls, and keep closed ones for a week', async () => {
+    let now = SAT
+    const { api } = setup(() => now)
+    expect((await api.getPolls()).polls.map((p) => p.id)).toEqual(['p-dinner', 'p-time'])
+    now = new Date(SAT.getTime() + 6 * 86_400_000)
+    const { polls } = await api.getPolls()
+    expect(polls.every((p) => isClosed(p, now.getTime()))).toBe(true)
+    expect(polls).toHaveLength(2)
+  })
+
+  it('count one vote per person, which can change or be taken back', async () => {
+    const { api } = setup()
+    const before = pollTally(await pollOf(api, 'p-dinner'))
+    expect(before).toMatchObject({ voted: 8, total: 12, mine: null })
+    await api.votePoll('p-dinner', 'po-fri')
+    await api.votePoll('p-dinner', 'po-sat')
+    expect(pollTally(await pollOf(api, 'p-dinner'))).toMatchObject({ voted: 9, mine: 'po-sat' })
+    await api.votePoll('p-dinner', null)
+    expect(pollTally(await pollOf(api, 'p-dinner'))).toEqual(before)
+  })
+
+  it('refuse a vote after closing, as the real app does', async () => {
+    let now = SAT
+    const { api } = setup(() => now)
+    await api.votePoll('p-dinner', 'po-sat')
+    now = new Date(SAT.getTime() + 6 * 86_400_000)
+    await expect(api.votePoll('p-dinner', 'po-fri')).rejects.toMatchObject({ code: 'poll_closed' })
+  })
+
+  it('can be created and reminded by the captain', async () => {
+    const { api } = setup()
+    const id = await api.createPoll({ question: 'Que cor?', options: ['Azul', 'Verde'], closesInDays: 2 })
+    expect(pollTally(await pollOf(api, id))).toMatchObject({ voted: 0, total: 12 })
+    expect(await api.remindPoll(id)).toMatchObject({ people: 11, withoutPush: 0 })
+    expect((await pollOf(api, id)).remindedAt).toBe(SAT.toISOString())
   })
 })
 

@@ -134,9 +134,9 @@ export function answering(game: GameVM, now = Date.now()): 'open' | 'late' | 'st
 
 const REMIND_EVERY = 12 * 60 * 60 * 1000
 
-/** When "Lembrar" can be used again, or null if that's now. The database has the last word. */
-export function nextReminder(game: GameVM, now = Date.now()): Date | null {
-  const next = game.remindedAt ? new Date(new Date(game.remindedAt).getTime() + REMIND_EVERY) : null
+/** When "Lembrar" can be used again, for a game or a poll, or null if that's now. The database has the last word. */
+export function nextReminder({ remindedAt }: { remindedAt?: string | null }, now = Date.now()): Date | null {
+  const next = remindedAt ? new Date(new Date(remindedAt).getTime() + REMIND_EVERY) : null
   return next && next.getTime() > now ? next : null
 }
 

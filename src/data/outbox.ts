@@ -1,51 +1,63 @@
 import { createStore, del, set, values } from 'idb-keyval'
 import { RefusedError } from './teams'
-import type { Answer, RsvpStatus } from './games'
+import type { RsvpStatus } from './games'
 
-// Answers waiting to be sent. Every answer goes through here, with or without signal: it's saved
-// on the device first, shown at once, and deleted when the server has it. Only the latest answer
-// for each game is kept.
+// Answers waiting to be sent, to games and to polls: one outbox for each. Every answer goes through
+// here, with or without signal: it's saved on the device first, shown at once, and deleted when the
+// server has it. Only the latest answer to each game or poll is kept.
 
 export interface Vote {
   userId: string
-  gameId: string
-  status: RsvpStatus | null
   /** When they tapped, by this device's clock. Only ever compared with this same clock. */
   tappedAt: number
 }
 
-export interface PendingVote extends Vote {
+export interface GameVote extends Vote {
+  gameId: string
+  status: RsvpStatus | null
+}
+
+export interface PollVote extends Vote {
+  pollId: string
+  optionId: string | null
+}
+
+export type Pending<V extends Vote> = V & {
   /** True once it's clear it isn't going through right now. False while a normal send is under way. */
   waiting: boolean
 }
 
-export interface OutboxStorage {
-  load(): Promise<Vote[]>
-  save(vote: Vote): Promise<void>
-  remove(vote: Vote): Promise<void>
+export interface OutboxStorage<V extends Vote> {
+  load(): Promise<V[]>
+  save(vote: V): Promise<void>
+  remove(vote: V): Promise<void>
 }
 
-interface OutboxOptions {
-  storage: OutboxStorage
-  send(vote: Vote): Promise<Answer>
+interface OutboxOptions<V extends Vote, TAnswer> {
+  /** Which game or poll it answers. */
+  about(vote: V): string
+  storage: OutboxStorage<V>
+  /** Returns the answer that counts now. */
+  send(vote: V): Promise<TAnswer>
   /** Called before the vote is dropped, so the screen never flickers back to the old answer. */
-  onSent(vote: Vote, answer: Answer): void | Promise<void>
+  onSent(vote: V, answer: TAnswer): void | Promise<void>
   online?: () => boolean
   slowAfterMs?: number
   retryAfterMs?: number
 }
 
-const keyOf = (vote: { userId: string; gameId: string }) => `${vote.userId}:${vote.gameId}`
+export const outboxKey = (userId: string, about: string) => `${userId}:${about}`
 
 /** The server said no for good. Anything else (no signal, server down, login expired) is worth another try. */
 const isFinal = (error: unknown): error is RefusedError => error instanceof RefusedError && error.code !== 'not_signed_in'
 
-export function createOutbox({ storage, send, onSent, online = () => true, slowAfterMs = 2000, retryAfterMs = 30_000 }: OutboxOptions) {
-  const votes = new Map<string, Vote>()
+export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, onSent, online = () => true, slowAfterMs = 2000, retryAfterMs = 30_000 }: OutboxOptions<V, TAnswer>) {
+  const keyOf = (vote: V) => outboxKey(vote.userId, about(vote))
+  const votes = new Map<string, V>()
   const waiting = new Set<string>()
   const refusals = new Map<string, string>()
   const listeners = new Set<() => void>()
-  let pending: ReadonlyMap<string, PendingVote> = new Map()
+  let pending: ReadonlyMap<string, Pending<V>> = new Map()
   let userId: string | null = null
   let running: Promise<void> | null = null
   let again = false
@@ -56,14 +68,14 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
     for (const listener of listeners) listener()
   }
 
-  function markWaiting(vote: Vote) {
+  function markWaiting(vote: V) {
     if (votes.get(keyOf(vote)) !== vote) return
     waiting.add(keyOf(vote))
     changed()
   }
 
   /** Unless they've answered again meanwhile: then the newer answer still has to go. */
-  function drop(vote: Vote) {
+  function drop(vote: V) {
     if (votes.get(keyOf(vote)) !== vote) return
     votes.delete(keyOf(vote))
     waiting.delete(keyOf(vote))
@@ -71,7 +83,7 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
     changed()
   }
 
-  async function sendOne(vote: Vote) {
+  async function sendOne(vote: V) {
     const slow = setTimeout(() => markWaiting(vote), slowAfterMs)
     try {
       const answer = await send(vote)
@@ -90,8 +102,8 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
   }
 
   async function sendAll() {
-    // One at a time, so two quick taps on the same game arrive in order.
-    const tried = new Set<Vote>()
+    // One at a time, so two quick taps on the same thing arrive in order.
+    const tried = new Set<V>()
     for (;;) {
       const next = [...votes.values()].find((v) => v.userId === userId && !tried.has(v))
       if (!next) return
@@ -122,7 +134,7 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
     /** Sends what this person left unsent, from this or an earlier visit. */
     async start(id: string) {
       userId = id
-      const saved = await storage.load().catch(() => [])
+      const saved = await storage.load().catch((): V[] => [])
       for (const vote of saved) {
         const known = votes.get(keyOf(vote))
         if (known && known.tappedAt >= vote.tappedAt) continue
@@ -136,7 +148,7 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
       userId = null
       clearTimeout(retry)
     },
-    async add(vote: Vote) {
+    async add(vote: V) {
       const key = keyOf(vote)
       votes.set(key, vote)
       refusals.delete(key)
@@ -153,8 +165,8 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
     },
     flush,
     pending: () => pending,
-    /** Why the last answer to this game didn't count, if the server said no. */
-    refusal: (id: string, gameId: string) => refusals.get(keyOf({ userId: id, gameId })) ?? null,
+    /** Why the last answer to this game or poll didn't count, if the server said no. */
+    refusal: (id: string, aboutId: string) => refusals.get(outboxKey(id, aboutId)) ?? null,
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -162,12 +174,22 @@ export function createOutbox({ storage, send, onSent, online = () => true, slowA
   }
 }
 
-/** Kept apart from the saved copy of the screens, which can be thrown away at any time. */
-export function deviceStorage(): OutboxStorage {
-  const store = createStore('5aside-outbox', 'votes')
+/**
+ * Kept apart from the saved copy of the screens, which can be thrown away at any time. Each kind of
+ * answer has a database of its own on the device, because this library can't add to one that exists.
+ */
+function deviceStorage<V extends Vote>(database: string, about: (vote: V) => string): OutboxStorage<V> {
+  const store = createStore(database, 'votes')
+  const keyOf = (vote: V) => outboxKey(vote.userId, about(vote))
   return {
-    load: () => values<Vote>(store),
+    load: () => values<V>(store),
     save: (vote) => set(keyOf(vote), vote, store),
     remove: (vote) => del(keyOf(vote), store),
   }
 }
+
+const aboutGame = (vote: GameVote) => vote.gameId
+const aboutPoll = (vote: PollVote) => vote.pollId
+/** Where each kind is kept. Phones may have unsent answers in here: never change a name or what's inside. */
+export const gameVotes = () => ({ about: aboutGame, storage: deviceStorage('5aside-outbox', aboutGame) })
+export const pollVotes = () => ({ about: aboutPoll, storage: deviceStorage('5aside-outbox-polls', aboutPoll) })

@@ -10,6 +10,8 @@ interface Item {
   id: string
   type: AlertType
   event_id: string | null
+  /** Missing until the polls migration (M4) is in the database. */
+  poll_id?: string | null
   payload: AlertPayload
   /** Seconds until it's no longer worth delivering. */
   ttl: number
@@ -53,9 +55,12 @@ async function finish(key: string, results: Result[]) {
 }
 
 async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
-  const { id, type, event_id, devices, email } = item
-  const { title, body } = alertText(type, item.payload)
-  const path = alertPath(event_id)
+  const { id, type, event_id, poll_id, devices, email } = item
+  const text = alertText(type, item.payload) as ReturnType<typeof alertText> | undefined
+  // The database may already know a newer kind of alert. That one can't stop the others.
+  if (!text) return { id, outcome: 'failed', error: `unknown type: ${type}` }
+  const { title, body } = text
+  const path = alertPath(event_id, poll_id)
 
   if (email) {
     const sent = await sendEmail(id, email, title, body, path)
@@ -63,9 +68,9 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
     return { id, outcome: sent.result === 'retry' ? 'retry' : 'failed', error: sent.error }
   }
 
-  // A newer alert about the same game takes the older one's place on the lock screen.
-  const tag = `${event_id ?? type}${type === 'players_missing' ? ':players' : ''}`
-  const urgent = type !== 'event_created'
+  // A newer alert about the same game or poll takes the older one's place on the lock screen.
+  const tag = `${event_id ?? poll_id ?? type}${type === 'players_missing' ? ':players' : ''}`
+  const urgent = type !== 'event_created' && type !== 'poll_created'
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)
   // The welcome message goes out the instant a device signs up, and Google may need some seconds to know it (15 in one of our tests).

@@ -77,11 +77,11 @@ export function DemoGameExtras({ detail: { game, role } }: { detail: GameDetailV
   )
 }
 
-/** Demo only, until notifications (M3): pretends to nudge whoever hasn't answered. */
+/** Demo only: pretends to nudge whoever hasn't answered. */
 export function DemoRemindButton({ gameId }: { gameId: string }) {
   const { t } = useTranslation()
   const { data } = useEventDetail(gameId)
-  const remind = useAction((api) => api.remind('event', gameId))
+  const remind = useAction((api) => api.remindGame(gameId))
   if (!data || data.isPast) return null
   return (
     <button

@@ -1,11 +1,12 @@
 import { byMeCaptainName, type Answer, type GameDetailVM, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
+import { byClosing, byMeName, SHOW_CLOSED_MS, type PollDetailVM, type PollInput, type PollsVM, type PollVM, type Reminder } from '@/data/polls'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
 import { euros, everyWeekday, initials, shortDate } from '@/lib/format'
 import { toPosition } from '@/lib/positions'
 import { balanceSides } from './balance'
 import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
-import type { DemoDb, DemoEvent, DemoState, DemoTeam, Position, RsvpStatus, ShareStatus } from './types'
+import type { DemoDb, DemoEvent, DemoPoll, DemoState, DemoTeam, Position, RsvpStatus, ShareStatus } from './types'
 
 // Demo build only: what each screen reads and does, worked out from the in-browser database.
 // The same rules as the real app apply here, not just in the screens:
@@ -267,24 +268,12 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     const role = roleOf(team, userId)
     const events = upcomingEvents(db, team.id)
     const nextGame = events.find((e) => e.kind === 'game' && !e.cancelled)
-    const polls = db.polls
-      .filter((p) => p.team_id === team.id && new Date(p.closes_at).getTime() > now().getTime())
-      .sort((a, b) => a.closes_at.localeCompare(b.closes_at))
-      .map((p) => ({
-        id: p.id,
-        question: p.question,
-        author: p.created_by === userId ? 'Tu' : name(db, p.created_by),
-        votes: db.pollVotes.filter((v) => v.poll_id === p.id).length,
-        closesAt: p.closes_at,
-        iVoted: db.pollVotes.some((v) => v.poll_id === p.id && v.user_id === userId),
-      }))
     const money = await getMoneySummary(state)
     return {
       team: { id: team.id, name: team.name },
       role,
       nextGame: nextGame ? eventCard(db, team, nextGame, userId) : null,
       upcoming: events.filter((e) => e.id !== nextGame?.id).slice(0, 3).map((e) => eventCard(db, team, e, userId)),
-      polls,
       money,
     } as const
   }
@@ -475,42 +464,55 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     }
   }
 
-  async function getPoll(pollId: string) {
-    await wait()
-    const state = read()
-    const { userId, team, role, db } = requireTeam(state)
-    const poll = db.polls.find((p) => p.id === pollId && p.team_id === team.id)
-    if (!poll) throw new DemoForbiddenError('Unknown poll')
-    const votes = db.pollVotes.filter((v) => v.poll_id === poll.id)
-    const options = db.pollOptions
-      .filter((o) => o.poll_id === poll.id)
-      .sort((a, b) => a.position - b.position)
-      .map((o) => {
-        const voters = votes.filter((v) => v.option_id === o.id).map((v) => v.user_id)
-        return {
-          id: o.id,
-          label: o.label,
-          count: voters.length,
-          pct: votes.length ? Math.round((voters.length / votes.length) * 100) : 0,
-          mine: voters.includes(userId),
-          voters: voters.map((id) => ({ id, initials: id === userId ? 'Tu' : initials(name(db, id)), isMe: id === userId })).sort((a, b) => Number(b.isMe) - Number(a.isMe)),
-        }
-      })
-    const authorRole = team.captain_id === poll.created_by ? 'capitão' : team.admin_id === poll.created_by ? 'admin' : null
+  function pollVM(db: DemoDb, team: DemoTeam, poll: DemoPoll, viewer: string): PollVM {
+    const votes = new Map(db.pollVotes.filter((v) => v.poll_id === poll.id).map((v) => [v.user_id, v.option_id]))
     return {
-      team: { name: team.name },
-      role,
       id: poll.id,
       question: poll.question,
-      author: poll.created_by === userId ? 'Tu' : name(db, poll.created_by),
-      authorRole,
+      author: {
+        name: name(db, poll.created_by),
+        isMe: poll.created_by === viewer,
+        role: team.captain_id === poll.created_by ? 'captain' : team.admin_id === poll.created_by ? 'admin' : null,
+      },
       closesAt: poll.closes_at,
-      closed: new Date(poll.closes_at).getTime() <= now().getTime(),
-      options,
-      voted: votes.length,
-      memberCount: memberIds(db, team.id).length,
-      reminded: db.reminders.includes(`poll:${poll.id}`),
+      remindedAt: poll.reminded_at ?? null,
+      options: db.pollOptions.filter((o) => o.poll_id === poll.id).sort((x, y) => x.position - y.position).map(({ id, label }) => ({ id, label })),
+      voters: memberIds(db, team.id)
+        .map((id) => ({ id, name: name(db, id), initials: initials(name(db, id)), isMe: id === viewer, optionId: votes.get(id) ?? null }))
+        .sort(byMeName),
     }
+  }
+
+  function findPoll(db: DemoDb, teamId: string, pollId: string): DemoPoll {
+    const poll = db.polls.find((p) => p.id === pollId && p.team_id === teamId)
+    if (!poll) throw new DemoForbiddenError('poll_not_found')
+    return poll
+  }
+
+  function openPoll(db: DemoDb, teamId: string, pollId: string): DemoPoll {
+    const poll = findPoll(db, teamId, pollId)
+    if (new Date(poll.closes_at).getTime() <= now().getTime()) throw new DemoForbiddenError('poll_closed')
+    return poll
+  }
+
+  async function getPolls(): Promise<PollsVM> {
+    await wait()
+    const { userId, team, role, db } = requireTeam(read())
+    const at = now().getTime()
+    return {
+      team: { id: team.id, name: team.name },
+      role,
+      polls: db.polls
+        .filter((p) => p.team_id === team.id && new Date(p.closes_at).getTime() > at - SHOW_CLOSED_MS)
+        .map((p) => pollVM(db, team, p, userId))
+        .sort(byClosing(at)),
+    }
+  }
+
+  async function getPoll(pollId: string): Promise<PollDetailVM> {
+    await wait()
+    const { userId, team, role, db } = requireTeam(read())
+    return { team: { id: team.id, name: team.name }, role, poll: pollVM(db, team, findPoll(db, team.id, pollId), userId) }
   }
 
   async function getMoney() {
@@ -710,10 +712,10 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function remind(kind: 'event' | 'poll', id: string) {
+  async function remindGame(eventId: string) {
     await wait()
     store.write((state) => {
-      const key = `${kind}:${id}`
+      const key = `event:${eventId}`
       if (!state.db.reminders.includes(key)) state.db.reminders.push(key)
     })
   }
@@ -791,29 +793,40 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function votePoll(pollId: string, optionId: string | null) {
+  async function votePoll(pollId: string, optionId: string | null): Promise<string | null> {
     await wait()
     store.write((state) => {
       const { userId, team, db } = requireTeam(state)
-      const poll = db.polls.find((p) => p.id === pollId && p.team_id === team.id)
-      if (!poll || new Date(poll.closes_at).getTime() <= now().getTime()) throw new DemoForbiddenError('Poll closed')
+      openPoll(db, team.id, pollId)
       db.pollVotes = db.pollVotes.filter((v) => !(v.poll_id === pollId && v.user_id === userId))
       if (optionId) db.pollVotes.push({ poll_id: pollId, user_id: userId, option_id: optionId })
     })
+    return optionId
   }
 
-  async function createPoll(input: { question: string; options: string[]; closesInDays: number }) {
+  async function createPoll(input: PollInput): Promise<string> {
     await wait()
     return store.write((state) => {
       const { userId, team, role, db } = requireTeam(state)
-      if (!role.isStaff) throw new DemoForbiddenError('Only the captain or admin create polls')
+      if (!role.isStaff) throw new DemoForbiddenError('not_staff')
       const id = `p-${crypto.randomUUID()}`
-      db.polls.push({ id, team_id: team.id, created_by: userId, question: input.question.trim(), closes_at: new Date(now().getTime() + input.closesInDays * DAY).toISOString(), created_at: now().toISOString() })
-      input.options
-        .map((o) => o.trim())
-        .filter(Boolean)
-        .forEach((label, position) => db.pollOptions.push({ id: `${id}-${position}`, poll_id: id, label, position }))
+      db.polls.push({ id, team_id: team.id, created_by: userId, question: input.question, closes_at: new Date(now().getTime() + input.closesInDays * DAY).toISOString(), created_at: now().toISOString() })
+      input.options.forEach((label, position) => db.pollOptions.push({ id: `${id}-${position}`, poll_id: id, label, position }))
       return id
+    })
+  }
+
+  /** Nobody is really told in the demo. The answer is the real app's, for a team where everyone has notifications on. */
+  async function remindPoll(pollId: string): Promise<Reminder> {
+    await wait()
+    return store.write((state) => {
+      const { userId, team, role, db } = requireTeam(state)
+      if (!role.isStaff) throw new DemoForbiddenError('not_staff')
+      const poll = openPoll(db, team.id, pollId)
+      const people = pollVM(db, team, poll, userId).voters.filter((v) => !v.isMe && v.optionId === null).length
+      if (people === 0) throw new DemoForbiddenError('nobody_to_remind')
+      poll.reminded_at = now().toISOString()
+      return { people, withoutPush: 0, sendsAt: poll.reminded_at }
     })
   }
 
@@ -998,11 +1011,12 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     getFindPlayers,
     getBalance,
     getTeam,
+    getPolls,
     getPoll,
     getMoney,
     getProfileExtras,
     setRsvp,
-    remind,
+    remindGame,
     invitePlayers,
     confirmLineup,
     setRating,
@@ -1011,6 +1025,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     removeMember,
     votePoll,
     createPoll,
+    remindPoll,
     registerPitch,
     setShare,
     activatePlan,

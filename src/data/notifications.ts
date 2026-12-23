@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { alertPath, alertText, type AlertPayload, type AlertType } from '../../supabase/functions/send-notifications/messages'
 import { done, must } from './live'
+import type { Reminder } from './polls'
 
 // The bell: my alerts from the real database. The demo has none, so nothing here is used there.
 // The words come from the same file the push messages and emails use.
@@ -8,8 +9,9 @@ import { done, must } from './live'
 export interface AlertVM {
   id: string
   type: AlertType
-  /** The game it's about, if any. */
+  /** The game or the poll it's about, if any. */
   eventId: string | null
+  pollId: string | null
   title: string
   body: string
   path: string
@@ -18,26 +20,25 @@ export interface AlertVM {
 }
 
 export async function getAlerts(): Promise<AlertVM[]> {
-  const rows = must(await supabase.from('notifications').select('id, type, event_id, payload, created_at, read_at').order('created_at', { ascending: false }).limit(50))
+  const rows = must(await supabase.from('notifications').select('id, type, event_id, poll_id, payload, created_at, read_at').order('created_at', { ascending: false }).limit(50))
   return rows.flatMap((row) => {
     const type = row.type as AlertType
     const text = alertText(type, row.payload as AlertPayload)
     // An app that hasn't updated yet may not know a newer kind of alert.
     if (!text) return []
-    return [{ id: row.id, type, eventId: row.event_id, ...text, path: alertPath(row.event_id), createdAt: row.created_at, unread: row.read_at === null }]
+    return [{ id: row.id, type, eventId: row.event_id, pollId: row.poll_id, ...text, path: alertPath(row.event_id, row.poll_id), createdAt: row.created_at, unread: row.read_at === null }]
   })
 }
 
-/** Those about one game, or all of them. */
-export const markAlertsRead = async (gameId: string | null) => done(await supabase.rpc('read_notifications', gameId ? { p_event_id: gameId } : {}))
+/** What a screen shows, and so which alerts opening it marks as read: one game, one poll, or everything. */
+export type AlertsAbout = { gameId: string } | { pollId: string } | 'all'
 
-export interface Reminder {
-  people: number
-  /** Those who will only see it when they open the app. */
-  withoutPush: number
-  /** At night it waits for the morning. */
-  sendsAt: string
-}
+export const markAlertsRead = async (about: AlertsAbout) =>
+  done(
+    about !== 'all' && 'pollId' in about
+      ? await supabase.rpc('read_poll_notifications', { p_poll_id: about.pollId })
+      : await supabase.rpc('read_notifications', about === 'all' ? {} : { p_event_id: about.gameId }),
+  )
 
 /** "Lembrar". */
 export async function remindGame(gameId: string): Promise<Reminder> {
