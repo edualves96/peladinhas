@@ -61,7 +61,9 @@ Each milestone ends with something you can install and use. The real group start
 - Tried with two players at once, on phone and computer sizes: booking, answering, guests, changing one game or all the next ones, cancelling, late answers, stopping a weekly game.
 - Voting with no signal works even when the login has expired and the app is closed and opened again. The answer goes out as soon as the signal is back, with the time it was tapped.
 - The live database got the migration `20261222180000_games` on 2026-12-22, before the merge, because merging to `main` publishes the app. Its structure, rules and permissions match the tested local one exactly.
-- Still to do: check that the nightly job `create-weekly-games` ran on the live database (03:10 UTC), and try voting with no signal on a real phone.
+- The nightly job `create-weekly-games` ran on the live database for the first time on 2026-12-23 at 03:10 UTC, without errors. There were no weekly games yet, so it still has to be seen adding one.
+- Pull request 4 (2026-12-23): "Equipa" without a team offers to create or join one. Before, it went back to Início.
+- Still to do: try voting with no signal on a real phone.
 
 ## M3 — Notifications ⭐ the real group starts here
 
