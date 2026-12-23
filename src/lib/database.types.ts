@@ -147,14 +147,14 @@ isOneToOne: true
                   ]
                 },"notifications": {
                   Row: {
-                    "about": string | null,"created_at": string,"event_id": string | null,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
+                    "about": string | null,"created_at": string,"event_id": string | null,"id": string,"payload": NonNullable<Json>,"poll_id": string | null,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -162,6 +162,12 @@ isOneToOne: true
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_poll_id_fkey"
+      columns: ["poll_id"]
+isOneToOne: false
+      referencedRelation: "polls"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notifications_team_id_fkey"
@@ -174,6 +180,84 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"poll_options": {
+                  Row: {
+                    "id": string,"label": string,"poll_id": string,"position": number,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"label": string,"poll_id": string,"position": number,"team_id": string
+                  }
+                  Update: {
+                    "id"?: string,"label"?: string,"poll_id"?: string,"position"?: number,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_options_poll_id_team_id_fkey"
+      columns: ["poll_id","team_id"]
+isOneToOne: false
+      referencedRelation: "polls"
+      referencedColumns: ["id","team_id"]
+    }
+                  ]
+                },"poll_votes": {
+                  Row: {
+                    "answered_at": string,"option_id": string | null,"poll_id": string,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at": string,"option_id"?: string | null,"poll_id": string,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "answered_at"?: string,"option_id"?: string | null,"poll_id"?: string,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_votes_poll_id_option_id_fkey"
+      columns: ["poll_id","option_id"]
+isOneToOne: false
+      referencedRelation: "poll_options"
+      referencedColumns: ["poll_id","id"]
+    },{
+      foreignKeyName: "poll_votes_poll_id_team_id_fkey"
+      columns: ["poll_id","team_id"]
+isOneToOne: false
+      referencedRelation: "polls"
+      referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "poll_votes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"polls": {
+                  Row: {
+                    "closes_at": string,"created_at": string,"created_by": string | null,"id": string,"question": string,"reminded_at": string | null,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"question": string,"reminded_at"?: string | null,"team_id": string
+                  }
+                  Update: {
+                    "closes_at"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"question"?: string,"reminded_at"?: string | null,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "polls_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "polls_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
       referencedColumns: ["id"]
     }
                   ]
@@ -330,6 +414,9 @@ isOneToOne: false
 "create_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_kind": string,"p_min_players": number,"p_team_id": string,"p_time": string,"p_venue": string,"p_weekly": boolean }; Returns: string
                            },
+"create_poll":
+{ Args: { "p_days": number,"p_options": (string)[],"p_question": string,"p_team_id": string }; Returns: string
+                           },
 "create_team":
 { Args: { "p_city": string,"p_name": string }; Returns: string
                            },
@@ -356,8 +443,16 @@ isOneToOne: false
 "read_notifications":
 { Args: { "p_event_id"?: string }; Returns: undefined
                            },
+"read_poll_notifications":
+{ Args: { "p_poll_id": string }; Returns: undefined
+                           },
 "remind_event":
 { Args: { "p_event_id": string }; Returns: {
+              "people": number,"sends_at": string,"without_push": number
+            }[]
+                           },
+"remind_poll":
+{ Args: { "p_poll_id": string }; Returns: {
               "people": number,"sends_at": string,"without_push": number
             }[]
                            },
@@ -398,6 +493,11 @@ isOneToOne: false
                            },
 "update_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_event_id": string,"p_min_players": number,"p_scope": string,"p_time": string,"p_venue": string }; Returns: undefined
+                           },
+"vote_poll":
+{ Args: { "p_age_seconds"?: number,"p_option_id": string,"p_poll_id": string }; Returns: {
+              "answered_at": string,"option_id": string
+            }[]
                            }
           }
           Enums: {
