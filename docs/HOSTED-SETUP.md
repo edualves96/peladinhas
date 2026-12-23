@@ -177,6 +177,6 @@ In this order: the new app needs the new database, so the merge comes last. Unti
    2. In Supabase, go to **Edge Functions → Secrets**. Add one with the name `RESEND_API_KEY`, paste the key as its value, and save.
 
    Without it, everything else works and only the emails fail.
-4. **You** merge the M3 pull request. Cloudflare publishes the app about a minute later.
+4. ✅ **You** merge the M3 pull request. Cloudflare publishes the app about a minute later. Done on 2026-12-23 (PR 5). A browser with the old version saved moved to the new one by itself the next time the app was opened.
 5. **You** open the app on your phone and tap **Ligar notificações**. A "Notificações ligadas" message should arrive within half a minute. On an iPhone, open it from the home screen, not from Safari.
 6. **Claude** checks in the live database that it was delivered.
