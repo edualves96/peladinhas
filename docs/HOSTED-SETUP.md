@@ -162,14 +162,16 @@ That's M0 done. Send Claude the app's address so it can check the page loads.
 
 In this order: the new app needs the new database, so the merge comes last. Until it does, the live app keeps working as it is.
 
-1. **Claude** updates the live database (migration `20261223092411_notifications`). Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
-2. **Claude** puts the sender online: the `send-notifications` function, with JWT verification off because it checks its own key. Then Claude tells the database its address:
+1. ✅ **Claude** updates the live database (migration `20261223092411_notifications`). Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+2. ✅ **Claude** puts the sender online: the `send-notifications` function, with JWT verification off because it checks its own key. Then Claude tells the database its address:
 
    ```sql
    select vault.create_secret('https://dxdrhmvlftbhbjshyiyk.supabase.co/functions/v1/send-notifications', 'notifications_url');
    ```
 
    Up to 5 minutes later the first call makes the key pair for push, by itself.
+
+   Both done on 2026-12-23, 10:10 UTC. The live database matches the tested one exactly, visitors are refused, and the first call worked.
 3. **You** give the sender permission to send email. Don't paste the key in the chat.
    1. In Resend, go to **API Keys → Create API Key**. Name it `5aside alerts`, choose **Sending access** and the domain `5aside.site`, then copy it. Resend only shows it once.
    2. In Supabase, go to **Edge Functions → Secrets**. Add one with the name `RESEND_API_KEY`, paste the key as its value, and save.
