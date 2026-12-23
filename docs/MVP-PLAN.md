@@ -93,6 +93,10 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the next team decision (the Natal dinner, the kit) is made in a poll.
 
+**Status (2026-12-23): built and tested on this computer, not live yet.** The steps to put it online are in step 11 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+- Tested with two people logged in at once, with votes given without signal (one that arrived, and two that came after the poll closed), and with alerts sent to simulated phones.
+- Still to do: a real vote without signal on a real phone.
+
 ## M5 — Pitch money
 
 - After a game, record the cost: "Paguei €50 pelo campo". It is split across everyone who said "Vou", guests included: €5 each.
@@ -134,4 +138,4 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
 | M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | **Decided:** `@block65/webcrypto-web-push` for the encryption, with our own signature |
-| M4 | Who can create polls | Admin and captain (could later become a team setting) |
+| M4 | Who can create polls | **Decided:** admin and captain |

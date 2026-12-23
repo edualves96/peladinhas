@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionLabel } from '@/components/bits'
 import { IconChevron, IconPlus } from '@/components/icons'
 import { isClosed, pollTally, type PollVM } from '@/data/polls'
-import { usePolls } from '@/data/queries'
+import { usePolls, useVote } from '@/data/queries'
 import { relativeDay } from '@/lib/format'
 
 /** On Início: the team's open polls, and how the ones from the last week ended. */
@@ -33,12 +33,13 @@ export function PollsSection() {
 function PollLink({ poll }: { poll: PollVM }) {
   const { t } = useTranslation()
   const { voted, mine } = pollTally(poll)
+  const { waiting } = useVote(poll.id)
   const closed = isClosed(poll)
   const details = [
     poll.author && (poll.author.isMe ? t('common.you') : poll.author.name),
     t('teamHome.votes', { count: voted }),
     t(closed ? 'poll.closedOn' : 'poll.closes', { when: relativeDay(poll.closesAt) }),
-    mine && t('teamHome.voted'),
+    waiting ? t('teamHome.voteWaiting') : mine && t('teamHome.voted'),
   ]
   return (
     <Link to="/sondagem/$pollId" params={{ pollId: poll.id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">

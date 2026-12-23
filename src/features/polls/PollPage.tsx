@@ -21,6 +21,8 @@ export function PollPage({ pollId }: { pollId: string }) {
   const { poll, team, role } = detail.data
   const { options, voted, total, left } = pollTally(poll)
   const closed = isClosed(poll)
+  // My last vote missed the closing time: the server said so, or it's still on this device.
+  const late = refusal === 'poll_closed' || (waiting && closed)
   const author = poll.author && [poll.author.isMe ? t('common.you') : poll.author.name, poll.author.role && `(${t(`common.${poll.author.role}`).toLowerCase()})`].filter(Boolean).join(' ')
 
   const header = (
@@ -94,9 +96,9 @@ export function PollPage({ pollId }: { pollId: string }) {
         })}
       </div>
       <div role="status" className="contents">
-        {waiting && <p className="m-0 text-[13px] font-semibold text-warn-ink">{t(closed ? 'poll.tooLate' : 'poll.waiting')}</p>}
+        {(waiting || late) && <p className="m-0 text-[13px] font-semibold text-warn-ink">{t(late ? 'poll.tooLate' : 'poll.waiting')}</p>}
       </div>
-      {refusal && <ErrorNotice error={new RefusedError(refusal)} />}
+      {refusal && !late && <ErrorNotice error={new RefusedError(refusal)} />}
 
       <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3">
         <div className="text-[13px]">

@@ -145,6 +145,7 @@
     "votes_one": "{{count}} voto",
     "votes_other": "{{count}} votos",
     "voted": "já votaste",
+    "voteWaiting": "voto por enviar",
     "vote": "Votar",
     "owedCount_one": "{{count}} por pagar",
     "owedCount_other": "{{count}} por pagar",
@@ -350,7 +351,7 @@
     "missed_other": "{{count}} não votaram",
     "allVoted": "Já votaram todos",
     "waiting": "Por enviar. O teu voto segue assim que houver rede, mas só conta se chegar antes de a sondagem fechar.",
-    "tooLate": "O teu voto não chegou a tempo: a sondagem fechou antes de haver rede.",
+    "tooLate": "O teu último voto não conta: chegou depois de a sondagem fechar.",
     "leftTeam": "Já não está na equipa",
     "noChat": "Aqui não há chat: as sondagens servem para decidir. A conversa continua no WhatsApp."
   },

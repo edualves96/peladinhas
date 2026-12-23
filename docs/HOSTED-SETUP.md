@@ -20,6 +20,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 8. [Set up the login email](#8-set-up-the-login-email) (you) ✅
 9. [Install on your phone and log in](#9-install-on-your-phone-and-log-in) (you, then Claude checks)
 10. [Turn on notifications](#10-turn-on-notifications) (M3: Claude and you)
+11. [Put polls online](#11-put-polls-online) (M4: Claude, then you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -180,3 +181,12 @@ In this order: the new app needs the new database, so the merge comes last. Unti
 4. ✅ **You** merge the M3 pull request. Cloudflare publishes the app about a minute later. Done on 2026-12-23 (PR 5). A browser with the old version saved moved to the new one by itself the next time the app was opened.
 5. ✅ **You** open the app on your phone and tap **Ligar notificações**. A "Notificações ligadas" message should arrive within half a minute. On an iPhone, open it from the home screen, not from Safari.
 6. ✅ **Claude** checks in the live database that it was delivered. Done on 2026-12-23: sent through Google in about a second, first try. An iPhone hasn't been tried yet.
+
+## 11. Put polls online
+
+In this order. Until the merge, the live app keeps working as it is: it ignores what it doesn't know.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the poll alerts before there are any.
+2. **Claude** updates the live database (migration `20261223105503_polls`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+3. **You** merge the M4 pull request.
+4. **You** create a poll with the team, and vote once with the phone in flight mode.
