@@ -83,14 +83,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"min_players": number,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
+                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"min_players": number,"reminded_at": string | null,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"min_players": number,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"updated_at"?: string,"venue_id": string
+                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"min_players": number,"reminded_at"?: string | null,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"min_players"?: number,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
+                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"min_players"?: number,"reminded_at"?: string | null,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -145,16 +145,48 @@ isOneToOne: true
       referencedColumns: ["team_id","user_id"]
     }
                   ]
-                },"profiles": {
+                },"notifications": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"locale": string,"position": string | null,"updated_at": string
+                    "about": string | null,"created_at": string,"event_id": string | null,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string,"locale"?: string,"position"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"locale"?: string,"position"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"display_name": string,"email_alerts": boolean,"id": string,"locale": string,"position": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name": string,"email_alerts"?: boolean,"id": string,"locale"?: string,"position"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string,"email_alerts"?: boolean,"id"?: string,"locale"?: string,"position"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -292,11 +324,20 @@ isOneToOne: false
             "add_guest":
 { Args: { "p_event_id": string,"p_name": string }; Returns: string
                            },
+"claim_notifications":
+{ Args: { "p_key": string }; Returns: Json
+                           },
 "create_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_kind": string,"p_min_players": number,"p_team_id": string,"p_time": string,"p_venue": string,"p_weekly": boolean }; Returns: string
                            },
 "create_team":
 { Args: { "p_city": string,"p_name": string }; Returns: string
+                           },
+"finish_notifications":
+{ Args: { "p_key": string,"p_results": Json }; Returns: undefined
+                           },
+"forget_push_device":
+{ Args: { "p_endpoint": string }; Returns: undefined
                            },
 "invite_preview":
 { Args: { "p_code": string }; Returns: {
@@ -309,6 +350,17 @@ isOneToOne: false
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"push_public_key":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"read_notifications":
+{ Args: { "p_event_id"?: string }; Returns: undefined
+                           },
+"remind_event":
+{ Args: { "p_event_id": string }; Returns: {
+              "people": number,"sends_at": string
+            }[]
+                           },
 "remove_guest":
 { Args: { "p_guest_id": string }; Returns: undefined
                            },
@@ -317,6 +369,12 @@ isOneToOne: false
                            },
 "renew_invite":
 { Args: { "p_team_id": string }; Returns: string
+                           },
+"save_push_device":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
+                           },
+"save_vapid_keys":
+{ Args: { "p_key": string,"p_private": string,"p_public": string }; Returns: string
                            },
 "set_captain":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
