@@ -212,7 +212,7 @@ interface QueryState {
 }
 
 /**
- * While a screen's data loads. When the answer is no (no team yet, a game that's gone), goes to
+ * While a screen's data loads. When the answer is no (a game that's gone, no longer in the team), goes to
  * Início. When the data couldn't be fetched, says so and offers to try again.
  */
 export function LoadingScreen({ query }: { query?: QueryState }) {
