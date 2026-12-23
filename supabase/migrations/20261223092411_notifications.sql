@@ -18,7 +18,7 @@ create index events_starts_idx on public.events (starts_at);
 create table public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
-  type text not null check (type in ('event_created', 'event_cancelled', 'event_restored',
+  type text not null check (type in ('event_created', 'event_changed', 'event_cancelled', 'event_restored',
     'reminder_first', 'reminder_last', 'reminder_manual', 'players_missing', 'push_on')),
   team_id uuid references public.teams (id) on delete cascade,
   event_id uuid references public.events (id) on delete cascade,
@@ -290,6 +290,121 @@ begin
 end;
 $$;
 
+-- ---------- a game that changed ----------
+
+/* Tells the team that a game has another time or another pitch. p_before is how the games were, and
+   p_chosen the one being changed: if the next ones changed with it, people hear once, about that one.
+   Whoever still has news of the game waiting for the morning gets that, with the new time in it.
+   People who said "Não vou" only hear about another time, because that may suit them. */
+create function private.notify_changed(p_before public.events[], p_chosen uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid := private.require_user();
+  v_changed public.events[] := array(
+    select b from unnest(p_before) b join public.events e on e.id = b.id
+    where e.starts_at <> b.starts_at or e.venue_id <> b.venue_id);
+  v_chosen_changed boolean := exists (select 1 from unnest(v_changed) c where c.id = p_chosen);
+  v_was public.events;
+  v_event public.events;
+  v_waiting uuid[];
+begin
+  foreach v_was in array v_changed loop
+    select * into strict v_event from public.events where id = v_was.id;
+
+    v_waiting := array(
+      select n.id from public.notifications n join private.notification_queue q on q.notification_id = n.id
+      where n.event_id = v_event.id and n.type in ('event_created', 'event_restored', 'event_changed')
+        and q.done_at is null and q.leased_until is null);
+    update private.notification_queue set expires_at = v_event.starts_at where notification_id = any (v_waiting);
+    update public.notifications set payload = payload || private.event_payload(v_event) where id = any (v_waiting);
+
+    if v_was.id = p_chosen or not v_chosen_changed then
+      perform private.notify(
+        array(
+          select m.user_id from public.team_members m
+          left join public.rsvps r on r.event_id = v_event.id and r.user_id = m.user_id
+          where m.team_id = v_event.team_id and m.user_id <> v_user
+            and not exists (select 1 from public.notifications n where n.id = any (v_waiting) and n.user_id = m.user_id)
+            and (v_event.starts_at <> v_was.starts_at or r.status is distinct from 'not_going')),
+        'event_changed', v_event, private.next_awake(private.clock()), v_event.starts_at,
+        jsonb_build_object('was_starts_at', v_was.starts_at, 'weekly', v_was.id = p_chosen and cardinality(v_changed) > 1,
+          'was_venue', (select name from public.venues where id = v_was.venue_id)));
+    end if;
+
+    -- Nothing to say to whoever made the change, or if the game is back to what people already knew.
+    delete from public.notifications n
+      where n.id = any (v_waiting) and n.type = 'event_changed' and (n.user_id = v_user
+        or ((n.payload ->> 'was_starts_at')::timestamptz = v_event.starts_at and lower(n.payload ->> 'was_venue') = lower(n.payload ->> 'venue')));
+  end loop;
+end;
+$$;
+
+/* As in M2, plus the alert. */
+create or replace function private.update_event(
+  p_event_id uuid, p_date date, p_time time, p_duration_minutes integer, p_venue text, p_address text,
+  p_min_players integer, p_cost_cents integer, p_deadline_hours integer, p_scope text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_event public.events := private.lock_event_as_staff(p_event_id);
+  v_venue uuid;
+  v_series uuid;
+  v_before public.events[];
+begin
+  if v_event.status = 'cancelled' then
+    raise exception 'game_cancelled' using errcode = 'P0001';
+  end if;
+  perform private.check_start(p_date, p_time);
+  v_venue := private.save_venue(v_event.team_id, p_venue, p_address);
+  v_before := array(
+    select e from public.events e
+    where e.id = v_event.id or (p_scope = 'next' and e.series_id = v_event.series_id and e.series_date >= v_event.series_date
+      and e.starts_at > now() and e.status = 'scheduled'));
+
+  if p_scope = 'next' and exists (select 1 from public.event_series where id = v_event.series_id and active) then
+    update public.event_series set active = false where id = v_event.series_id;
+    insert into public.event_series (team_id, kind, starts_on, start_time, duration_minutes, venue_id,
+        min_players, cost_cents, deadline_hours, created_by)
+      values (v_event.team_id, v_event.kind, p_date, p_time, p_duration_minutes, v_venue,
+        p_min_players, p_cost_cents, p_deadline_hours, private.require_user())
+      returning id into v_series;
+    -- The day moves together with the game. Otherwise the daily job would add a second one beside it.
+    update public.events e
+      set series_id = v_series, series_date = n.day, starts_at = n.starts_at,
+        ends_at = n.starts_at + make_interval(mins => p_duration_minutes), venue_id = v_venue,
+        min_players = p_min_players, cost_cents = p_cost_cents, deadline_hours = p_deadline_hours,
+        rsvp_deadline = private.deadline_for(n.starts_at, p_deadline_hours, e.rsvp_deadline)
+      from (
+        select x.id, d.day, private.lisbon_time(d.day, p_time) as starts_at
+        from public.events x
+        cross join lateral (select p_date + (x.series_date - v_event.series_date) as day) d
+        where x.series_id = v_event.series_id and x.series_date >= v_event.series_date and x.starts_at > now()
+      ) n
+      where e.id = n.id;
+    perform private.create_series_events(v_series, private.lisbon_today());
+  else
+    update public.events e
+      set starts_at = n.starts_at, ends_at = n.starts_at + make_interval(mins => p_duration_minutes), venue_id = v_venue,
+        min_players = p_min_players, cost_cents = p_cost_cents, deadline_hours = p_deadline_hours,
+        rsvp_deadline = private.deadline_for(n.starts_at, p_deadline_hours, e.rsvp_deadline)
+      from (select private.lisbon_time(p_date, p_time) as starts_at) n
+      where e.id = v_event.id;
+  end if;
+
+  -- With more time to answer, some answers stop being late. A change never makes one late.
+  update public.rsvps r set late = false
+    from public.events e
+    where r.event_id = e.id and r.late and r.answered_at <= e.rsvp_deadline
+      and (e.id = v_event.id or e.series_id = v_series);
+
+  perform private.notify_changed(v_before, v_event.id);
+  perform private.wake_sender();
+end;
+$$;
+
 -- ---------- reminders ----------
 
 /* Runs every 5 minutes and catches up with whatever is due:
@@ -460,11 +575,16 @@ begin
     select n.id, n.type, n.event_id, n.payload, n.created_at, d.devices,
       greatest(60, least(259200, extract(epoch from q.expires_at - v_now)))::integer as ttl,
       case when d.devices is null and p.email_alerts
-        and n.type in ('event_created', 'event_cancelled', 'event_restored', 'reminder_last') then u.email end as email
+        and (n.type in ('event_created', 'event_cancelled', 'event_restored', 'reminder_last')
+          -- A change is only worth an email if someone could turn up at the wrong time within a day.
+          or (n.type = 'event_changed'
+            and least(e.starts_at, (n.payload ->> 'was_starts_at')::timestamptz) < v_now + interval '24 hours'))
+        then u.email end as email
     from private.notification_queue q
     join public.notifications n on n.id = q.notification_id
     join public.profiles p on p.id = n.user_id
     join auth.users u on u.id = n.user_id
+    left join public.events e on e.id = n.event_id
     left join lateral (
       select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) as devices
       from private.push_subscriptions s where s.user_id = n.user_id and s.gone_at is null and not q.push_failed) d on true

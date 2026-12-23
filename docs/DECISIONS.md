@@ -50,6 +50,8 @@ Last updated 2026-12-23.
 3. **"Lembrar":** the captain or the admin can use it once every 12 hours per game.
 4. **Email:** only for people without notifications turned on, and only for a new game, a cancelled game and the last reminder.
 
+**Also decided by the owner (2026-12-23):** people get an alert when a game's time or place changes, plus an email if the game is less than 24 hours away.
+
 ## Money
 
 - **Subscription:** €10/month per team, with a 15-day free trial.
@@ -143,7 +145,13 @@ Each player picks one:
 - At most 60 alert emails a day. The free Resend plan sends 100, and the login codes need the rest.
 - Turning notifications on sends one message straight away, to show that it works. Logging out turns them off on that device.
 - "Agora não" hides the invitation to turn them on for 30 days.
-- Changing a game's time or place doesn't alert anyone yet. See "Still open".
+- When a game changes:
+  - Another time tells everyone, including who said "Não vou": the new time may suit them. Another pitch leaves those people alone.
+  - "Less than 24 hours away" counts the old time as well as the new one, so nobody turns up today for a game that moved to next week.
+  - Changing the next ones too sends one alert, not one per week.
+  - Several changes at night send one alert at 09:00, with how it was and how it is now. If the game ends up back where it was, nobody hears anything.
+  - Changing the duration, the minimum, the price or the deadline alerts nobody. Neither does correcting the pitch's address.
+  - The quiet hours apply. If a game is moved at night to before 09:00 the next morning, people only see it in the app.
 
 ## Decided while building games (2026-12-22, to be confirmed by the owner)
 
@@ -172,7 +180,6 @@ Each player picks one:
 
 ## Still open
 
-- Should people get an alert when a game's time or place changes? Suggested: yes, as a push and in the bell, and by email if it's less than 24 hours away.
 - The price of the +5 places pack (v2).
 
 The build plan is in [MVP-PLAN.md](MVP-PLAN.md).

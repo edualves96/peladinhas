@@ -155,7 +155,7 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 
 **The database decides everything** (who, what, when, push or email), in the migration `20261223092411_notifications`. One Edge Function, `send-notifications`, only delivers. The rules themselves are in [DECISIONS.md](DECISIONS.md).
 
-1. Something happens: a game is booked or cancelled, someone taps "Lembrar", or a deadline gets close. Reminders come from pg_cron, which looks every 5 minutes.
+1. Something happens: a game is booked, changed or cancelled, someone taps "Lembrar", or a deadline gets close. Reminders come from pg_cron, which looks every 5 minutes.
 2. The database writes one row per person in `notifications`, which is what the bell shows, and one in `private.notification_queue`, with the time it may go out. At night that time is moved to the morning.
 3. If something is due now, the database calls the function through pg_net. The same 5-minute job calls it for anything waiting, so a failed call only means a delay.
 4. The function asks what to send (`claim_notifications`), sends it, and says how it went (`finish_notifications`). An alert is lent for 2 minutes, so two calls never send the same one twice. Between writing and sending, the database checks again: someone who has answered or left the team gets nothing.

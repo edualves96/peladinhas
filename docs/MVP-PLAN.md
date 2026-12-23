@@ -71,7 +71,8 @@ Each milestone ends with something you can install and use. The real group start
 - The bell inbox (`notifications` table).
 - Alerts for:
   - a new game or training;
-  - a game cancelled;
+  - a game cancelled, or put back on;
+  - a game that changes time or pitch;
   - reminders to people who haven't answered, 24 h and 3 h before the deadline;
   - "Faltam X" to the captain and admin at the deadline;
   - the "Lembrar" button to nudge non-responders by hand.

@@ -18,6 +18,22 @@ describe('alertText', () => {
     expect(alertText('event_created', { ...game, weekly: true, starts_at: '2026-12-26T10:00:00+00:00' }).title).toBe('Quintas FC: jogo todos os sábados')
   })
 
+  it('says what changed, and how it was', () => {
+    const was = { was_starts_at: game.starts_at, was_venue: game.venue }
+    expect(alertText('event_changed', { ...game, ...was, starts_at: '2026-12-24T20:00:00+00:00' })).toEqual({
+      title: 'Quintas FC: jogo mudou de hora', body: 'Agora: qui 24 dez, 20:00 · Campo do Bairro. Antes: 21:00. Confirma se vais.',
+    })
+    expect(alertText('event_changed', { ...game, ...was, starts_at: '2026-12-25T20:00:00+00:00', venue: 'Campo Novo' })).toEqual({
+      title: 'Quintas FC: jogo mudou de dia e de campo', body: 'Agora: sex 25 dez, 20:00 · Campo Novo. Antes: qui 24 dez, 21:00 · Campo do Bairro. Confirma se vais.',
+    })
+    expect(alertText('event_changed', { ...game, ...was, kind: 'training', venue: 'Campo Novo' })).toEqual({
+      title: 'Quintas FC: treino mudou de campo', body: 'Agora: qui 24 dez, 21:00 · Campo Novo. Antes: Campo do Bairro.',
+    })
+    expect(alertText('event_changed', { ...game, ...was, starts_at: '2026-12-25T21:00:00+00:00', weekly: true })).toEqual({
+      title: 'Quintas FC: os jogos mudaram de dia', body: 'A partir de sex 25 dez, 21:00 · Campo do Bairro. Antes: qui 24 dez, 21:00. Confirma se vais.',
+    })
+  })
+
   it('says when a game is off, and back on', () => {
     expect(alertText('event_cancelled', game)).toEqual({ title: 'Quintas FC: jogo cancelado', body: 'Era qui 24 dez, 21:00 · Campo do Bairro.' })
     expect(alertText('event_restored', game).title).toBe('Quintas FC: afinal há jogo')

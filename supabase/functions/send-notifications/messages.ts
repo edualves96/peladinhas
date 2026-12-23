@@ -3,6 +3,7 @@
 
 export type AlertType =
   | 'event_created'
+  | 'event_changed'
   | 'event_cancelled'
   | 'event_restored'
   | 'reminder_first'
@@ -21,6 +22,9 @@ export interface AlertPayload {
   going?: number
   min?: number
   weekly?: boolean
+  /** How it was before, in event_changed. */
+  was_starts_at?: string
+  was_venue?: string
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -52,7 +56,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function alertText(type: AlertType, payload: AlertPayload): { title: string; body: string } {
   if (type === 'push_on') {
-    return { title: 'Notificações ligadas', body: 'É aqui que te avisamos de jogos novos, jogos cancelados e prazos a acabar.' }
+    return { title: 'Notificações ligadas', body: 'É aqui que te avisamos de jogos novos, mudanças, cancelamentos e prazos a acabar.' }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
@@ -65,6 +69,18 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       if (!weekly) return { title: `${team}: novo ${game}`, body: `${capital(place)}. Vais?` }
       const every = start.weekday === 0 || start.weekday === 6 ? 'todos os' : 'todas as'
       return { title: `${team}: ${game} ${every} ${WEEKDAYS_PLURAL[start.weekday]}`, body: `Começa ${place}. Vais?` }
+    }
+    case 'event_changed': {
+      const was = when(payload.was_starts_at ?? starts_at)
+      const newPlace = (payload.was_venue ?? venue).toLowerCase() !== venue.toLowerCase()
+      const newTime = was.day !== start.day || was.time !== start.time
+      const what = [was.day !== start.day ? 'dia' : newTime && 'hora', newPlace && 'campo'].filter(Boolean).join(' e de ')
+      const before = [was.day !== start.day ? `${was.day}, ${was.time}` : newTime && was.time, newPlace && payload.was_venue].filter(Boolean).join(' · ')
+      return {
+        title: `${team}: ${weekly ? `os ${game}s mudaram` : `${game} mudou`} de ${what}`,
+        // Answers already given still count, so whoever can't make the new time has to say so.
+        body: `${weekly ? 'A partir de' : 'Agora:'} ${place}. Antes: ${before}.${newTime ? ' Confirma se vais.' : ''}`,
+      }
     }
     case 'event_cancelled':
       return { title: `${team}: ${game} cancelado`, body: `Era ${place}.` }

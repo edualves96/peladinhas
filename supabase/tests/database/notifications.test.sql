@@ -1,7 +1,7 @@
 -- Alerts: who gets told what, when, and by which way (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(114);
+select plan(130);
 
 -- On this computer there may be alerts, devices and a sender already (seed.sql). These tests start without any.
 delete from public.notifications;
@@ -36,6 +36,8 @@ create function pg_temp.time_is(day int, clock time) returns void language sql a
 
 create function pg_temp.new_game(day int, clock time, hours int default 24, weekly boolean default false, kind text default 'game', least_players int default 4) returns uuid language sql as
   $$ select public.create_event(pg_temp.id('team'), kind, (now() at time zone 'Europe/Lisbon')::date + day, clock, 60, 'Campo do Bairro', '', least_players, 0, hours, weekly) $$;
+create function pg_temp.change(event text, day int, clock time, scope text default 'one', venue text default 'Campo do Bairro', address text default '', least_players int default 4) returns void language sql as
+  $$ select public.update_event(pg_temp.id(event), (now() at time zone 'Europe/Lisbon')::date + day, clock, 60, venue, address, least_players, 0, 24, scope) $$;
 /* Who has an alert of this type about this game: "Ana Bruno". */
 create function pg_temp.told(event text, kind text) returns text language sql security definer as $$
   select coalesce(string_agg(p.display_name, ' ' order by p.display_name), '') from public.notifications n join public.profiles p on p.id = n.user_id
@@ -163,6 +165,77 @@ select pg_temp.keep('eleven', pg_temp.new_game(5, '11:00'));
 select pg_temp.clear();
 select public.set_event_cancelled(pg_temp.id('eleven'), true);
 select is(pg_temp.goes_out('eleven', 'event_cancelled'), pg_temp.at(5, '09:00'), 'one at 11:00 can');
+
+-- ---------- another time, or another pitch ----------
+select pg_temp.time_is(0, '12:00');
+select pg_temp.act_as(2);
+select pg_temp.keep('moved', pg_temp.new_game(6, '21:00'));
+select pg_temp.act_as(3);
+select public.set_rsvp(pg_temp.id('moved'), 'not_going');
+select pg_temp.act_as(4);
+select public.set_rsvp(pg_temp.id('moved'), 'going');
+select pg_temp.clear();
+select pg_temp.act_as(2);
+select pg_temp.change('moved', 6, '22:00');
+select is(pg_temp.told('moved', 'event_changed'), 'Ana Carla Diogo Eva', 'another time tells the team, also who wasn''t going, except who changed it');
+select is(pg_temp.goes_out('moved', 'event_changed'), pg_temp.at(0, '12:00'), 'right away');
+reset role;
+select results_eq($$ select distinct (payload ->> 'was_starts_at')::timestamptz, (payload ->> 'starts_at')::timestamptz, payload ->> 'weekly' from public.notifications $$,
+  $$ values (pg_temp.at(6, '21:00'), pg_temp.at(6, '22:00'), 'false') $$, 'with the time it was and the time it is');
+select pg_temp.act_as(2);
+select is(pg_temp.claim(), '[]'::jsonb, 'days ahead, people without notifications on only see it in the bell');
+select pg_temp.clear();
+select pg_temp.change('moved', 6, '22:00', least_players => 6);
+select pg_temp.change('moved', 6, '22:00', address => 'Rua Certa, 3');
+select is(pg_temp.told('moved', 'event_changed'), '', 'another minimum, or the pitch''s address put right, tells nobody');
+select pg_temp.change('moved', 6, '22:00', venue => 'Campo Novo');
+select is(pg_temp.told('moved', 'event_changed'), 'Ana Diogo Eva', 'another pitch tells the team, except who isn''t going anyway');
+
+-- At night: one alert in the morning, about where it ended up.
+select pg_temp.clear();
+select pg_temp.time_is(0, '23:30');
+select pg_temp.change('moved', 6, '20:00', venue => 'Campo Novo');
+select pg_temp.change('moved', 6, '19:00', venue => 'Campo Novo');
+select is(pg_temp.told('moved', 'event_changed'), 'Ana Carla Diogo Eva', 'changed twice at night: one alert each,');
+reset role;
+select results_eq($$ select distinct (n.payload ->> 'was_starts_at')::timestamptz, (n.payload ->> 'starts_at')::timestamptz, q.send_after, q.expires_at
+    from public.notifications n join private.notification_queue q on q.notification_id = n.id $$,
+  $$ values (pg_temp.at(6, '22:00'), pg_temp.at(6, '19:00'), pg_temp.at(1, '09:00'), pg_temp.at(6, '19:00')) $$, 'at 09:00, from what they knew to how it is now');
+select pg_temp.act_as(1);
+select pg_temp.change('moved', 6, '18:00', venue => 'Campo Novo');
+select is(pg_temp.told('moved', 'event_changed'), 'Bruno Carla Diogo Eva', 'whoever makes the last change is told no more, and the one before is');
+select pg_temp.change('moved', 6, '22:00', venue => 'Campo Novo');
+select is(pg_temp.told('moved', 'event_changed'), 'Bruno', 'back to what people knew: nothing to tell them. Bruno had put it at 19:00');
+select pg_temp.clear();
+select pg_temp.keep('fresh', pg_temp.new_game(7, '21:00'));
+select pg_temp.change('fresh', 7, '20:00');
+select is(pg_temp.told('fresh', 'event_created') || '/' || pg_temp.told('fresh', 'event_changed'), 'Bruno Carla Diogo Eva/', 'changed before anyone heard of it: still only a new game,');
+reset role;
+select is((select distinct (payload ->> 'starts_at')::timestamptz from public.notifications), pg_temp.at(7, '20:00'), 'at the right time');
+
+-- A weekly game: people hear once, not once per week.
+select pg_temp.time_is(0, '12:00');
+select pg_temp.act_as(1);
+select pg_temp.keep('series', pg_temp.new_game(8, '21:00', weekly => true));
+select pg_temp.clear();
+select pg_temp.change('series', 9, '20:00', 'next');
+select is(pg_temp.told('series', 'event_changed'), 'Bruno Carla Diogo Eva', 'the next ones too: the team hears about the first,');
+reset role;
+select results_eq('select count(*)::int, bool_and((payload ->> ''weekly'')::boolean) from public.notifications', $$ values (4, true) $$, 'and that the others go with it');
+
+-- Within a day it's worth an email, also when it was today and no longer is.
+select pg_temp.act_as(1);
+select pg_temp.keep('today', pg_temp.new_game(1, '11:00'));
+select pg_temp.clear();
+select pg_temp.change('today', 4, '21:00');
+select is((select string_agg(x ->> 'email', ' ' order by x ->> 'email') from jsonb_array_elements(pg_temp.claim()) x),
+  'n2@test.local n3@test.local n4@test.local n5@test.local', 'a game less than 24 hours away that changes goes by email');
+select pg_temp.clear();
+select pg_temp.change('today', 4, '20:00');
+select is(pg_temp.claim(), '[]'::jsonb, 'and not once it''s days away');
+reset role;
+delete from public.events where id in (pg_temp.id('moved'), pg_temp.id('fresh'), pg_temp.id('today')) or series_id = (select series_id from public.events where id = pg_temp.id('series'));
+select pg_temp.clear();
 
 -- ---------- reminders: 24 and 3 hours before answers close ----------
 -- The game is on day 5 at 21:00 and answers close on day 4 at 21:00. Carla and Diogo have answered.

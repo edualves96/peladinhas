@@ -334,7 +334,7 @@
     "resetConfirm": "Recomeçar a demonstração do início? Volta tudo a como estava: votos, sondagens, pagamentos e pontuações. As contas e equipas criadas neste aparelho são apagadas.",
     "otherTeam": "Criar outra equipa",
     "emails": "Avisos por email",
-    "emailsText": "Só se não tiveres as notificações ligadas, e só para o importante: jogo novo, jogo cancelado e último lembrete."
+    "emailsText": "Só se não tiveres as notificações ligadas, e só para o importante: jogo novo, jogo cancelado, mudança em cima da hora e último lembrete."
   },
   "poll": {
     "title": "Sondagem · {{team}}",
@@ -482,14 +482,14 @@
     "nobody_to_remind": "Já toda a gente respondeu."
   },
   "alerts": {
-    "empty": "Ainda não há nada. É aqui que aparecem os jogos novos, os cancelados e os lembretes.",
+    "empty": "Ainda não há nada. É aqui que aparecem os jogos novos, as mudanças, os cancelados e os lembretes.",
     "unread_one": "{{count}} por ler",
     "unread_other": "{{count}} por ler",
     "new": "Nova:"
   },
   "push": {
     "offTitle": "Liga as notificações",
-    "why": "Avisamos-te quando há jogo novo, quando um é cancelado e quando te falta responder. De noite não te acordamos, a não ser que cancelem um jogo dessa manhã.",
+    "why": "Avisamos-te quando há jogo novo, quando um muda ou é cancelado e quando te falta responder. De noite não te acordamos, a não ser que cancelem um jogo dessa manhã.",
     "turnOn": "Ligar notificações",
     "turningOn": "A ligar…",
     "later": "Agora não",
