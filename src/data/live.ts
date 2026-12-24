@@ -12,6 +12,7 @@ const REFUSALS = [
   'not_admin', 'not_captain', 'not_member', 'no_profile', 'not_signed_in',
   'not_staff', 'bad_date', 'too_many_games', 'game_not_found', 'game_started', 'game_cancelled',
   'not_your_guest', 'too_many_guests', 'reminded_recently', 'quiet_hours', 'nobody_to_remind',
+  'poll_not_found', 'poll_closed', 'too_many_polls',
 ]
 
 export function toError(error: { code?: string; message: string }): Error {
@@ -37,6 +38,17 @@ export function me(): string {
   const session = savedSession()
   if (!session) throw new RefusedError('not_signed_in')
   return session.user.id
+}
+
+/**
+ * How long ago an answer was tapped, for sending it. First renews the login if it's due, however long
+ * that takes, so the time is worked out after any wait. The server's clock does the rest. Whoever calls
+ * this gives the request itself 10 seconds: with one bar of signal it can hang for minutes, and it's
+ * better to say so and try again.
+ */
+export async function secondsSince(tappedAt: number): Promise<number> {
+  await supabase.auth.getSession()
+  return Math.max(0, Date.now() - tappedAt) / 1000
 }
 
 /** The chosen team, or the first one when none is chosen or it's no longer mine. */

@@ -2,18 +2,23 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
+import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPlus } from '@/components/icons'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
-import { useAction, useHome } from '@/data/queries'
+import { MAX_OPTIONS, type PollInput } from '@/data/polls'
+import { usePollAction, usePolls } from '@/data/queries'
+import { IS_DEMO } from '@/lib/demoMode'
+import { useOnline } from '@/lib/useOnline'
 
 const CLOSES = [1, 2, 3, 7] as const
 
-/** Captain and admin: a single-choice poll for the team. */
+/** Captain and admin: a poll for the team, with one vote per person. */
 export function NewPollPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const home = useHome()
-  const create = useAction((api, input: { question: string; options: string[]; closesInDays: number }) => api.createPoll(input))
+  const online = useOnline() || IS_DEMO
+  const polls = usePolls()
+  const create = usePollAction((api, teamId: string, input: PollInput) => api.createPoll(teamId, input))
   const [question, setQuestion] = useState('')
   const [options, setOptions] = useState(['', ''])
   const [closesIn, setClosesIn] = useState<(typeof CLOSES)[number]>(2)
@@ -29,8 +34,9 @@ export function NewPollPage() {
       }
     />
   )
-  if (!home.data) return <LoadingScreen />
-  if (!home.data.team || !home.data.role.isStaff) {
+  if (!polls.data) return <LoadingScreen query={polls} />
+  const { team, role } = polls.data
+  if (!role.isStaff) {
     return (
       <DetailScreen header={header}>
         <Notice tone="warn">{t('newPoll.staffOnly')}</Notice>
@@ -43,8 +49,9 @@ export function NewPollPage() {
     const filled = options.map((o) => o.trim()).filter(Boolean)
     if (question.trim().length < 3) return setError(t('newPoll.errorQuestion'))
     if (filled.length < 2) return setError(t('newPoll.errorOptions'))
+    if (new Set(filled.map((o) => o.toLowerCase())).size < filled.length) return setError(t('newPoll.errorSame'))
     setError(null)
-    create.mutate([{ question, options: filled, closesInDays: closesIn }], {
+    create.mutate([team.id, { question: question.trim(), options: filled, closesInDays: closesIn }], {
       onSuccess: (id) => void navigate({ to: '/sondagem/$pollId', params: { pollId: id }, replace: true }),
     })
   }
@@ -67,7 +74,7 @@ export function NewPollPage() {
             />
           </label>
         ))}
-        {options.length < 5 && (
+        {options.length < MAX_OPTIONS && (
           <button type="button" onClick={() => setOptions((all) => [...all, ''])} className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-accent">
             <IconPlus size={16} />
             {t('newPoll.addOption')}
@@ -90,10 +97,12 @@ export function NewPollPage() {
           </div>
         </div>
         {error && <ErrorText>{error}</ErrorText>}
-        <PrimaryButton type="submit" disabled={create.isPending}>
+        <ErrorNotice error={create.error} />
+        <PrimaryButton type="submit" disabled={!online || create.isPending}>
           {t('newPoll.publish')}
         </PrimaryButton>
-        <p className="m-0 text-xs text-muted">{t('newPoll.demoNote')}</p>
+        {!online && <p className="m-0 text-xs text-muted">{t('offline.needed')}</p>}
+        <p className="m-0 text-xs text-muted">{t(IS_DEMO ? 'newPoll.demoNote' : 'newPoll.note')}</p>
       </form>
     </DetailScreen>
   )

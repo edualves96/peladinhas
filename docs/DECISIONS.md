@@ -34,7 +34,7 @@ Last updated 2026-12-23.
 - When there aren't enough players, members can tap **"Encontrar jogador perto de mim"**.
   - It searches users across the whole app who have **"Aberto para jogo"** switched on and live near the game location.
   - The team sends an invite, and the player accepts or declines.
-- **Generic polls** exist too: any question, with several options.
+- **Generic polls** exist too: any question, with several options. Their rules are [below](#polls).
 - **Team balancing**: split the confirmed players into two even sides. It comes late in the MVP.
 - Results and per-player stats are a future feature.
 
@@ -51,6 +51,15 @@ Last updated 2026-12-23.
 4. **Email:** only for people without notifications turned on, and only for a new game, a cancelled game and the last reminder.
 
 **Also decided by the owner (2026-12-23):** people get an alert when a game's time or place changes, plus an email if the game is less than 24 hours away.
+
+## Polls
+
+**The four rules (decided by the owner, 2026-12-23):**
+
+1. **Who creates them:** the captain and the admin.
+2. **One vote per person**, which can change until the poll closes.
+3. **Votes aren't secret:** the whole team sees who voted for what.
+4. **Alerts:** one when a poll is created, and one 24 hours before it closes, only to people who haven't voted. "Lembrar quem falta" works as it does for games: once every 12 hours, and nothing between 23:00 and 09:00. Polls never send emails.
 
 ## Money
 
@@ -130,6 +139,18 @@ Each player picks one:
 - **An answer can still change after that, until the game starts**, but it's marked as late so the captain notices.
 - **Any member can add a guest** to a game, and their name shows next to the guest. Only the captain, the admin or whoever added the guest can remove them.
 - **The pitch is a typed name and address**, with an "Abrir no mapa" button. The exact map pin waits for "find a player" (M6), which is what needs it.
+
+## Decided while building polls (2026-12-23, to be confirmed by the owner)
+
+- **Closed means final.** A vote given without signal only counts if it arrives before the poll closes, and the app says so while it waits. Otherwise a result people have already seen could change.
+- A poll has 2 to 6 different options, and stays open for 1, 2, 3 or 7 days. A team can have 20 open at once.
+- A poll open for one day has no 24-hour reminder: it would arrive together with the news of the poll. "Lembrar quem falta" still works.
+- Nobody is reminded twice about the same poll within 2 hours.
+- Tapping your own option again takes the vote back.
+- A closed poll stays on Início for 7 days, so everyone sees how it ended. After that it only opens from its link or alert.
+- Someone who leaves the team stops counting in open polls. Closed ones keep their vote, without the name.
+- Someone who joins after a poll closed doesn't show up as missing a vote.
+- **Not built yet:** deleting a poll, closing it early or correcting a typo.
 
 ## Decided while building notifications (2026-12-23, to be confirmed by the owner)
 

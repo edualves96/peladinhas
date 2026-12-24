@@ -1,5 +1,6 @@
 import { getDemoApi } from '@/demo/api'
 import type { GamesApi } from './games'
+import type { PollsApi } from './polls'
 import type { TeamsApi } from './teams'
 
 // Teams from the demo. Each demo account has one team, so the team id isn't needed there.
@@ -33,5 +34,17 @@ export const demoGames = (): GamesApi => {
     setRsvp: (gameId, status) => demo.setRsvp(gameId, status),
     addGuest: (gameId, name) => demo.addGuest(gameId, name),
     removeGuest: (guestId) => demo.removeGuest(guestId),
+  }
+}
+
+/** Polls from the demo. */
+export const demoPolls = (): PollsApi => {
+  const demo = getDemoApi()
+  return {
+    getPolls: () => demo.getPolls(),
+    getPoll: (pollId) => demo.getPoll(pollId),
+    createPoll: (_teamId, input) => demo.createPoll(input),
+    vote: (pollId, optionId) => demo.votePoll(pollId, optionId),
+    remind: (pollId) => demo.remindPoll(pollId),
   }
 }

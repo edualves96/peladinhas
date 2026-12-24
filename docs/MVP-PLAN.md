@@ -80,7 +80,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** nobody has to ask "quem vai?" on WhatsApp for a whole month.
 
-**Status (2026-12-23): the live database and the sender are ready, the app isn't live yet.** What's left is in step 10 of [HOSTED-SETUP.md](HOSTED-SETUP.md): the email key, then merging.
+**Status (2026-12-23): live.** Still to check, in step 10 of [HOSTED-SETUP.md](HOSTED-SETUP.md): the email key, and a real email. The first real notification arrived on 2026-12-23, about a second after it was asked for.
 - Google's push service delivered real alerts to the app in a test browser. That found four problems the simulated phones hadn't, now fixed (see [ARCHITECTURE.md](ARCHITECTURE.md)). That browser doesn't draw notifications, so nobody has seen one on a screen yet.
 - Emails were only sent to the test inbox on this computer.
 - Still to do: a real iPhone, a real Android phone, tapping an alert with the app closed, and a real email.
@@ -92,6 +92,10 @@ Each milestone ends with something you can install and use. The real group start
 - Notifications when a poll is created and before it closes. The "Lembrar quem falta" button.
 
 **Done when:** the next team decision (the Natal dinner, the kit) is made in a poll.
+
+**Status (2026-12-24): the sender and the live database are ready. The app isn't live yet:** that takes the pull request, step 11 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+- Tested with two people logged in at once, with votes given without signal (one that arrived, and two that came after the poll closed), and with alerts sent to simulated phones.
+- Still to do: a real vote without signal on a real phone.
 
 ## M5 — Pitch money
 
@@ -134,4 +138,4 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
 | M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
 | M3 | Web Push library for the Edge Function | **Decided:** `@block65/webcrypto-web-push` for the encryption, with our own signature |
-| M4 | Who can create polls | Admin and captain (could later become a team setting) |
+| M4 | Who can create polls | **Decided:** admin and captain |

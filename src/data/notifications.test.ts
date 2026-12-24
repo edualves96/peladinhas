@@ -34,6 +34,13 @@ describe('alertText', () => {
     })
   })
 
+  it('asks for a vote, and asks again', () => {
+    const poll: AlertPayload = { team: 'Quintas FC', question: 'Jantar da equipa: que dia?', closes_at: '2026-12-26T21:00:00+00:00' }
+    expect(alertText('poll_created', poll)).toEqual({ title: 'Quintas FC: nova sondagem', body: 'Jantar da equipa: que dia? · Vota até sáb 26 dez, 21:00.' })
+    expect(alertText('poll_reminder', poll)).toEqual({ title: 'Quintas FC: falta o teu voto', body: 'Jantar da equipa: que dia? · Fecha sáb 26 dez, 21:00.' })
+    expect(alertText('poll_reminder_manual', poll).title).toBe('Quintas FC: estão à espera do teu voto')
+  })
+
   it('says when a game is off, and back on', () => {
     expect(alertText('event_cancelled', game)).toEqual({ title: 'Quintas FC: jogo cancelado', body: 'Era qui 24 dez, 21:00 · Campo do Bairro.' })
     expect(alertText('event_restored', game).title).toBe('Quintas FC: afinal há jogo')
@@ -57,6 +64,7 @@ describe('alertText', () => {
 
   it('opens the game, or the bell when there is none', () => {
     expect(alertPath('abc')).toBe('/jogo/abc')
+    expect(alertPath(null, 'xyz')).toBe('/sondagem/xyz')
     expect(alertPath(null)).toBe('/notificacoes')
   })
 })

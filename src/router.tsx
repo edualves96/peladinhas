@@ -52,12 +52,21 @@ const editGameRoute = createRoute({
     return <EditGamePage eventId={editGameRoute.useParams().eventId} />
   },
 })
-const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, newGameRoute, gameRoute, editGameRoute] as const
+const pollRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sondagem/$pollId',
+  component: function Poll() {
+    const { pollId } = pollRoute.useParams()
+    return <PollPage key={pollId} pollId={pollId} />
+  },
+})
+const newPollRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sondagens/nova', component: NewPollPage })
+const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, newGameRoute, gameRoute, editGameRoute, pollRoute, newPollRoute] as const
 
 /** Alerts are real only: the demo sends none. */
 const createAlertRoutes = () => [createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage })] as const
 
-/** The screens past M3. Only built into the demo for now; each milestone moves its screens into the real app. */
+/** The screens past M4. Only built into the demo for now; each milestone moves its screens into the real app. */
 function createDemoRoutes() {
   const moneyRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pagamentos', component: MoneyPage })
   const findRoute = createRoute({
@@ -74,15 +83,7 @@ function createDemoRoutes() {
       return <BalancePage eventId={balanceRoute.useParams().eventId} />
     },
   })
-  const pollRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/sondagem/$pollId',
-    component: function Poll() {
-      return <PollPage pollId={pollRoute.useParams().pollId} />
-    },
-  })
-  const newPollRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sondagens/nova', component: NewPollPage })
-  return [moneyRoute, findRoute, balanceRoute, pollRoute, newPollRoute] as const
+  return [moneyRoute, findRoute, balanceRoute] as const
 }
 
 // IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.

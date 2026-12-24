@@ -6,20 +6,24 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconClock, IconEuro, IconLink, IconPin, IconPlus } from '@/components/icons'
 import { ErrorText, TextInput } from '@/components/ui'
 import { answering, isOpen, mapUrl, tally, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
-import { useGame, useGameAction, useReadAlerts } from '@/data/queries'
+import { useGame, useGameAction, useReadAlerts, useRemind } from '@/data/queries'
+import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
 import { euros, everyWeekday, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
 import { DemoGameExtras, DemoRemindButton } from './DemoGameExtras'
-import { RemindButton } from './RemindButton'
+
+function RemindGame({ game }: { game: GameVM }) {
+  return <RemindButton remindedAt={game.remindedAt} until={game.startsAt} remind={useRemind(game.id)} />
+}
 
 /** One game or training: when, where, my answer, and who's coming. */
 export function GamePage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
   const [copied, setCopied] = useState(false)
-  useReadAlerts(eventId)
+  useReadAlerts({ gameId: eventId })
 
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, team, role } = detail.data
@@ -122,7 +126,7 @@ export function GamePage({ eventId }: { eventId: string }) {
             )}
             {status === 'going' && canChange && <AddGuest gameId={game.id} />}
             {IS_DEMO && status === null && people.length > 0 && !game.cancelled && <DemoRemindButton gameId={game.id} />}
-            {!IS_DEMO && status === null && role.isStaff && canChange && people.some((p) => !p.isMe) && <RemindButton game={game} />}
+            {!IS_DEMO && status === null && role.isStaff && canChange && people.some((p) => !p.isMe) && <RemindGame game={game} />}
           </section>
         )
       })}

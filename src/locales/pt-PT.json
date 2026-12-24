@@ -139,12 +139,13 @@
       "maybe": "Talvez vás",
       "not_going": "Não vais"
     },
-    "polls": "Sondagens abertas",
+    "polls": "Sondagens",
     "newPoll": "Nova sondagem",
     "noPolls": "Nenhuma sondagem aberta.",
-    "pollMeta_one": "{{author}} · {{count}} voto · fecha {{when}}",
-    "pollMeta_other": "{{author}} · {{count}} votos · fecha {{when}}",
+    "votes_one": "{{count}} voto",
+    "votes_other": "{{count}} votos",
     "voted": "já votaste",
+    "voteWaiting": "voto por enviar",
     "vote": "Votar",
     "owedCount_one": "{{count}} por pagar",
     "owedCount_other": "{{count}} por pagar",
@@ -339,15 +340,19 @@
   "poll": {
     "title": "Sondagem · {{team}}",
     "closes": "fecha {{when}}",
-    "closedShort": "fechada",
+    "closedOn": "fechou {{when}}",
     "single": "uma escolha",
     "closed": "Esta sondagem já fechou.",
     "options": "Opções",
     "votedOf": "de {{total}} votaram",
     "left_one": "Falta {{count}}",
     "left_other": "Faltam {{count}}",
+    "missed_one": "{{count}} não votou",
+    "missed_other": "{{count}} não votaram",
     "allVoted": "Já votaram todos",
-    "remind": "Lembrar quem falta",
+    "waiting": "Por enviar. O teu voto segue assim que houver rede, mas só conta se chegar antes de a sondagem fechar.",
+    "tooLate": "O teu último voto não conta: chegou depois de a sondagem fechar.",
+    "leftTeam": "Já não está na equipa",
     "noChat": "Aqui não há chat: as sondagens servem para decidir. A conversa continua no WhatsApp."
   },
   "newPoll": {
@@ -365,6 +370,8 @@
     "publish": "Publicar e avisar a equipa",
     "errorQuestion": "Escreve a pergunta.",
     "errorOptions": "Precisas de pelo menos 2 opções.",
+    "errorSame": "Tens duas opções iguais.",
+    "note": "Quem tem as notificações ligadas é avisado agora. De noite, só às 9:00.",
     "demoNote": "Na demonstração ninguém é avisado de verdade."
   },
   "money": {
@@ -477,12 +484,15 @@
     "not_your_guest": "Só quem trouxe este convidado, o capitão ou o admin o pode tirar.",
     "too_many_guests": "Este jogo já tem 20 convidados, que é o máximo.",
     "not_allowed": "Há um valor que não é válido. Revê o que escreveste.",
-    "reminded_recently": "Este jogo já teve um lembrete nas últimas 12 horas.",
-    "quiet_hours": "Entre as 23:00 e as 9:00 não enviamos lembretes, e este jogo começa antes disso.",
-    "nobody_to_remind": "Já toda a gente respondeu."
+    "reminded_recently": "Já houve um lembrete nas últimas 12 horas.",
+    "quiet_hours": "Entre as 23:00 e as 9:00 não enviamos lembretes, e de manhã já era tarde.",
+    "nobody_to_remind": "Já toda a gente respondeu.",
+    "poll_not_found": "Esta sondagem já não existe, ou já não estás na equipa.",
+    "poll_closed": "Esta sondagem já fechou, por isso já não dá para mudar nada.",
+    "too_many_polls": "A equipa já tem 20 sondagens abertas, que é o máximo."
   },
   "alerts": {
-    "empty": "Ainda não há nada. É aqui que aparecem os jogos novos, as mudanças, os cancelados e os lembretes.",
+    "empty": "Ainda não há nada. É aqui que aparecem os jogos novos, as mudanças, os cancelados, as sondagens e os lembretes.",
     "unread_one": "{{count}} por ler",
     "unread_other": "{{count}} por ler",
     "new": "Nova:"
