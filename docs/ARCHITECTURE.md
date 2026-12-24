@@ -14,7 +14,7 @@ How the MVP is built. The product decisions are in [DECISIONS.md](DECISIONS.md) 
 | PWA | vite-plugin-pwa (`injectManifest`) | Offline app shell plus our own service worker code for push |
 | Translations | i18next, `pt-PT` first | Every string goes through a translation key from day one, so adding English later is cheap |
 | Backend | Supabase: Postgres + PostGIS, Auth, Row Level Security, Edge Functions, pg_cron, pg_net | One managed backend; PostGIS answers the "near me" question |
-| Hosting | Cloudflare (static assets), over HTTPS | Free for a static app; iPhone install and push both need HTTPS |
+| Hosting | Cloudflare (static assets and one tiny script for missing files), over HTTPS | Free for a static app; iPhone install and push both need HTTPS |
 | Payments (v2) | Stripe Checkout (card + MB WAY) | Not in the MVP |
 
 ## Repository layout
@@ -32,6 +32,7 @@ peladinhas/
     lib/                      supabase client, saved queries, dates, installing
     locales/pt-PT.json        (en.json later)
     sw.ts                     service worker: precache + push + notification click
+    worker.ts                 runs on Cloudflare, only for addresses with no file
   supabase/
     migrations/               SQL, one file per change
     functions/                Edge Functions (send-notifications)
@@ -150,6 +151,14 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 | Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted, or the poll closed), and the app says why. Payment statuses only move forward |
 | Login without signal | A login lasts an hour and is renewed by itself. With no signal, or a weak one, the renewal keeps trying instead of giving up (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
 | Online-only actions | Booking or changing games, creating polls, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
+
+### Updates during a release
+
+Cloudflare takes a few seconds to bring a release to all its locations, and until then one of them can still answer from the version before. Three things keep that from leaving a blank screen:
+
+- **The site** (`src/worker.ts`) answers "not found, don't store this" for a missing file under `/assets/`. It used to answer with the page, to be kept for a year. The script runs only when no file has the address, so files and opened pages stay free and unlimited.
+- **The service worker** (`src/lib/rightFile.ts`) installs an update only if every file is the right one, and the page belongs to the same version. Otherwise the version before keeps working and it tries again another time. Every file is fetched by a fingerprint of its content, so a wrong one stored before gets replaced.
+- **The page** (`index.html`) reloads by itself, up to 5 times, if its code doesn't arrive. That's for a first visit, with no service worker yet.
 
 ## Notifications
 
