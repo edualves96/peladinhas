@@ -1,12 +1,16 @@
-// Cloudflare deploy: static assets only, served as a single-page app.
+// Cloudflare deploy: the built files, served as a single-page app. src/worker.ts runs only when no file has the
+// address that was asked for. Files and pages opened in a browser skip it, which keeps them free and unlimited: that's
+// why there is no "run_worker_first".
 // Deployed by Cloudflare Workers Builds from GitHub (see docs/HOSTED-SETUP.md). The Supabase URL and key are
 // Cloudflare build variables. There is no local deploy: a build on this PC points at the local Supabase.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "5aside",
   "compatibility_date": "2026-12-01",
+  "main": "./src/worker.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   }
 }

@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core'
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
+import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { isRightFile } from './lib/rightFile'
 
 declare let self: ServiceWorkerGlobalScope
 
@@ -10,8 +11,13 @@ void self.skipWaiting()
 clientsClaim()
 
 // The whole app shell (HTML, JS, CSS, fonts, icons) is cached at install, so the app opens offline.
+// If one file isn't the right one, nothing changes: the version before keeps working, and the next
+// time the app opens it tries again.
+const files = self.__WB_MANIFEST
+const addresses = new Set(files.map((file) => new URL(typeof file === 'string' ? file : file.url, self.location.href).href))
 cleanupOutdatedCaches()
-precacheAndRoute(self.__WB_MANIFEST)
+addPlugins([{ cacheWillUpdate: async ({ request, response }) => ((await isRightFile(request.url, response, addresses)) ? response : null) }])
+precacheAndRoute(files)
 
 // Single-page app: every navigation is answered with the cached index.html.
 // It sits next to the service worker, which is under /peladinhas/ in the demo build.

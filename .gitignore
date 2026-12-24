@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-demo/
 dev-dist/
+.wrangler/
 *.tsbuildinfo
 
 # env (keys never go in git)

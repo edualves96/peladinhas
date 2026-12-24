@@ -25,6 +25,9 @@ export default defineConfig(({ mode }) => {
         injectManifest: {
           // Only Latin font files: Portuguese (and later English) never need the Greek/Cyrillic ones.
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
+          // Matches nothing, so every file gets a fingerprint of its content. An update then always
+          // asks the server, never the browser's own copy, which could be a wrong answer it kept.
+          dontCacheBustURLsMatching: /(?!)/,
         },
         manifest: {
           id: base,
