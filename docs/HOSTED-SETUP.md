@@ -188,5 +188,5 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the poll alerts before there are any. Done on 2026-12-23, 13:59 UTC: same code as tested, strangers refused, and the database gets a normal reply.
 2. ✅ **Claude** updates the live database (migration `20261223105503_polls`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. Done on 2026-12-24, 16:10 UTC: the live database matches the tested one exactly, and visitors are refused.
-3. **You** merge the M4 pull request.
+3. ✅ **You** merge the M4 pull request. Done on 2026-12-24 (pull request 6): https://5aside.site has polls, and a browser with the old version installed updated by itself.
 4. **You** create a poll with the team, and vote once with the phone in flight mode.
