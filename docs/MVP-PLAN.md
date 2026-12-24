@@ -93,7 +93,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the next team decision (the Natal dinner, the kit) is made in a poll.
 
-**Status (2026-12-23): built and tested on this computer, not live yet.** The steps to put it online are in step 11 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+**Status (2026-12-24): the sender and the live database are ready. The app isn't live yet:** that takes the pull request, step 11 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
 - Tested with two people logged in at once, with votes given without signal (one that arrived, and two that came after the poll closed), and with alerts sent to simulated phones.
 - Still to do: a real vote without signal on a real phone.
 
