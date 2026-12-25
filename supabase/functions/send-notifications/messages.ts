@@ -17,6 +17,11 @@ export type AlertType =
   | 'expense_created'
   | 'expense_reminder'
   | 'expense_reminder_manual'
+  | 'player_invited'
+  | 'invite_accepted'
+  | 'invite_left'
+  | 'invite_full'
+  | 'invite_removed'
 
 /** Written by private.event_payload() in the database, by private.notify_poll() for a poll, or by private.notify_expense() for a payment. */
 export interface AlertPayload {
@@ -40,6 +45,12 @@ export interface AlertPayload {
   amount_cents?: number
   plays?: boolean
   guests?: number
+  /** Invites only: who invited, each one's part of the pitch, and the player's name when it goes to the team. */
+  by?: string
+  each_cents?: number
+  player?: string
+  /** Which invite, when it goes to the team. */
+  invite?: string
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -99,6 +110,7 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
   const start = when(starts_at)
   const place = `${start.day}, ${start.time} · ${venue}`
+  const confirmed = `${going} ${going === 1 ? 'confirmado' : 'confirmados'}, mínimo ${min}.`
   const until = deadline === starts_at ? 'Responde antes do início.' : `Responde até ${when(deadline).day}, ${when(deadline).time}.`
 
   switch (type) {
@@ -133,9 +145,22 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       const missing = Math.max(1, min - going)
       return {
         title: `${missing === 1 ? 'Falta' : 'Faltam'} ${missing} para o ${game} de ${start.day}`,
-        body: `${team} · ${start.time}. ${going} ${going === 1 ? 'confirmado' : 'confirmados'}, mínimo ${min}.`,
+        body: `${team} · ${start.time}. ${confirmed}`,
       }
     }
+    case 'player_invited':
+      return {
+        title: `${team}: falta gente para um ${game}. Vais?`,
+        body: `${capital(place)}${payload.each_cents ? ` · ${euros(payload.each_cents)}` : ''}.${payload.by ? ` Convite de ${payload.by}.` : ''}`,
+      }
+    case 'invite_accepted':
+      return { title: `${payload.player} vai ao ${game} de ${start.day}`, body: `${team} · ${start.time}. Aceitou o convite. ${confirmed}` }
+    case 'invite_left':
+      return { title: `${payload.player} já não vai ao ${game} de ${start.day}`, body: `${team} · ${start.time}. ${confirmed}` }
+    case 'invite_full':
+      return { title: `${team}: o ${game} já está completo`, body: `${capital(start.day)}, ${start.time}. Já não precisas de responder. Fica para a próxima.` }
+    case 'invite_removed':
+      return { title: `${team}: já não estás na lista do ${game}`, body: `Era ${start.day}, ${start.time}. A equipa tirou-te da lista.` }
   }
 }
 

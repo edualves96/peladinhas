@@ -71,7 +71,8 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   }
 
   // A newer alert about the same game, poll or payment takes the older one's place on the lock screen.
-  const tag = `${event_id ?? poll_id ?? expense_id ?? type}${type === 'players_missing' ? ':players' : ''}`
+  // Except what different players answered: each one matters.
+  const tag = `${event_id ?? poll_id ?? expense_id ?? type}${type === 'players_missing' ? ':players' : item.payload.invite ? `:${item.payload.invite}` : ''}`
   const urgent = !['event_created', 'poll_created', 'expense_created'].includes(type)
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)

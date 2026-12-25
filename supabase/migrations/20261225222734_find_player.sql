@@ -1,7 +1,9 @@
 -- M6: "Encontrar jogador". A game that's short of players can be filled by someone from outside the team.
 --
 -- Three things must hold, whatever the app asks for:
--- - nobody can read where someone else lives, not even roughly. The search answers in three bands;
+-- - nobody can read where someone else lives. We only keep an area of about 1 km, and the search only
+--   answers in three bands. Someone who moves a pitch around on purpose could work out that area, so the
+--   number of places they can search around is limited;
 -- - someone invited sees that one game, and only what my_game_invites() returns about it;
 -- - a found player pays their own part, and sees nobody else's.
 -- As before, the app only reads these tables, and every change goes through a function that checks who

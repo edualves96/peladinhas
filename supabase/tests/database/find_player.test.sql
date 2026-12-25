@@ -1,7 +1,7 @@
 -- Finding a player: what nobody can see, who can be found, invites, answers, alerts and their part of the pitch (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(147);
+select plan(154);
 
 -- On this computer there may be teams, players, alerts, devices and a sender already. These tests start without any.
 delete from public.teams;
@@ -268,6 +268,36 @@ select is(pg_temp.answer('g3', false), 'left', 'and out again');
 select is(pg_temp.told('g3', 'invite_accepted') || pg_temp.told('g3', 'invite_left'), '', 'then there''s nothing to tell');
 select pg_temp.time_is(0, '12:00');
 
+-- ---------- when whoever invited them changes their mind ----------
+select pg_temp.act_as('Carla');
+select pg_temp.invite('g6', 'Olga');
+select pg_temp.act_as('Olga');
+select pg_temp.answer('g6', true);
+select pg_temp.act_as('Carla');
+select public.set_rsvp(pg_temp.id('g6'), 'not_going');
+select is(pg_temp.going('g6'), 1, 'a found player keeps the place when whoever invited them says "Não vou"');
+select public.leave_team(pg_temp.id('team'));
+select is(pg_temp.going('g6'), 1, 'and when they leave the team');
+select pg_temp.clear();
+select pg_temp.act_as('Olga');
+select is((select status || ' ' || going from public.my_game_invites() where event_id = pg_temp.id('g6')), 'accepted 1', 'and sees the same');
+select pg_temp.answer('g6', false);
+select is(pg_temp.told('g6', 'invite_left'), 'Bruno', 'only people still in the team hear if they drop out');
+select pg_temp.act_as('Carla');
+select public.join_team(current_setting('test.code'));
+reset role;
+delete from public.player_invites where event_id = pg_temp.id('g6');
+update public.profiles set display_name = repeat('O', 40) where id = pg_temp.uid('Olga');
+select pg_temp.act_as('Carla');
+select pg_temp.invite('g6', 'Olga');
+select pg_temp.act_as('Olga');
+select lives_ok($$ select pg_temp.answer('g6', true) $$, 'someone with the longest name allowed can accept');
+reset role;
+delete from public.player_invites where event_id = pg_temp.id('g6');
+delete from public.event_guests where event_id = pg_temp.id('g6');
+update public.profiles set display_name = 'Olga' where id = pg_temp.uid('Olga');
+select pg_temp.clear();
+
 -- ---------- enough players ----------
 select pg_temp.act_as('Carla');
 select pg_temp.invite('g4', 'Nuno', 'Olga', 'Paulo');
@@ -281,6 +311,7 @@ select is(pg_temp.invites('g4'), 'Nuno=accepted Olga=pending Paulo=pending', 'wi
 select pg_temp.act_as('Olga');
 select is(pg_temp.answer('g4', true), 'accepted', 'the first one gets it');
 select is(pg_temp.invites('g4'), 'Nuno=accepted Olga=accepted Paulo=full', 'and the invites that are left close');
+select is(pg_temp.told('g4', 'invite_accepted'), 'Bruno Bruno Carla Carla', 'one alert for each player who said yes');
 select is(pg_temp.told('g4', 'invite_full'), 'Paulo', 'those players are told');
 select pg_temp.act_as('Paulo');
 select throws_ok($$ select pg_temp.answer('g4', true) $$, 'P0001', 'game_complete', 'they can''t get in any more');
@@ -293,6 +324,7 @@ select pg_temp.act_as('Carla');
 select is(pg_temp.found('g4'), 'Paulo<10', 'when a place opens again, they can be found');
 select is(pg_temp.invite('g4', 'Paulo'), 1, 'and invited again');
 select is(pg_temp.invites('g4'), 'Nuno=accepted Olga=left Paulo=pending', 'from the start');
+select is(pg_temp.told('g4', 'player_invited'), 'Nuno Olga Paulo Paulo', 'and they''re told again');
 select pg_temp.sent();
 select pg_temp.act_as('Bruno');
 select public.set_rsvp(pg_temp.id('g4'), 'going');
