@@ -93,7 +93,7 @@ select is(
    where n.nspname = 'private' and has_function_privilege('service_role', p.oid, 'execute')),
   'claim_notifications finish_notifications save_vapid_keys', 'the sender still has only its own three');
 select is((select command from cron.job where jobname = 'send-notifications'),
-  ' select private.queue_reminders(), private.queue_poll_reminders(), private.wake_sender() ', 'one job looks after games and polls');
+  ' select private.queue_reminders(), private.queue_poll_reminders(), private.queue_expense_reminders(), private.wake_sender() ', 'one job looks after games, polls and payments');
 
 -- ---------- asking ----------
 select pg_temp.act_as(3);

@@ -81,9 +81,9 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | `polls` | `id`, `team_id`, `created_by`, `question`, `closes_at`, `reminded_at` | Written only through `create_poll()` and `remind_poll()` |
 | `poll_options` | `id`, `poll_id`, `team_id`, `label`, `position` | 2 to 6 per poll, made with it |
 | `poll_votes` | PK (`poll_id`, `user_id`), `team_id`, `option_id` (null when taken back), `answered_at` | Written only through `vote_poll()`. The later tap wins, as with `rsvps`, but it has to arrive before the poll closes. The table itself refuses an option from another poll |
-| `expenses` | `id`, `team_id`, `event_id`, `kind` (`pitch/other`; `subscription` in v2), `description`, `total_cents`, `paid_by` | "I paid €50 for the pitch" |
-| `expense_shares` | `id`, `expense_id`, `user_id` or `guest_id`, `amount_cents`, `status` (`owed/claimed_paid/confirmed`) | The member taps "Já paguei" and the payer confirms. Money never moves through the app |
-| `notifications` | `id`, `user_id`, `type`, `team_id`, `event_id` or `poll_id`, `payload jsonb`, `about`, `created_at`, `read_at` | The bell. Each person reads only their own. The same alert about the same game or poll exists once (`about` lets a day repeat). Deleted after 60 days |
+| `expenses` | `id`, `team_id`, `event_id` (unique), `total_cents`, `paid_by`, `payer_name`, `created_by`, `reminded_at` | "I paid €50 for the pitch". One per game. Written only through `record_expense()`, `delete_expense()` and `remind_expense()` |
+| `expense_shares` | `id`, `expense_id`, `team_id`, `user_id`, `name`, `plays`, `guests`, `amount_cents`, `claimed_at`, `confirmed_at`, `status` (`owed/claimed_paid/confirmed`, worked out from those two), `changed_at` | One per person, their guests included. Whoever paid has one too if they played, already confirmed, so the parts always add up to `total_cents`. Written by `claim_share()` ("Já paguei") and `settle_share()` (received, undo, not received). Money never moves through the app |
+| `notifications` | `id`, `user_id`, `type`, `team_id`, `event_id`, `poll_id` or `expense_id`, `payload jsonb`, `about`, `created_at`, `read_at` | The bell. Each person reads only their own. The same alert about the same game, poll or payment exists once (`about` lets a day repeat). Deleted after 60 days |
 | `private.notification_queue` | `notification_id`, `send_after`, `expires_at`, `attempts`, `leased_until`, `outcome`, `error` | What still has to leave, and how it went |
 | `private.push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `last_used_at`, `gone_at` | One per device, 10 per person. `gone_at` is set when the push service answers 404 or 410 |
 
@@ -103,6 +103,9 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | Create, edit or cancel games, series and venues | Admin or captain |
 | Create polls, remind who hasn't voted | Admin or captain |
 | Vote, RSVP, "Já paguei" | Each member, for their own row only |
+| Record that they paid for a game | Any member. The captain and the admin can record it for someone else |
+| Delete a recorded payment | Whoever recorded it or paid, the captain or the admin |
+| Remind who still owes | Whoever paid, the captain or the admin |
 | Confirm a payment | The person who paid the expense, or the admin |
 | Share the invite link | Any member |
 | Change the captain, hand over admin, remove members, renew the invite link | Admin |
@@ -147,10 +150,10 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 |---|---|
 | App shell (HTML, JS, CSS, fonts, icons) | Precached by the service worker; opens with no connection |
 | Data (my teams, upcoming events with votes, open polls, money) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner |
-| Attendance answers and poll votes (`src/data/outbox.ts`) | Shown at once and saved on the device, one per game or poll, marked "Por enviar" until the server has them. Sent when the connection is back, the app opens or comes to the front, the login is renewed, and every 30 seconds while one is waiting. Each kind has its own outbox and its own database on the device, both made by `createOutbox()`. "Já paguei" (M5) will be a third |
-| Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted, or the poll closed), and the app says why. Payment statuses only move forward |
+| Attendance answers, poll votes and "Já paguei" (`src/data/outbox.ts`) | Shown at once and saved on the device, one per game, poll or payment, marked "Por enviar" until the server has them. Sent when the connection is back, the app opens or comes to the front, the login is renewed, and every 30 seconds while one is waiting. Each kind has its own outbox and its own database on the device, both made by `createOutbox()`. |
+| Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted, or the poll closed), and the app says why. A "Já paguei" that arrives late never undoes a confirmed payment, and never comes back after a "não recebi" given after the tap |
 | Login without signal | A login lasts an hour and is renewed by itself. With no signal, or a weak one, the renewal keeps trying instead of giving up (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
-| Online-only actions | Booking or changing games, creating polls, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
+| Online-only actions | Booking or changing games, creating polls, recording or confirming a payment, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
 
 ### Updates during a release
 
@@ -162,7 +165,7 @@ Cloudflare takes a few seconds to bring a release to all its locations, and unti
 
 ## Notifications
 
-**The database decides everything** (who, what, when, push or email), in the migrations `20261223092411_notifications` and `20261223105503_polls`. One Edge Function, `send-notifications`, only delivers. The rules themselves are in [DECISIONS.md](DECISIONS.md).
+**The database decides everything** (who, what, when, push or email), in the migrations `20261223092411_notifications`, `20261223105503_polls` and `20261225203000_payments`. One Edge Function, `send-notifications`, only delivers. The rules themselves are in [DECISIONS.md](DECISIONS.md).
 
 1. Something happens: a game is booked, changed or cancelled, someone taps "Lembrar", or a deadline gets close. Reminders come from pg_cron, which looks every 5 minutes.
 2. The database writes one row per person in `notifications`, which is what the bell shows, and one in `private.notification_queue`, with the time it may go out. At night that time is moved to the morning.

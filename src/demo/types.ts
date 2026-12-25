@@ -1,4 +1,5 @@
 import type { Database } from '@/lib/database.types'
+import type { ShareStatus } from '@/data/money'
 import type { Position } from '@/lib/positions'
 
 // Demo build only. The demo keeps one in-browser "database" shaped after the tables in
@@ -7,7 +8,6 @@ import type { Position } from '@/lib/positions'
 
 export type { Position } from '@/lib/positions'
 export type RsvpStatus = 'going' | 'maybe' | 'not_going'
-export type ShareStatus = 'owed' | 'claimed_paid' | 'confirmed'
 export type Profile = Database['public']['Tables']['profiles']['Row']
 
 export interface DemoTeam {
@@ -142,6 +142,9 @@ export interface DemoExpense {
   total_cents: number
   paid_by: string
   created_at: string
+  /** Missing in data saved before M5: whoever paid was also the one who wrote it down. */
+  created_by?: string
+  reminded_at?: string
 }
 
 export interface DemoShare {
@@ -151,6 +154,11 @@ export interface DemoShare {
   guest_id: string | null
   amount_cents: number
   status: ShareStatus
+  /** Whether they said "Já paguei", to go back to when a confirmation is undone. */
+  claimed?: boolean
+  /** Missing in data saved before M5, where each guest had a row of their own. */
+  plays?: boolean
+  guests?: number
 }
 
 /** "Aberto para jogo" settings, plus a made-up history so the profile isn't empty. */

@@ -101,10 +101,17 @@ Each milestone ends with something you can install and use. The real group start
 ## M5 — Pitch money
 
 - After a game, record the cost: "Paguei €50 pelo campo". It is split across everyone who said "Vou", guests included: €5 each.
-- Each person sees "Deves €5 ao João" and taps "Já paguei". The payer confirms. A reminder goes to anyone who still owes.
+- Each person sees "Deves €5 a João" and taps "Já paguei". The payer confirms. A reminder goes to anyone who still owes.
 - Payments screen: what's owed per game, the history, and a balance per member.
 
 **Done when:** the person who paid the pitch stops chasing people by hand.
+
+**Status (2026-12-25): built and tested, and the live database and alert sender are ready. The app itself isn't live yet.** Going live is step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+- Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: recording with guests, "Já paguei", "Recebi", "Não recebi", undoing, reminding and deleting.
+- Tested without signal: a "Já paguei" that arrived later, one that arrived after the payment was already confirmed, and one for a payment deleted meanwhile.
+- The three alerts were delivered to simulated phones.
+- The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
+- Still to do: a real payment with the team, and a payment alert on a real phone.
 
 ## M6 — Find a player
 

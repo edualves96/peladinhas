@@ -1,17 +1,22 @@
-import { byMeCaptainName, type Answer, type GameDetailVM, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
+import { byMeCaptainName, nextReminder, type Answer, type GameDetailVM, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
+import {
+  byMeName as byMeShare, canRemind, canRemove, canSettle, latestGameFirst, splitCents, UNPAID_FOR_MS,
+  type PaymentDetailVM, type PaymentInput, type PaymentsVM, type PaymentVM, type SettleAction, type ShareStatus,
+} from '@/data/money'
 import { byClosing, byMeName, SHOW_CLOSED_MS, type PollDetailVM, type PollInput, type PollsVM, type PollVM, type Reminder } from '@/data/polls'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
-import { euros, everyWeekday, initials, shortDate } from '@/lib/format'
+import { everyWeekday, initials } from '@/lib/format'
 import { toPosition } from '@/lib/positions'
 import { balanceSides } from './balance'
 import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
-import type { DemoDb, DemoEvent, DemoPoll, DemoState, DemoTeam, Position, RsvpStatus, ShareStatus } from './types'
+import type { DemoDb, DemoEvent, DemoExpense, DemoPoll, DemoState, DemoTeam, Position, RsvpStatus } from './types'
 
 // Demo build only: what each screen reads and does, worked out from the in-browser database.
 // The same rules as the real app apply here, not just in the screens:
 // - the captain edits player scores, the captain and admin read them, members never get them;
-// - only the admin manages members and money, only staff (admin or captain) balance sides or create polls.
+// - only the admin manages members, only staff (admin or captain) balance sides or create polls;
+// - anyone can write down that they paid for the pitch, and they or the admin confirm who has paid them back.
 // When a milestone moves to Supabase, its screen keeps the same view model and only the data source changes.
 
 export class DemoForbiddenError extends RefusedError {}
@@ -152,6 +157,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       venue: { name: venue?.name ?? '', address: venue?.address ?? venue?.area ?? '' },
       costCents: e.cost_cents,
       minPlayers: e.min_players,
+      paymentId: db.expenses.find((x) => x.event_id === e.id)?.id ?? null,
       players: members
         .map((id) => {
           const p = person(db, team, id, viewer)
@@ -166,7 +172,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
           name: g.name,
           initials: initials(g.name),
           // Found with "find a player": nobody brought them.
-          addedBy: !g.user_id && members.includes(g.added_by) ? { name: name(db, g.added_by), isMe: g.added_by === viewer } : null,
+          addedBy: !g.user_id && members.includes(g.added_by) ? { id: g.added_by, name: name(db, g.added_by), isMe: g.added_by === viewer } : null,
           canRemove: isStaff || g.added_by === viewer,
         })),
     }
@@ -258,26 +264,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
 
   // ---------- reads ----------
 
-  async function getHome() {
-    await wait()
-    const state = read()
-    const userId = me(state)
-    const { db } = state
-    const team = myTeam(db, userId)
-    if (!team) return { team: null } as const
-    const role = roleOf(team, userId)
-    const events = upcomingEvents(db, team.id)
-    const nextGame = events.find((e) => e.kind === 'game' && !e.cancelled)
-    const money = await getMoneySummary(state)
-    return {
-      team: { id: team.id, name: team.name },
-      role,
-      nextGame: nextGame ? eventCard(db, team, nextGame, userId) : null,
-      upcoming: events.filter((e) => e.id !== nextGame?.id).slice(0, 3).map((e) => eventCard(db, team, e, userId)),
-      money,
-    } as const
-  }
-
   async function getGames(): Promise<GamesVM> {
     await wait()
     const { userId, team, role, db } = requireTeam(read())
@@ -293,24 +279,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     await wait()
     const { userId, team, role, db } = requireTeam(read())
     return { team: { id: team.id, name: team.name }, role, game: gameVM(db, team, findEvent(db, team.id, gameId), userId) }
-  }
-
-  async function getMoneySummary(state: DemoState) {
-    const { userId, team, role, db } = requireTeam(state)
-    if (role.isAdmin) {
-      const latest = db.expenses.filter((x) => x.team_id === team.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-      const owed = latest ? db.shares.filter((s) => s.expense_id === latest.id && s.status !== 'confirmed').length : 0
-      const event = latest ? db.events.find((e) => e.id === latest.event_id) : undefined
-      return {
-        kind: 'admin' as const,
-        latestLabel: event ? `${latest!.description} ${shortDate(event.starts_at).toLowerCase()}` : null,
-        owed,
-        trialDaysLeft: Math.max(0, Math.ceil((new Date(team.trial_ends_at).getTime() - now().getTime()) / DAY)),
-        planActive: team.plan_active,
-      }
-    }
-    const mine = db.shares.filter((s) => s.user_id === userId && s.status !== 'confirmed')
-    return { kind: 'member' as const, owedCents: mine.reduce((sum, s) => sum + s.amount_cents, 0), waiting: mine.filter((s) => s.status === 'claimed_paid').length }
   }
 
   async function getEvent(eventId: string) {
@@ -515,77 +483,81 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     return { team: { id: team.id, name: team.name }, role, poll: pollVM(db, team, findPoll(db, team.id, pollId), userId) }
   }
 
-  async function getMoney() {
+  /** Data saved before M5 has a row for each guest instead of counting them, and none for whoever paid. */
+  function paymentVM(db: DemoDb, team: DemoTeam, x: DemoExpense, viewer: string): PaymentVM {
+    const members = memberIds(db, team.id)
+    const e = findEvent(db, team.id, x.event_id)
+    return {
+      id: x.id,
+      game: { id: e.id, kind: e.kind, startsAt: e.starts_at, venue: db.venues.find((v) => v.id === e.venue_id)?.name ?? '' },
+      totalCents: x.total_cents,
+      payer: { id: x.paid_by, name: name(db, x.paid_by), isMe: x.paid_by === viewer, inTeam: members.includes(x.paid_by) },
+      recordedByMe: (x.created_by ?? x.paid_by) === viewer,
+      remindedAt: x.reminded_at ?? null,
+      shares: db.shares
+        .filter((s) => s.expense_id === x.id)
+        .map((s) => {
+          const shown = s.user_id ? name(db, s.user_id) : (db.guests.find((g) => g.id === s.guest_id)?.name ?? 'Convidado')
+          return {
+            id: s.id,
+            userId: s.user_id,
+            name: shown,
+            initials: initials(shown),
+            isMe: s.user_id === viewer,
+            isPayer: s.user_id === x.paid_by,
+            inTeam: !s.user_id || members.includes(s.user_id),
+            plays: s.plays ?? true,
+            guests: s.guests ?? 0,
+            amountCents: s.amount_cents,
+            status: s.status,
+          }
+        })
+        .sort(byMeShare),
+    }
+  }
+
+  function findExpense(db: DemoDb, teamId: string, paymentId: string): DemoExpense {
+    const x = db.expenses.find((e) => e.id === paymentId && e.team_id === teamId)
+    if (!x) throw new DemoForbiddenError('expense_not_found')
+    return x
+  }
+
+  async function getPayments(): Promise<PaymentsVM> {
     await wait()
-    const state = read()
-    const { userId, team, role, db } = requireTeam(state)
+    const { userId, team, role, db } = requireTeam(read())
+    const t = now().getTime()
+    return {
+      team: { id: team.id, name: team.name },
+      role,
+      payments: db.expenses.filter((x) => x.team_id === team.id).map((x) => paymentVM(db, team, x, userId)).sort(latestGameFirst),
+      unpaid: db.events
+        .filter((e) => {
+          const starts = new Date(e.starts_at).getTime()
+          return e.team_id === team.id && !e.cancelled && starts <= t && starts > t - UNPAID_FOR_MS && !db.expenses.some((x) => x.event_id === e.id)
+        })
+        .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
+        .map((e) => ({ id: e.id, kind: e.kind, startsAt: e.starts_at, venue: db.venues.find((v) => v.id === e.venue_id)?.name ?? '', costCents: e.cost_cents })),
+    }
+  }
+
+  async function getPayment(paymentId: string): Promise<PaymentDetailVM> {
+    await wait()
+    const { userId, team, role, db } = requireTeam(read())
+    return { team: { id: team.id, name: team.name }, role, payment: paymentVM(db, team, findExpense(db, team.id, paymentId), userId) }
+  }
+
+  /** The €10/month plan. Only a preview of a later version. */
+  async function getPlan() {
+    await wait()
+    const { team, role, db } = requireTeam(read())
     const memberCount = memberIds(db, team.id).length
-    const planCents = 1000
-    const plan = {
+    return {
+      isAdmin: role.isAdmin,
       trialDaysLeft: Math.max(0, Math.ceil((new Date(team.trial_ends_at).getTime() - now().getTime()) / DAY)),
       trialEndsAt: team.trial_ends_at,
       active: team.plan_active,
       memberCount,
-      perMemberCents: Math.round(planCents / memberCount),
-      planCents,
-    }
-    const expenseLabel = (eventId: string) => {
-      const e = db.events.find((x) => x.id === eventId)
-      return e ? shortDate(e.starts_at) : ''
-    }
-    const shareName = (s: { user_id: string | null; guest_id: string | null }) =>
-      s.user_id ? name(db, s.user_id) : (db.guests.find((g) => g.id === s.guest_id)?.name ?? 'Convidado')
-
-    if (role.isAdmin) {
-      const expenses = db.expenses
-        .filter((x) => x.team_id === team.id)
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map((x) => {
-          const shares = db.shares.filter((s) => s.expense_id === x.id)
-          const players = shares.length + (db.rsvps.some((r) => r.event_id === x.event_id && r.user_id === x.paid_by && r.status === 'going') ? 1 : 0)
-          return {
-            id: x.id,
-            label: `${x.description} · ${expenseLabel(x.event_id)}`,
-            totalCents: x.total_cents,
-            players,
-            perPlayerCents: shares[0]?.amount_cents ?? 0,
-            paidCount: shares.filter((s) => s.status === 'confirmed').length,
-            payers: shares.map((s) => ({ shareId: s.id, name: shareName(s), status: s.status })),
-          }
-        })
-      const next = upcomingEvents(db, team.id).find((e) => e.kind === 'game' && !e.cancelled && e.cost_cents > 0 && !db.expenses.some((x) => x.event_id === e.id))
-      const nextCard = next ? eventCard(db, team, next, userId) : null
-      // Whoever paid the pitch doesn't owe themselves, so there must be someone else going.
-      const others = nextCard ? nextCard.going - (nextCard.myStatus === 'going' ? 1 : 0) : 0
-      return {
-        kind: 'admin' as const,
-        team: { name: team.name },
-        plan,
-        expenses,
-        canRegister: nextCard ? { eventId: nextCard.id, label: shortDate(nextCard.startsAt), totalCents: next!.cost_cents, going: others > 0 ? nextCard.going : 0 } : null,
-      }
-    }
-
-    const debts = db.shares
-      .filter((s) => s.user_id === userId)
-      .map((s) => {
-        const x = db.expenses.find((e) => e.id === s.expense_id)!
-        const count = db.shares.filter((o) => o.expense_id === x.id).length + 1
-        return {
-          shareId: s.id,
-          label: `${x.description} · ${expenseLabel(x.event_id)}`,
-          detail: `${euros(x.total_cents)} ÷ ${count} jogadores = ${euros(s.amount_cents)}`,
-          amountCents: s.amount_cents,
-          status: s.status,
-        }
-      })
-    return {
-      kind: 'member' as const,
-      team: { name: team.name },
-      plan,
-      adminName: name(db, team.admin_id),
-      debts,
-      owedCents: debts.filter((d) => d.status !== 'confirmed').reduce((sum, d) => sum + d.amountCents, 0),
+      perMemberCents: Math.round(1000 / memberCount),
     }
   }
 
@@ -830,39 +802,90 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function registerPitch(eventId: string) {
+  async function recordPayment(gameId: string, input: PaymentInput): Promise<string> {
     await wait()
-    store.write((state) => {
+    return store.write((state) => {
       const { userId, team, role, db } = requireTeam(state)
-      if (!role.isAdmin) throw new DemoForbiddenError('Only the admin registers payments')
-      const e = findEvent(db, team.id, eventId)
-      if (db.expenses.some((x) => x.event_id === e.id)) return
-      const goingMembers = memberIds(db, team.id).filter((id) => db.rsvps.some((r) => r.event_id === e.id && r.user_id === id && r.status === 'going'))
-      const guests = db.guests.filter((g) => g.event_id === e.id)
-      const players = goingMembers.length + guests.length
-      if (players === 0) return
-      const share = Math.round(e.cost_cents / players)
-      const id = `x-${e.id}`
-      db.expenses.push({ id, team_id: team.id, event_id: e.id, description: 'Campo', total_cents: e.cost_cents, paid_by: userId, created_at: now().toISOString() })
-      goingMembers.filter((m) => m !== userId).forEach((m) => db.shares.push({ id: `s-${id}-${m}`, expense_id: id, user_id: m, guest_id: null, amount_cents: share, status: 'owed' }))
-      guests.forEach((g) => db.shares.push({ id: `s-${id}-${g.id}`, expense_id: id, user_id: null, guest_id: g.id, amount_cents: share, status: 'owed' }))
+      const e = findEvent(db, team.id, gameId)
+      if (e.cancelled) throw new DemoForbiddenError('game_cancelled')
+      if (new Date(e.starts_at).getTime() > now().getTime()) throw new DemoForbiddenError('game_not_started')
+      if (db.expenses.some((x) => x.event_id === e.id)) throw new DemoForbiddenError('already_recorded')
+      if (input.payerId !== userId && !role.isStaff) throw new DemoForbiddenError('not_staff')
+      const members = memberIds(db, team.id)
+      const { people, totalCents } = input
+      if (![input.payerId, ...people.map((p) => p.userId)].every((id) => members.includes(id))) throw new DemoForbiddenError('not_member')
+      const places = people.map((p) => Number(p.plays) + p.guests)
+      if (!people.length || places.some((n) => n < 1) || totalCents > 100_000 || totalCents < places.reduce((a, b) => a + b, 0)) throw new DemoForbiddenError('bad_expense')
+      if (!people.some((p) => p.userId !== input.payerId)) throw new DemoForbiddenError('nobody_to_split')
+      const id = `x-${crypto.randomUUID()}`
+      const amounts = splitCents(totalCents, places)
+      db.expenses.push({ id, team_id: team.id, event_id: e.id, description: 'Campo', total_cents: totalCents, paid_by: input.payerId, created_by: userId, created_at: now().toISOString() })
+      people.forEach((p, i) =>
+        db.shares.push({
+          id: `s-${id}-${p.userId}`,
+          expense_id: id,
+          user_id: p.userId,
+          guest_id: null,
+          plays: p.plays,
+          guests: p.guests,
+          amount_cents: amounts[i]!,
+          status: p.userId === input.payerId ? 'confirmed' : 'owed',
+        }),
+      )
+      return id
     })
   }
 
-  /** Admin: confirm a payment, or undo it. Member: "Já paguei", or undo it. */
-  async function setShare(shareId: string, status: ShareStatus) {
+  async function removePayment(paymentId: string) {
     await wait()
     store.write((state) => {
-      const { userId, role, db } = requireTeam(state)
+      const { userId, team, role, db } = requireTeam(state)
+      const x = findExpense(db, team.id, paymentId)
+      if (!canRemove(paymentVM(db, team, x, userId), role)) throw new DemoForbiddenError('not_payer')
+      db.expenses = db.expenses.filter((e) => e !== x)
+      db.shares = db.shares.filter((s) => s.expense_id !== x.id)
+    })
+  }
+
+  /** "Já paguei", or taking it back. */
+  async function claimPayment(paymentId: string, paid: boolean): Promise<ShareStatus> {
+    await wait()
+    return store.write((state) => {
+      const { userId, team, db } = requireTeam(state)
+      const share = db.shares.find((s) => s.expense_id === findExpense(db, team.id, paymentId).id && s.user_id === userId)
+      if (!share) throw new DemoForbiddenError('expense_not_found')
+      if (share.status !== 'confirmed') Object.assign(share, { status: paid ? 'claimed_paid' : 'owed', claimed: paid })
+      return share.status
+    })
+  }
+
+  async function settleShare(shareId: string, action: SettleAction) {
+    await wait()
+    store.write((state) => {
+      const { userId, team, role, db } = requireTeam(state)
       const share = db.shares.find((s) => s.id === shareId)
-      if (!share) throw new DemoForbiddenError('Unknown share')
-      const expense = db.expenses.find((x) => x.id === share.expense_id)!
-      const isPayer = expense.paid_by === userId || role.isAdmin
-      const isDebtor = share.user_id === userId
-      if (status === 'confirmed' && !isPayer) throw new DemoForbiddenError('Only the payer confirms')
-      if (status === 'claimed_paid' && !isDebtor) throw new DemoForbiddenError('Only the player claims')
-      if (status === 'owed' && !isPayer && !(isDebtor && share.status === 'claimed_paid')) throw new DemoForbiddenError('Not allowed')
-      share.status = status
+      if (!share) throw new DemoForbiddenError('expense_not_found')
+      const payment = paymentVM(db, team, findExpense(db, team.id, share.expense_id), userId)
+      if (!canSettle(payment, role, payment.shares.find((s) => s.id === shareId)!)) throw new DemoForbiddenError('not_payer')
+      if (action === 'received') share.status = 'confirmed'
+      else if (action === 'undo') share.status = share.claimed ? 'claimed_paid' : 'owed'
+      else if (share.status !== 'confirmed') Object.assign(share, { status: 'owed', claimed: false })
+    })
+  }
+
+  /** "Lembrar": nothing is really sent. */
+  async function remindPayment(paymentId: string): Promise<Reminder> {
+    await wait()
+    return store.write((state) => {
+      const { userId, team, role, db } = requireTeam(state)
+      const x = findExpense(db, team.id, paymentId)
+      const payment = paymentVM(db, team, x, userId)
+      if (!canRemind(payment, role)) throw new DemoForbiddenError('not_payer')
+      if (nextReminder({ remindedAt: x.reminded_at }, now().getTime())) throw new DemoForbiddenError('reminded_recently')
+      const people = payment.shares.filter((s) => s.userId && !s.isMe && s.inTeam && s.status === 'owed').length
+      if (people === 0) throw new DemoForbiddenError('nobody_owes')
+      x.reminded_at = now().toISOString()
+      return { people, withoutPush: 0, sendsAt: x.reminded_at }
     })
   }
 
@@ -998,7 +1021,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
   }
 
   return {
-    getHome,
     getGames,
     getGame,
     createGame,
@@ -1013,7 +1035,9 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     getTeam,
     getPolls,
     getPoll,
-    getMoney,
+    getPayments,
+    getPayment,
+    getPlan,
     getProfileExtras,
     setRsvp,
     remindGame,
@@ -1026,8 +1050,11 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     votePoll,
     createPoll,
     remindPoll,
-    registerPitch,
-    setShare,
+    recordPayment,
+    removePayment,
+    claimPayment,
+    settleShare,
+    remindPayment,
     activatePlan,
     savePrefs,
     getMyTeams,

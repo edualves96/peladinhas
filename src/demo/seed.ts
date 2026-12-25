@@ -1,3 +1,4 @@
+import type { ShareStatus } from '@/data/money'
 import { longDate } from '@/lib/format'
 import type { DemoDb, DemoEvent, DemoShare, DemoTeam, Position, Profile, RsvpStatus } from './types'
 
@@ -71,6 +72,20 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
   const events: DemoEvent[] = [
     gameEvent('e-past2', addDays(game, -14)),
     gameEvent('e-past1', addDays(game, -7)),
+    // Nobody has written down who paid for this one yet.
+    {
+      id: 'e-past-training',
+      team_id: team,
+      kind: 'training',
+      starts_at: iso(addDays(training, -7)),
+      ends_at: iso(addHours(addDays(training, -7), 1.5)),
+      venue_id: 'venue-parque',
+      min_players: 6,
+      cost_cents: 3000,
+      rsvp_deadline: iso(addHours(addDays(training, -7), -12)),
+      repeats: '',
+      series_id: null,
+    },
     gameEvent('e-next', game),
     {
       id: 'e-training',
@@ -91,23 +106,16 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
     ids.map((user_id) => ({ event_id, user_id, status, updated_at: iso(addDays(now, -1)) }))
   const pastTen = [me, 'u-tr', 'u-ma', 'u-af', 'u-bl', 'u-hc', 'u-nv', 'u-rp', 'u-db', 'u-ps']
 
-  // Last game: the admin paid €50 for the pitch, two players still owe their €5.
+  // Last game: I paid €50 for the pitch. Two players still owe their €5, and one of them says it's paid.
+  // The game before, Tiago paid and I'm the one who owes.
   const shares: DemoShare[] = []
-  const pitch = (expense_id: string, owing: string[]) =>
-    pastTen
-      .filter((id) => id !== me)
-      .forEach((user_id) =>
-        shares.push({
-          id: `s-${expense_id}-${user_id}`,
-          expense_id,
-          user_id,
-          guest_id: null,
-          amount_cents: 500,
-          status: owing.includes(user_id) ? 'owed' : 'confirmed',
-        }),
-      )
-  pitch('x-past1', ['u-db', 'u-ps'])
-  pitch('x-past2', [])
+  const pitch = (expense_id: string, statuses: Record<string, ShareStatus>) =>
+    pastTen.forEach((user_id) => {
+      const status = statuses[user_id] ?? 'confirmed'
+      shares.push({ id: `s-${expense_id}-${user_id}`, expense_id, user_id, guest_id: null, plays: true, guests: 0, amount_cents: 500, status, claimed: status === 'claimed_paid' })
+    })
+  pitch('x-past1', { 'u-db': 'claimed_paid', 'u-ps': 'owed' })
+  pitch('x-past2', { [me]: 'owed' })
 
   const pollCloses = addDays(now, 2)
   const dinnerFri = nextWeekdayAt(addDays(game, 1), 5, 20)
@@ -144,6 +152,7 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
     rsvps: [
       ...rsvp('e-past2', pastTen, 'going'),
       ...rsvp('e-past1', pastTen, 'going'),
+      ...rsvp('e-past-training', [me, 'u-tr', 'u-ma', 'u-hc', 'u-nv', 'u-ps', 'u-lg'], 'going'),
       ...rsvp('e-next', ['u-tr', 'u-ma', 'u-af', 'u-bl', 'u-hc', 'u-nv'], 'going'),
       ...rsvp('e-next', ['u-rp', 'u-db'], 'maybe'),
       ...rsvp('e-next', ['u-ft', 'u-lg'], 'not_going'),
@@ -180,7 +189,7 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
       ...['u-rp', 'u-db', 'u-ps', 'u-lg'].map((user_id) => ({ poll_id: 'p-time', user_id, option_id: 'pt-no' })),
     ],
     expenses: [
-      { id: 'x-past2', team_id: team, event_id: 'e-past2', description: 'Campo', total_cents: 5000, paid_by: me, created_at: iso(addDays(game, -14)) },
+      { id: 'x-past2', team_id: team, event_id: 'e-past2', description: 'Campo', total_cents: 5000, paid_by: 'u-tr', created_at: iso(addDays(game, -14)) },
       { id: 'x-past1', team_id: team, event_id: 'e-past1', description: 'Campo', total_cents: 5000, paid_by: me, created_at: iso(addDays(game, -7)) },
     ],
     shares,

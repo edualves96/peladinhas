@@ -119,6 +119,70 @@ isOneToOne: false
       referencedColumns: ["team_id","id"]
     }
                   ]
+                },"expense_shares": {
+                  Row: {
+                    "amount_cents": number,"changed_at": string,"claimed_at": string | null,"confirmed_at": string | null,"expense_id": string,"guests": number,"id": string,"name": string,"plays": boolean,"status": string,"team_id": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"changed_at": string,"claimed_at"?: string | null,"confirmed_at"?: string | null,"expense_id": string,"guests": number,"id"?: string,"name": string,"plays": boolean,"status"?: never,"team_id": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "amount_cents"?: number,"changed_at"?: string,"claimed_at"?: string | null,"confirmed_at"?: string | null,"expense_id"?: string,"guests"?: number,"id"?: string,"name"?: string,"plays"?: boolean,"status"?: never,"team_id"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_shares_expense_id_team_id_fkey"
+      columns: ["expense_id","team_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "expense_shares_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"expenses": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"event_id": string,"id": string,"paid_by": string | null,"payer_name": string,"reminded_at": string | null,"team_id": string,"total_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"event_id": string,"id"?: string,"paid_by"?: string | null,"payer_name": string,"reminded_at"?: string | null,"team_id": string,"total_cents": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"event_id"?: string,"id"?: string,"paid_by"?: string | null,"payer_name"?: string,"reminded_at"?: string | null,"team_id"?: string,"total_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_event_id_team_id_fkey"
+      columns: ["event_id","team_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "expenses_paid_by_fkey"
+      columns: ["paid_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"member_ratings": {
                   Row: {
                     "rated_by": string | null,"score": number,"team_id": string,"updated_at": string,"user_id": string
@@ -147,14 +211,14 @@ isOneToOne: true
                   ]
                 },"notifications": {
                   Row: {
-                    "about": string | null,"created_at": string,"event_id": string | null,"id": string,"payload": NonNullable<Json>,"poll_id": string | null,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
+                    "about": string | null,"created_at": string,"event_id": string | null,"expense_id": string | null,"id": string,"payload": NonNullable<Json>,"poll_id": string | null,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"expense_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"expense_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -162,6 +226,12 @@ isOneToOne: true
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_expense_id_fkey"
+      columns: ["expense_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notifications_poll_id_fkey"
@@ -411,6 +481,9 @@ isOneToOne: false
 "claim_notifications":
 { Args: { "p_key": string }; Returns: Json
                            },
+"claim_share":
+{ Args: { "p_age_seconds"?: number,"p_expense_id": string,"p_paid": boolean }; Returns: string
+                           },
 "create_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_kind": string,"p_min_players": number,"p_team_id": string,"p_time": string,"p_venue": string,"p_weekly": boolean }; Returns: string
                            },
@@ -419,6 +492,9 @@ isOneToOne: false
                            },
 "create_team":
 { Args: { "p_city": string,"p_name": string }; Returns: string
+                           },
+"delete_expense":
+{ Args: { "p_expense_id": string }; Returns: undefined
                            },
 "finish_notifications":
 { Args: { "p_key": string,"p_results": Json }; Returns: undefined
@@ -440,14 +516,25 @@ isOneToOne: false
 "push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"read_expense_notifications":
+{ Args: { "p_expense_id": string }; Returns: undefined
+                           },
 "read_notifications":
 { Args: { "p_event_id"?: string }; Returns: undefined
                            },
 "read_poll_notifications":
 { Args: { "p_poll_id": string }; Returns: undefined
                            },
+"record_expense":
+{ Args: { "p_event_id": string,"p_paid_by": string,"p_people": Json,"p_total_cents": number }; Returns: string
+                           },
 "remind_event":
 { Args: { "p_event_id": string }; Returns: {
+              "people": number,"sends_at": string,"without_push": number
+            }[]
+                           },
+"remind_expense":
+{ Args: { "p_expense_id": string }; Returns: {
               "people": number,"sends_at": string,"without_push": number
             }[]
                            },
@@ -484,6 +571,9 @@ isOneToOne: false
 { Args: { "p_age_seconds"?: number,"p_event_id": string,"p_status": string }; Returns: {
               "answered_at": string,"late": boolean,"status": string
             }[]
+                           },
+"settle_share":
+{ Args: { "p_action": string,"p_share_id": string }; Returns: string
                            },
 "stop_series":
 { Args: { "p_event_id": string }; Returns: undefined

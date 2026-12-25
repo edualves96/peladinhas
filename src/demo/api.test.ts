@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { answering, tally } from '@/data/games'
+import { answering, myStatus, tally } from '@/data/games'
+import { myDebt, mySummary, paymentTally } from '@/data/money'
 import { isClosed, pollTally } from '@/data/polls'
 import { createDemoApi } from './api'
 import { balanceSides } from './balance'
 import { createDemoClient } from './client'
-import { addNewPlayer } from './seed'
+import { addNewPlayer, SAMPLE_USER_ID } from './seed'
 import { createDemoStore, rollForward } from './store'
-import { memoryStorage } from './testing'
+import { memoryStorage, nextGame } from './testing'
 
 // A fixed "today": Saturday 19 December 2026, 12:00 local time.
 const SAT = new Date(2026, 11, 19, 12, 0)
@@ -18,13 +19,13 @@ const setup = (clock = () => SAT) => {
 describe('sample data', () => {
   it('puts the next game on the coming Thursday at 21:00, with 6 of 10 confirmed', async () => {
     const { api } = setup()
-    const home = await api.getHome()
-    if (!home.team) throw new Error('expected a team')
-    const next = new Date(home.nextGame!.startsAt)
+    const game = await nextGame(api)
+    const next = new Date(game.startsAt)
     expect(next.getDay()).toBe(4)
     expect(next.getHours()).toBe(21)
     expect(next.getDate()).toBe(24)
-    expect(home.nextGame).toMatchObject({ going: 6, maybe: 2, notGoing: 2, noAnswer: 2, missing: 4, myStatus: null, costPerPlayerCents: 500 })
+    expect(tally(game)).toEqual({ going: 6, maybe: 2, notGoing: 2, noAnswer: 2, missing: 4, costEachCents: 500 })
+    expect(myStatus(game)).toBeNull()
   })
 
   it('moves every date a week on per full week, so the next game is never in the past', () => {
@@ -84,11 +85,13 @@ describe('attendance', () => {
   it('counts my vote, and clearing it takes it back', async () => {
     const { api } = setup()
     await api.setRsvp('e-next', 'going')
-    let home = await api.getHome()
-    expect(home.team && home.nextGame).toMatchObject({ going: 7, missing: 3, myStatus: 'going', noAnswer: 1 })
+    let game = await nextGame(api)
+    expect(tally(game)).toMatchObject({ going: 7, missing: 3, noAnswer: 1 })
+    expect(myStatus(game)).toBe('going')
     await api.setRsvp('e-next', null)
-    home = await api.getHome()
-    expect(home.team && home.nextGame).toMatchObject({ going: 6, myStatus: null })
+    game = await nextGame(api)
+    expect(tally(game).going).toBe(6)
+    expect(myStatus(game)).toBeNull()
   })
 
   it('turns invited players into guests of the game once they "accept"', async () => {
@@ -195,57 +198,91 @@ describe("captain's score", () => {
   })
 })
 
-describe('money', () => {
-  it("splits the plan by the actual member count and the pitch by who's going", async () => {
-    const { api, store } = setup()
-    let money = await api.getMoney()
-    expect(money.plan).toMatchObject({ memberCount: 12, perMemberCents: 83 })
-    store.write((s) => void addNewPlayer(s.db, 'new-1', SAT))
-    store.write((s) => void (s.db.profiles['new-1'] = { id: 'new-1', display_name: 'Novo', position: null, locale: 'pt-PT', email_alerts: true, created_at: '', updated_at: '' }))
-    money = await api.getMoney()
-    expect(money.plan).toMatchObject({ memberCount: 13, perMemberCents: 77 })
+describe('payments', () => {
+  const people = (...ids: string[]) => ids.map((userId) => ({ userId, plays: true, guests: 0 }))
 
-    await api.setRsvp('e-next', 'going')
-    money = await api.getMoney()
-    if (money.kind !== 'admin') throw new Error('expected the admin view')
-    expect(money.canRegister).toMatchObject({ eventId: 'e-next', going: 7 })
-    await api.registerPitch('e-next')
-    money = await api.getMoney()
-    if (money.kind !== 'admin') throw new Error('expected the admin view')
-    const latest = money.expenses[0]!
-    expect(latest.payers).toHaveLength(6)
-    expect(latest.perPlayerCents).toBe(714)
+  it('starts with one I paid, one I owe, and a training nobody has written down', async () => {
+    const { api } = setup()
+    const data = await api.getPayments()
+    expect(data.payments.map((p) => [p.payer.name, p.payer.isMe, paymentTally(p).paid, myDebt(p)?.status])).toEqual([['Jogador Demo', true, 7, undefined], ['Tiago R.', false, 8, 'owed']])
+    expect(data.payments.map((p) => p.shares.reduce((sum, s) => sum + s.amountCents, 0))).toEqual([5000, 5000])
+    expect(data.unpaid.map((g) => [g.id, g.costCents])).toEqual([['e-past-training', 3000]])
+    expect(mySummary(data)).toEqual({ oweCents: 500, claimedCents: 0, owedToMeCents: 1000, toConfirm: 1, toRecord: 1 })
   })
 
-  it('a member claims, only the admin confirms', async () => {
-    const { api, client, store } = setup()
+  it('records one, to the cent, with guests on whoever brought them', async () => {
+    const { api } = setup()
+    const id = await api.recordPayment('e-past-training', { payerId: SAMPLE_USER_ID, totalCents: 3000, people: [...people(SAMPLE_USER_ID, 'u-tr', 'u-ma', 'u-hc', 'u-nv'), { userId: 'u-ps', plays: true, guests: 1 }] })
+    const { payment } = await api.getPayment(id)
+    expect(payment.shares.reduce((sum, s) => sum + s.amountCents, 0)).toBe(3000)
+    expect(payment.shares.find((s) => s.userId === 'u-ps')!.amountCents).toBeGreaterThanOrEqual(856)
+    expect(payment.shares[0]).toMatchObject({ isMe: true, isPayer: true, status: 'confirmed' })
+    expect((await api.getPayments()).unpaid).toEqual([])
+    expect((await api.getGame('e-past-training')).game.paymentId).toBe(id)
+    await expect(api.recordPayment('e-past-training', { payerId: SAMPLE_USER_ID, totalCents: 3000, people: people('u-tr') })).rejects.toThrow('already_recorded')
+  })
+
+  it('refuses what the database would refuse', async () => {
+    const { api, store } = setup()
+    const input = { payerId: SAMPLE_USER_ID, totalCents: 3000, people: people(SAMPLE_USER_ID, 'u-tr') }
+    await expect(api.recordPayment('e-next', input)).rejects.toThrow('game_not_started')
+    await expect(api.recordPayment('e-past-training', { ...input, people: people(SAMPLE_USER_ID) })).rejects.toThrow('nobody_to_split')
+    await expect(api.recordPayment('e-past-training', { ...input, totalCents: 1 })).rejects.toThrow('bad_expense')
+    await expect(api.recordPayment('e-past-training', { ...input, people: people('stranger') })).rejects.toThrow('not_member')
+    store.write((s) => void (s.signedInAs = 'u-tr'))
+    await expect(api.recordPayment('e-past-training', input)).rejects.toThrow('not_staff')
+  })
+
+  it('a member says they paid, and whoever paid the pitch confirms, undoes or refuses it', async () => {
+    const { api, store } = setup()
     const actAs = (userId: string) => store.write((s) => void (s.signedInAs = userId))
-    await client.auth.signOut()
-    const id = (await client.auth.signInAsNewPlayer())!.user.id
-    await client.from('profiles').upsert({ id, display_name: 'Novo', position: 'mid' }).select('*').single()
-    await api.setRsvp('e-next', 'going')
-    await client.auth.signInAsSample()
-    await api.registerPitch('e-next')
+    const share = async (userId: string) => (await api.getPayment('x-past1')).payment.shares.find((s) => s.userId === userId)!
+    actAs('u-ps')
+    await expect(api.settleShare((await share('u-ps')).id, 'received')).rejects.toThrow('not_payer')
+    expect(await api.claimPayment('x-past1', true)).toBe('claimed_paid')
+    actAs(SAMPLE_USER_ID)
+    const { id } = await share('u-ps')
+    await api.settleShare(id, 'received')
+    expect((await share('u-ps')).status).toBe('confirmed')
+    await api.settleShare(id, 'undo')
+    expect((await share('u-ps')).status).toBe('claimed_paid')
+    await api.settleShare(id, 'not_received')
+    expect((await share('u-ps')).status).toBe('owed')
+    await api.settleShare(id, 'received')
+    actAs('u-ps')
+    expect(await api.claimPayment('x-past1', false)).toBe('confirmed')
+  })
 
-    actAs(id)
-    let mine = await api.getMoney()
-    if (mine.kind !== 'member') throw new Error('expected the member view')
-    const debt = mine.debts[0]!
-    expect(debt.status).toBe('owed')
-    expect(mine.owedCents).toBe(debt.amountCents)
-    await expect(api.setShare(debt.shareId, 'confirmed')).rejects.toThrow()
-    await api.setShare(debt.shareId, 'claimed_paid')
+  it("doesn't let the admin confirm their own part, reminds once in 12 hours, and deletes", async () => {
+    const { api } = setup()
+    const mine = myDebt((await api.getPayment('x-past2')).payment)!
+    await expect(api.settleShare(mine.id, 'received')).rejects.toThrow('not_payer')
+    expect(await api.remindPayment('x-past1')).toMatchObject({ people: 1 })
+    await expect(api.remindPayment('x-past1')).rejects.toThrow('reminded_recently')
+    await expect(api.remindPayment('x-past2')).rejects.toThrow('nobody_owes')
+    await api.removePayment('x-past1')
+    expect((await api.getPayments()).unpaid.map((g) => g.id)).toContain('e-past1')
+  })
 
-    await client.auth.signInAsSample()
-    const admin = await api.getMoney()
-    if (admin.kind !== 'admin') throw new Error('expected the admin view')
-    expect(admin.expenses[0]!.payers.find((p) => p.shareId === debt.shareId)!.status).toBe('claimed_paid')
-    await api.setShare(debt.shareId, 'confirmed')
+  it('still opens what was saved before guests were counted on whoever brought them', async () => {
+    const { api, store } = setup()
+    store.write(({ db }) => {
+      db.guests.push({ id: 'g-old', event_id: 'e-past1', name: 'Carlos N.', position: null, user_id: null, added_by: SAMPLE_USER_ID })
+      db.shares = db.shares.filter((s) => s.expense_id === 'x-past1' && s.user_id !== SAMPLE_USER_ID).map(({ id, expense_id, user_id, guest_id, amount_cents, status }) => ({ id, expense_id, user_id, guest_id, amount_cents, status }))
+      db.shares.push({ id: 's-old', expense_id: 'x-past1', user_id: null, guest_id: 'g-old', amount_cents: 500, status: 'owed' })
+    })
+    const { payment } = await api.getPayment('x-past1')
+    expect(payment.shares.find((s) => s.id === 's-old')).toMatchObject({ name: 'Carlos N.', isPayer: false, plays: true, guests: 0 })
+    await api.settleShare('s-old', 'received')
+    expect(paymentTally((await api.getPayment('x-past1')).payment)).toMatchObject({ people: 10, paid: 8 })
+  })
 
-    actAs(id)
-    mine = await api.getMoney()
-    if (mine.kind !== 'member') throw new Error('expected the member view')
-    expect(mine.owedCents).toBe(0)
+  it('splits the plan by the actual member count', async () => {
+    const { api, store } = setup()
+    expect(await api.getPlan()).toMatchObject({ memberCount: 12, perMemberCents: 83 })
+    store.write((s) => void addNewPlayer(s.db, 'new-1', SAT))
+    store.write((s) => void (s.db.profiles['new-1'] = { id: 'new-1', display_name: 'Novo', position: null, locale: 'pt-PT', email_alerts: true, created_at: '', updated_at: '' }))
+    expect(await api.getPlan()).toMatchObject({ memberCount: 13, perMemberCents: 77 })
   })
 })
 

@@ -7,7 +7,7 @@ import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { isOpen, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
 import { useGame, useGameAction, useGames } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
-import { dateValue, everyWeekday, time as timeOf } from '@/lib/format'
+import { dateValue, eurosText, everyWeekday, parseEuros, time as timeOf } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 
 const DAY = 86_400_000
@@ -57,7 +57,6 @@ function suggestedDate(): string {
 }
 
 const labelClass = 'flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-soft'
-const eurosText = (cents: number) => (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')
 
 /** One form for both: with `game` it changes that one, with `team` it makes a new one. */
 function GameForm({ game, team }: { game?: GameVM; team?: GamesVM }) {
@@ -95,12 +94,12 @@ function GameForm({ game, team }: { game?: GameVM; team?: GamesVM }) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const euros = Number(price.trim().replace(',', '.') || '0')
+    const costCents = parseEuros(price || '0')
     const min = Number(minPlayers)
     if (!date || !time) return setError(t('gameForm.errorDate'))
     if (venue.trim().length < 2) return setError(t('gameForm.errorVenue'))
     if (!Number.isInteger(min) || min < 2 || min > 30) return setError(t('gameForm.errorMin'))
-    if (!Number.isFinite(euros) || euros < 0 || euros > 1000) return setError(t('gameForm.errorPrice'))
+    if (costCents === null || costCents > 100_000) return setError(t('gameForm.errorPrice'))
     setError(null)
     const input: GameInput = {
       date,
@@ -109,7 +108,7 @@ function GameForm({ game, team }: { game?: GameVM; team?: GamesVM }) {
       venue: venue.trim(),
       address: address.trim(),
       minPlayers: min,
-      costCents: Math.round(euros * 100),
+      costCents,
       deadlineHours: deadline,
     }
     const open = (eventId: string) => void navigate({ to: '/jogo/$eventId', params: { eventId }, replace: true })

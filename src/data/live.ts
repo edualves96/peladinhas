@@ -13,6 +13,7 @@ const REFUSALS = [
   'not_staff', 'bad_date', 'too_many_games', 'game_not_found', 'game_started', 'game_cancelled',
   'not_your_guest', 'too_many_guests', 'reminded_recently', 'quiet_hours', 'nobody_to_remind',
   'poll_not_found', 'poll_closed', 'too_many_polls',
+  'game_not_started', 'already_recorded', 'bad_expense', 'nobody_to_split', 'expense_not_found', 'not_payer', 'bad_action', 'nobody_owes',
 ]
 
 export function toError(error: { code?: string; message: string }): Error {

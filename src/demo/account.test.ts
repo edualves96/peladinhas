@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { tally } from '@/data/games'
 import { normaliseCode, type NewTeam } from '@/data/teams'
 import { createDemoApi } from './api'
 import { createDemoClient } from './client'
 import { createDemoStore, DEMO_STORAGE_KEY } from './store'
-import { memoryStorage } from './testing'
+import { memoryStorage, nextGame } from './testing'
 
 // The whole "Criar conta" path. Fixed "today": Saturday 19 December 2026, 12:00 local time.
 const SAT = new Date(2026, 11, 19, 12, 0)
@@ -64,7 +65,7 @@ describe('account by email and code', () => {
   it('starts with no team, but with the "Aberto para jogo" settings', async () => {
     const { api, signUp } = setup()
     await signUp('ana@exemplo.pt')
-    expect((await api.getHome()).team).toBeNull()
+    expect(await api.getMyTeams()).toEqual([])
     expect((await api.getProfileExtras()).prefs).not.toBeNull()
     await expect(api.getTeam()).rejects.toThrow()
   })
@@ -75,15 +76,16 @@ describe('creating a team', () => {
     const { api, signUp } = setup()
     await signUp('ana@exemplo.pt')
     await api.createTeam(TEAM)
-    const home = await api.getHome()
-    if (!home.team) throw new Error('expected a team')
-    expect(home.team.name).toBe('Amigos da Bola')
-    expect(home.role).toEqual({ isAdmin: true, isCaptain: true, isStaff: true })
-    const start = new Date(home.nextGame!.startsAt)
+    const { team, role, games } = await api.getGames()
+    expect(team.name).toBe('Amigos da Bola')
+    expect(role).toEqual({ isAdmin: true, isCaptain: true, isStaff: true })
+    const game = await nextGame(api)
+    const start = new Date(game.startsAt)
     expect([start.getDay(), start.getDate(), start.getHours(), start.getMinutes()]).toEqual([2, 22, 20, 30])
-    expect(home.nextGame).toMatchObject({ repeats: 'todas as terças', going: 0, missing: 10, costCents: 4000, venueName: 'Pavilhão' })
-    expect(home.upcoming).toHaveLength(3)
-    expect((await api.getMoney()).plan).toMatchObject({ trialDaysLeft: 15, memberCount: 1 })
+    expect(game).toMatchObject({ repeats: true, costCents: 4000, venue: { name: 'Pavilhão' } })
+    expect(tally(game)).toMatchObject({ going: 0, missing: 10 })
+    expect(games).toHaveLength(4)
+    expect(await api.getPlan()).toMatchObject({ trialDaysLeft: 15, memberCount: 1 })
   })
 
   it('refuses a team with missing or wrong details, and a second team', async () => {
@@ -108,25 +110,13 @@ describe('creating a team', () => {
     expect(team.canSimulateJoins).toBe(false)
     await api.simulateJoins()
     expect((await api.getTeam()).members).toHaveLength(10)
-    const home = await api.getHome()
-    expect(home.team && home.nextGame).toMatchObject({ going: 6, maybe: 1, notGoing: 1, noAnswer: 2 })
+    expect(tally(await nextGame(api))).toMatchObject({ going: 6, maybe: 1, notGoing: 1, noAnswer: 2 })
 
     await client.auth.signInAsSample()
     expect((await api.getTeam()).members).toHaveLength(12)
     expect((await api.getTeam()).canSimulateJoins).toBe(false)
     await expect(api.simulateJoins()).rejects.toThrow()
     expect(JSON.stringify(store.read().db.events.filter((e) => e.team_id === 'team-quintas'))).toBe(before)
-  })
-
-  it("can't register a pitch when only the person paying is going", async () => {
-    const { api, signUp } = setup()
-    await signUp('ana@exemplo.pt')
-    await api.createTeam(TEAM)
-    const home = await api.getHome()
-    if (!home.team) throw new Error('expected a team')
-    await api.setRsvp(home.nextGame!.id, 'going')
-    const money = await api.getMoney()
-    expect(money.kind === 'admin' && money.canRegister?.going).toBe(0)
   })
 })
 

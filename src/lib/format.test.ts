@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateValue, everyWeekday, longDate, relativeDay, time } from './format'
+import { dateValue, eurosText, everyWeekday, longDate, parseEuros, relativeDay, time } from './format'
 
 // Whatever the time zone of the phone (or of the computer running this), games are in Portugal time.
 describe('dates in Portugal', () => {
@@ -20,5 +20,15 @@ describe('dates in Portugal', () => {
     expect(relativeDay('2027-03-27T10:00:00Z', saturday)).toBe('hoje')
     expect(relativeDay('2027-03-28T22:30:00Z', saturday)).toBe('amanhã')
     expect(relativeDay('2027-03-28T23:30:00Z', saturday)).toBe('seg 29 mar')
+  })
+})
+
+describe('prices', () => {
+  it('reads what people type', () => {
+    expect(['50', '12,50', '12.5', ' €50 ', '0', '0,05'].map(parseEuros)).toEqual([5000, 1250, 1250, 5000, 0, 5])
+    expect(['', 'x', '1,234', '-5', '5,', '1.000,00', '1e3'].map(parseEuros)).toEqual(Array(7).fill(null))
+  })
+  it('writes them back the same way', () => {
+    expect([5000, 1250, 5].map(eurosText)).toEqual(['50', '12,50', '0,05'])
   })
 })

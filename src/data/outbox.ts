@@ -2,9 +2,9 @@ import { createStore, del, set, values } from 'idb-keyval'
 import { RefusedError } from './teams'
 import type { RsvpStatus } from './games'
 
-// Answers waiting to be sent, to games and to polls: one outbox for each. Every answer goes through
+// Answers waiting to be sent, to games, to polls and about payments: one outbox for each. Every answer goes through
 // here, with or without signal: it's saved on the device first, shown at once, and deleted when the
-// server has it. Only the latest answer to each game or poll is kept.
+// server has it. Only the latest answer about each game, poll or payment is kept.
 
 export interface Vote {
   userId: string
@@ -22,6 +22,12 @@ export interface PollVote extends Vote {
   optionId: string | null
 }
 
+/** "Já paguei", or taking it back. */
+export interface PaidClaim extends Vote {
+  paymentId: string
+  paid: boolean
+}
+
 export type Pending<V extends Vote> = V & {
   /** True once it's clear it isn't going through right now. False while a normal send is under way. */
   waiting: boolean
@@ -34,7 +40,7 @@ export interface OutboxStorage<V extends Vote> {
 }
 
 interface OutboxOptions<V extends Vote, TAnswer> {
-  /** Which game or poll it answers. */
+  /** Which game, poll or payment it's about. */
   about(vote: V): string
   storage: OutboxStorage<V>
   /** Returns the answer that counts now. */
@@ -165,7 +171,7 @@ export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, on
     },
     flush,
     pending: () => pending,
-    /** Why the last answer to this game or poll didn't count, if the server said no. */
+    /** Why the last answer about this game, poll or payment didn't count, if the server said no. */
     refusal: (id: string, aboutId: string) => refusals.get(outboxKey(id, aboutId)) ?? null,
     subscribe(listener: () => void) {
       listeners.add(listener)
@@ -190,6 +196,8 @@ function deviceStorage<V extends Vote>(database: string, about: (vote: V) => str
 
 const aboutGame = (vote: GameVote) => vote.gameId
 const aboutPoll = (vote: PollVote) => vote.pollId
+const aboutPayment = (claim: PaidClaim) => claim.paymentId
 /** Where each kind is kept. Phones may have unsent answers in here: never change a name or what's inside. */
 export const gameVotes = () => ({ about: aboutGame, storage: deviceStorage('5aside-outbox', aboutGame) })
 export const pollVotes = () => ({ about: aboutPoll, storage: deviceStorage('5aside-outbox-polls', aboutPoll) })
+export const paidClaims = () => ({ about: aboutPayment, storage: deviceStorage('5aside-outbox-payments', aboutPayment) })

@@ -83,6 +83,15 @@ export function euros(cents: number): string {
   return `€${value}`
 }
 
+/** The same for a price field: "50", "12,50" */
+export const eurosText = (cents: number) => (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')
+
+/** What was typed in a price field, in cents. Null when it isn't a price. */
+export function parseEuros(text: string): number | null {
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(text.replace(/[€\s]/g, ''))
+  return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null
+}
+
 /** "Tiago R." → "TR", "Jogador Demo" → "JD" */
 export function initials(name: string): string {
   const parts = name.replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean)
