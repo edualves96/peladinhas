@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMinus, IconPlus } from '@/components/icons'
-import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
+import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { answering, type GameVM, type PlayerVM } from '@/data/games'
 import { MAX_GUESTS_EACH, splitCents, type PaymentInput } from '@/data/money'
 import { useGame, usePaymentAction } from '@/data/queries'
@@ -25,13 +25,16 @@ export function RecordPaymentPage({ eventId }: { eventId: string }) {
   const state = answering(game)
   return (
     <DetailScreen header={<PageHeader title={t('recordPayment.title')} back={<PaymentsBackLink />} />}>
-      {state === 'started' || state === 'over' ? <RecordForm game={game} role={role} checking={detail.isFetching && !detail.isFetchedAfterMount} /> : <Notice tone="warn">{t(game.cancelled ? 'errors.game_cancelled' : 'errors.game_not_started')}</Notice>}
+      {state === 'started' || state === 'over' ? <RecordForm game={game} role={role} checking={detail.isFetching && !detail.isFetchedAfterMount} retry={detail.isError ? () => void detail.refetch() : undefined} /> : <Notice tone="warn">{t(game.cancelled ? 'errors.game_cancelled' : 'errors.game_not_started')}</Notice>}
     </DetailScreen>
   )
 }
 
-/** `checking`: still showing the copy saved on this device. Nobody should be charged from old answers. */
-function RecordForm({ game, role, checking }: { game: GameVM; role: Role; checking: boolean }) {
+/**
+ * Nobody should be charged from old answers, so nothing is saved from the copy kept on this device:
+ * `checking` while the current one is on its way, `retry` when it didn't come.
+ */
+function RecordForm({ game, role, checking, retry }: { game: GameVM; role: Role; checking: boolean; retry?: () => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline() || IS_DEMO
@@ -76,7 +79,7 @@ function RecordForm({ game, role, checking }: { game: GameVM; role: Role; checki
         <div className="mt-1.5 text-[13px] text-muted">{[t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training'), time(game.startsAt), game.venue.name].join(' · ')}</div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-end gap-3">
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-soft">
           {t('recordPayment.price')}
           <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} autoComplete="off" />
@@ -126,7 +129,15 @@ function RecordForm({ game, role, checking }: { game: GameVM; role: Role; checki
 
       {error ? <ErrorText>{error}</ErrorText> : <ErrorNotice error={record.error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
-      <PrimaryButton type="submit" disabled={!online || checking || record.isPending}>
+      {online && retry && (
+        <div className="flex flex-col gap-2">
+          <ErrorText>{t('app.loadError')}</ErrorText>
+          <SecondaryButton type="button" onClick={retry} disabled={checking}>
+            {t('profile.retry')}
+          </SecondaryButton>
+        </div>
+      )}
+      <PrimaryButton type="submit" disabled={!online || checking || !!retry || record.isPending}>
         {t('recordPayment.save')}
       </PrimaryButton>
     </form>

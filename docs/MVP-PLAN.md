@@ -110,6 +110,7 @@ Each milestone ends with something you can install and use. The real group start
 - Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: recording with guests, "Já paguei", "Recebi", "Não recebi", undoing, reminding and deleting.
 - Tested without signal: a "Já paguei" that arrived later, one that arrived after the payment was already confirmed, and one for a payment deleted meanwhile.
 - The three alerts were delivered to simulated phones.
+- The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
 - Still to do: a real payment with the team, and a payment alert on a real phone.
 
 ## M6 — Find a player
