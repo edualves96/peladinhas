@@ -106,7 +106,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the person who paid the pitch stops chasing people by hand.
 
-**Status (2026-12-25): built and tested on a computer, not live yet.** Going live is step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+**Status (2026-12-25): built and tested, and the live database and alert sender are ready. The app itself isn't live yet.** Going live is step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
 - Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: recording with guests, "Já paguei", "Recebi", "Não recebi", undoing, reminding and deleting.
 - Tested without signal: a "Já paguei" that arrived later, one that arrived after the payment was already confirmed, and one for a payment deleted meanwhile.
 - The three alerts were delivered to simulated phones.
