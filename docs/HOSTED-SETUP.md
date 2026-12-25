@@ -198,5 +198,5 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the payment alerts before there are any. Done on 2026-12-25, 22:05 UTC: same code as tested, strangers refused, and the database gets a normal reply.
 2. ✅ **Claude** updates the live database (migration `20261225203000_payments`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. Done on 2026-12-25, 22:07 UTC: the live database matches the tested one exactly, and visitors are refused.
-3. **You** merge the M5 pull request, once its three checks are green.
+3. ✅ **You** merge the M5 pull request, once its three checks are green. Done on 2026-12-25 (pull request 9): https://5aside.site has Pagamentos, and a browser with the old version installed updated by itself in 4 seconds.
 4. **You** record who paid the pitch after a real game, and someone taps "Já paguei" on their phone.

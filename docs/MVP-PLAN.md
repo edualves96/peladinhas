@@ -106,12 +106,12 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the person who paid the pitch stops chasing people by hand.
 
-**Status (2026-12-25): built and tested, and the live database and alert sender are ready. The app itself isn't live yet.** Going live is step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+**Status (2026-12-25): live.** Pull request 9 is merged and https://5aside.site runs it. Still to check on a real phone: a payment alert, and "Já paguei" without signal (step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
 - Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: recording with guests, "Já paguei", "Recebi", "Não recebi", undoing, reminding and deleting.
 - Tested without signal: a "Já paguei" that arrived later, one that arrived after the payment was already confirmed, and one for a payment deleted meanwhile.
 - The three alerts were delivered to simulated phones.
 - The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
-- Still to do: a real payment with the team, and a payment alert on a real phone.
+- Still to do: a real payment with the team.
 
 ## M6 — Find a player
 
