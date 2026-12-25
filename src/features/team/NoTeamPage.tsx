@@ -7,8 +7,8 @@ import { ErrorText, Logo, SecondaryButton, TextInput } from '@/components/ui'
 import { normaliseCode } from '@/data/teams'
 import { IS_DEMO } from '@/lib/demoMode'
 
-/** Início and Equipa before having a team: create one, or join with an invite. */
-export function NoTeamPage({ tab }: { tab: 'home' | 'team' }) {
+/** Início, Equipa and Pagamentos before having a team: create one, or join with an invite. */
+export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const profile = useCurrentProfile()
@@ -27,8 +27,8 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' }) {
       <span className="lg:hidden">
         <Logo />
       </span>
-      <h1 className="m-0 mt-4 font-display text-[34px] font-bold leading-none lg:mt-0">{tab === 'home' ? t('home.hello', { name: profile.display_name }) : t('nav.team')}</h1>
-      <p className="m-0 mt-2 text-sm text-muted">{t(tab === 'home' ? 'noTeam.intro' : 'noTeam.introTeam')}</p>
+      <h1 className="m-0 mt-4 font-display text-[34px] font-bold leading-none lg:mt-0">{tab === 'home' ? t('home.hello', { name: profile.display_name }) : t(`nav.${tab}`)}</h1>
+      <p className="m-0 mt-2 text-sm text-muted">{t(tab === 'home' ? 'noTeam.intro' : tab === 'team' ? 'noTeam.introTeam' : 'noTeam.introMoney')}</p>
     </header>
   )
 

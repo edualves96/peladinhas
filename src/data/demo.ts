@@ -1,5 +1,6 @@
 import { getDemoApi } from '@/demo/api'
 import type { GamesApi } from './games'
+import type { MoneyApi } from './money'
 import type { PollsApi } from './polls'
 import type { TeamsApi } from './teams'
 
@@ -46,5 +47,19 @@ export const demoPolls = (): PollsApi => {
     createPoll: (_teamId, input) => demo.createPoll(input),
     vote: (pollId, optionId) => demo.votePoll(pollId, optionId),
     remind: (pollId) => demo.remindPoll(pollId),
+  }
+}
+
+/** The pitch money from the demo. */
+export const demoMoney = (): MoneyApi => {
+  const demo = getDemoApi()
+  return {
+    getPayments: () => demo.getPayments(),
+    getPayment: (paymentId) => demo.getPayment(paymentId),
+    record: (gameId, input) => demo.recordPayment(gameId, input),
+    remove: (paymentId) => demo.removePayment(paymentId),
+    claim: (paymentId, paid) => demo.claimPayment(paymentId, paid),
+    settle: (shareId, action) => demo.settleShare(shareId, action),
+    remind: (paymentId) => demo.remindPayment(paymentId),
   }
 }

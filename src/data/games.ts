@@ -25,7 +25,7 @@ export interface GuestVM {
   name: string
   initials: string
   /** Who brought them. Null when it isn't a teammate we can name. */
-  addedBy: { name: string; isMe: boolean } | null
+  addedBy: { id: string; name: string; isMe: boolean } | null
   canRemove: boolean
 }
 
@@ -45,6 +45,8 @@ export interface GameVM {
   venue: { name: string; address: string }
   costCents: number
   minPlayers: number
+  /** What was paid for it, once someone writes it down. Missing in copies saved on the device before M5. */
+  paymentId?: string | null
   /** Everyone in the team, me first. */
   players: PlayerVM[]
   guests: GuestVM[]

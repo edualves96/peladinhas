@@ -8,12 +8,12 @@ import { useOnline } from '@/lib/useOnline'
 
 interface Props {
   remindedAt?: string | null
-  /** When it's too late to answer: a game starts, a poll closes. */
-  until: string
+  /** When it's too late to answer: a game starts, a poll closes. Never, for a payment. */
+  until?: string
   remind: Pick<UseMutationResult<Reminder, Error, void>, 'data' | 'error' | 'isPending' | 'mutate'>
 }
 
-/** "Lembrar", in a game or a poll: the captain or admin nudges whoever hasn't answered, once every 12 hours. */
+/** "Lembrar", in a game, a poll or a payment: nudges whoever hasn't answered, or still owes, once every 12 hours. */
 export function RemindButton({ remindedAt, until, remind }: Props) {
   const { t } = useTranslation()
   const online = useOnline()
@@ -30,7 +30,7 @@ export function RemindButton({ remindedAt, until, remind }: Props) {
         {sent && `${waits ? t('remind.waits', { count: sent.people, ...moment(sent.sendsAt) }) : t('remind.sent', { count: sent.people })} `}
         {!!sent?.withoutPush && `${t('remind.withoutPush', { count: sent.withoutPush })} `}
         {!sent && `${t('remind.already', moment(remindedAt!))} `}
-        {next.getTime() < new Date(until).getTime() && t('remind.again', moment(next))}
+        {(!until || next.getTime() < new Date(until).getTime()) && t('remind.again', moment(next))}
       </p>
     )
   }

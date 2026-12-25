@@ -7,6 +7,7 @@ import { Card, Logo } from '@/components/ui'
 import { myStatus, tally, type GameVM } from '@/data/games'
 import { useGames, useMyTeams, useTeamData } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
+import { MoneyCard } from '@/features/money/PaymentsPage'
 import { BellLink } from '@/features/notifications/BellLink'
 import { PushPrompt } from '@/features/notifications/PushSettings'
 import { PollsSection } from '@/features/polls/PollsSection'
@@ -14,9 +15,8 @@ import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { TeamSwitcher } from '@/features/team/TeamSwitcher'
 import { IS_DEMO } from '@/lib/demoMode'
 import { dayOfMonth, euros, monthShort, time, weekdayShort } from '@/lib/format'
-import { DemoHomeExtras } from './DemoHomeExtras'
 
-/** Início: the next game and my answer, what comes after it, and the team's polls. */
+/** Início: the next game and my answer, what comes after it, payments with something left to do, and the team's polls. */
 export function HomePage() {
   const teams = useMyTeams()
   if (!teams.data) return <LoadingScreen query={teams} />
@@ -83,8 +83,8 @@ function WithTeam() {
               ))}
             </section>
           )}
+          <MoneyCard />
           <PollsSection />
-          {IS_DEMO && <DemoHomeExtras />}
         </div>
       </div>
       <div className="lg:hidden">

@@ -6,7 +6,9 @@ import { FindPlayerPage } from '@/features/game/FindPlayerPage'
 import { EditGamePage, NewGamePage } from '@/features/game/GameFormPage'
 import { GamePage } from '@/features/game/GamePage'
 import { HomePage } from '@/features/home/HomePage'
-import { MoneyPage } from '@/features/money/MoneyPage'
+import { PaymentPage } from '@/features/money/PaymentPage'
+import { PaymentsPage } from '@/features/money/PaymentsPage'
+import { RecordPaymentPage } from '@/features/money/RecordPaymentPage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NewPollPage } from '@/features/polls/NewPollPage'
 import { PollPage } from '@/features/polls/PollPage'
@@ -61,14 +63,30 @@ const pollRoute = createRoute({
   },
 })
 const newPollRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sondagens/nova', component: NewPollPage })
-const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, newGameRoute, gameRoute, editGameRoute, pollRoute, newPollRoute] as const
+const paymentsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pagamentos', component: PaymentsPage })
+const paymentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pagamentos/$paymentId',
+  component: function Payment() {
+    const { paymentId } = paymentRoute.useParams()
+    return <PaymentPage key={paymentId} paymentId={paymentId} />
+  },
+})
+const recordPaymentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pagamentos/registar/$eventId',
+  component: function RecordPayment() {
+    const { eventId } = recordPaymentRoute.useParams()
+    return <RecordPaymentPage key={eventId} eventId={eventId} />
+  },
+})
+const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, newGameRoute, gameRoute, editGameRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute] as const
 
 /** Alerts are real only: the demo sends none. */
 const createAlertRoutes = () => [createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage })] as const
 
-/** The screens past M4. Only built into the demo for now; each milestone moves its screens into the real app. */
+/** The screens past M5. Only built into the demo for now; each milestone moves its screens into the real app. */
 function createDemoRoutes() {
-  const moneyRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pagamentos', component: MoneyPage })
   const findRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/jogo/$eventId/encontrar',
@@ -83,7 +101,7 @@ function createDemoRoutes() {
       return <BalancePage eventId={balanceRoute.useParams().eventId} />
     },
   })
-  return [moneyRoute, findRoute, balanceRoute] as const
+  return [findRoute, balanceRoute] as const
 }
 
 // IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.

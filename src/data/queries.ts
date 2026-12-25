@@ -5,18 +5,20 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { clearCache, queryClient } from '@/lib/queryClient'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
-import { demoGames, demoPolls, demoTeams } from './demo'
+import { demoGames, demoMoney, demoPolls, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
 import { liveGames } from './liveGames'
+import { liveMoney } from './liveMoney'
 import { livePolls } from './livePolls'
-import { getAlerts, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
-import { createOutbox, gameVotes, outboxKey, pollVotes, type GameVote, type Pending, type PollVote } from './outbox'
+import { withMyStatus, withUnsentClaim, type MoneyApi, type PaymentDetailVM, type PaymentsVM, type PaymentVM } from './money'
+import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
+import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
 import { withMyVote, withUnsentVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
-// Data for the screens beyond login. Teams (M1), games (M2) and polls (M4) come from the real database,
-// or from the demo in the demo build. Money and the rest still exist only in the demo: as each
+// Data for the screens beyond login. Teams (M1), games (M2), polls (M4) and payments (M5) come from the
+// real database, or from the demo in the demo build. The rest still exists only in the demo: as each
 // milestone lands, its hooks move up to the first part.
 
 function useUserKey() {
@@ -194,6 +196,59 @@ export function useRemindPoll(pollId: string) {
   })
 }
 
+// ---------- payments: real and demo ----------
+
+const money = (): MoneyApi => (IS_DEMO ? demoMoney() : liveMoney)
+
+/** What was paid for the pitch in the team on screen, and who still owes. With my unsent "Já paguei" already in place. */
+export const usePayments = () => {
+  const key = useUserKey()
+  const userId = key[1]
+  const current = useCurrentTeamId(userId)
+  const pending = usePendingClaims()
+  const query = withoutRefused(
+    useQuery({
+      ...live,
+      queryKey: [...key, 'payments', current],
+      queryFn: async () => {
+        const data = await money().getPayments(current)
+        // As with games: each one is also saved on its own, so any of them opens without signal.
+        for (const payment of data.payments) queryClient.setQueryData<PaymentDetailVM>([...key, 'payment', payment.id], { team: data.team, role: data.role, payment })
+        return data
+      },
+    }),
+  )
+  const data = useMemo(() => query.data && { ...query.data, payments: query.data.payments.map((p) => withPendingClaim(p, pending, userId)) }, [query.data, pending, userId])
+  return { ...query, data }
+}
+
+export const usePayment = (paymentId: string) => {
+  const key = useUserKey()
+  const userId = key[1]
+  const pending = usePendingClaims()
+  const query = withoutRefused(useQuery({ ...live, queryKey: [...key, 'payment', paymentId], queryFn: () => money().getPayment(paymentId) }))
+  const data = useMemo(() => query.data && { ...query.data, payment: withPendingClaim(query.data.payment, pending, userId) }, [query.data, pending, userId])
+  return { ...query, data }
+}
+
+/** Runs one change to a payment (not "Já paguei", see useClaim), then refreshes what's on screen. */
+export function usePaymentAction<TArgs extends unknown[], TResult>(run: (api: MoneyApi, ...args: TArgs) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (args: TArgs) => run(money(), ...args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
+/** "Lembrar" for a payment: whoever paid, the captain and the admin. */
+export function useRemindPayment(paymentId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => money().remind(paymentId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
 // ---------- alerts: real only ----------
 
 /** The bell. */
@@ -206,7 +261,7 @@ export const useAlerts = () => {
 export function useReadAlerts(about: AlertsAbout) {
   const queryClient = useQueryClient()
   const alerts = useAlerts()
-  const unread = alerts.data?.some((a) => a.unread && (about === 'all' || ('gameId' in about ? a.eventId === about.gameId : a.pollId === about.pollId))) ?? false
+  const unread = alerts.data?.some((a) => a.unread && isAbout(a, about)) ?? false
   const { mutate } = useMutation({
     mutationFn: async () => void (!IS_DEMO && (await markAlertsRead(about))),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['app'], predicate: (q) => q.queryKey[2] === 'alerts' }),
@@ -258,12 +313,29 @@ const pollOutbox = createOutbox({
   },
 })
 
-const outboxes = [gameOutbox, pollOutbox]
+const claimOutbox = createOutbox({
+  ...paidClaims(),
+  online,
+  send: (claim) => money().claim(claim.paymentId, claim.paid, claim.tappedAt),
+  onSent: async (claim, status) => {
+    const key = ['app', claim.userId]
+    await queryClient.cancelQueries({ queryKey: key })
+    const put = (payment: PaymentVM): PaymentVM => (payment.id === claim.paymentId ? withMyStatus(payment, status) : payment)
+    queryClient.setQueriesData<PaymentsVM>({ queryKey: [...key, 'payments'] }, (old) => old && { ...old, payments: old.payments.map(put) })
+    queryClient.setQueriesData<PaymentDetailVM>({ queryKey: [...key, 'payment'] }, (old) => old && { ...old, payment: put(old.payment) })
+    void queryClient.invalidateQueries({ queryKey: key })
+  },
+})
+
+const outboxes = [gameOutbox, pollOutbox, claimOutbox]
 
 const usePendingVotes = () => useSyncExternalStore(gameOutbox.subscribe, gameOutbox.pending)
 const usePendingPollVotes = () => useSyncExternalStore(pollOutbox.subscribe, pollOutbox.pending)
+const usePendingClaims = () => useSyncExternalStore(claimOutbox.subscribe, claimOutbox.pending)
 
 const withPendingVote = (poll: PollVM, pending: ReadonlyMap<string, Pending<PollVote>>, userId: string) => withUnsentVote(poll, pending.get(outboxKey(userId, poll.id)))
+
+const withPendingClaim = (payment: PaymentVM, pending: ReadonlyMap<string, Pending<PaidClaim>>, userId: string) => withUnsentClaim(payment, pending.get(outboxKey(userId, payment.id)))
 
 function withPending(game: GameVM, pending: ReadonlyMap<string, Pending<GameVote>>, userId: string): GameVM {
   const vote = pending.get(outboxKey(userId, game.id))
@@ -296,6 +368,18 @@ export function useVote(pollId: string) {
   }
 }
 
+/** The same, for "Já paguei" in one payment. */
+export function useClaim(paymentId: string) {
+  const userId = useUserKey()[1]
+  const claim = usePendingClaims().get(outboxKey(userId, paymentId))
+  const refusal = useSyncExternalStore(claimOutbox.subscribe, () => claimOutbox.refusal(userId, paymentId))
+  return {
+    claim: (paid: boolean) => void claimOutbox.add({ userId, paymentId, paid, tappedAt: Date.now() }),
+    waiting: claim?.waiting ?? false,
+    refusal,
+  }
+}
+
 /** Sends unsent answers when the app opens, comes back to the front, gets signal or renews the login. */
 export function useSendAnswers(userId: string, accessToken: string) {
   useEffect(() => {
@@ -316,7 +400,7 @@ export function useSendAnswers(userId: string, accessToken: string) {
 /** For logging out: whether some answers would be lost, and forgetting them. */
 export function useUnsentAnswers() {
   const userId = useUserKey()[1]
-  const pending = [...usePendingVotes().values(), ...usePendingPollVotes().values()]
+  const pending = [...usePendingVotes().values(), ...usePendingPollVotes().values(), ...usePendingClaims().values()]
   return { any: pending.some((v) => v.userId === userId), forget: () => outboxes.forEach((outbox) => outbox.clear(userId)) }
 }
 
@@ -330,10 +414,6 @@ export function useDemoLiveData() {
   useEffect(() => demo().subscribe(() => void queryClient.invalidateQueries({ queryKey: ['app'] })), [queryClient])
 }
 
-export const useHome = () => {
-  const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'home'], queryFn: () => demo().getHome() })
-}
 export const useEventDetail = (eventId: string) => {
   const key = useUserKey()
   return withoutRefused(useQuery({ ...options, queryKey: [...key, 'event', eventId], queryFn: () => demo().getEvent(eventId) }))
@@ -346,9 +426,9 @@ export const useBalance = (eventId: string, seed: number) => {
   const key = useUserKey()
   return useQuery({ ...options, queryKey: [...key, 'balance', eventId, seed], queryFn: () => demo().getBalance(eventId, seed) })
 }
-export const useMoney = () => {
+export const usePlan = () => {
   const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'money'], queryFn: () => demo().getMoney() })
+  return useQuery({ ...options, queryKey: [...key, 'plan'], queryFn: () => demo().getPlan() })
 }
 export const useProfileExtras = () => {
   const key = useUserKey()

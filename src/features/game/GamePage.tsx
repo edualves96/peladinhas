@@ -13,6 +13,7 @@ import { euros, everyWeekday, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
 import { DemoGameExtras, DemoRemindButton } from './DemoGameExtras'
+import { GamePayment } from './GamePayment'
 
 function RemindGame({ game }: { game: GameVM }) {
   return <RemindButton remindedAt={game.remindedAt} until={game.startsAt} remind={useRemind(game.id)} />
@@ -103,6 +104,7 @@ export function GamePage({ eventId }: { eventId: string }) {
         </Panel>
       )}
 
+      <GamePayment game={game} />
       {IS_DEMO && <DemoGameExtras detail={detail.data} />}
 
       {groups.map(({ status, label, dot }) => {
