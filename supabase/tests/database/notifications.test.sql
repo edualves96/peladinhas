@@ -3,7 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(130);
 
--- On this computer there may be alerts, devices and a sender already (seed.sql). These tests start without any.
+-- On this computer there may be teams, alerts, devices and a sender already (seed.sql). These tests start without any.
+delete from public.teams;
 delete from public.notifications;
 delete from private.push_subscriptions;
 delete from vault.secrets where name in ('notifications_url', 'vapid_public', 'vapid_private');

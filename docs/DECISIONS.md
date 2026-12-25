@@ -1,6 +1,6 @@
 # 5aside — Product decisions
 
-Last updated 2026-12-23.
+Last updated 2026-12-25.
 
 ## Name (decided by the owner, 2026-12-22)
 
@@ -67,13 +67,32 @@ Last updated 2026-12-23.
   - The admin pays through Stripe Checkout (card and MB WAY).
   - Monthly because more features will be added over time.
 - **The split is tracking only.** The app shows each member their share ("Deves €1 ao admin"), and members pay the admin directly.
-- **Pitch rental is tracking only** (who has paid, who owes). The app never holds or moves money between members.
+- **Pitch rental is tracking only** (who has paid, who owes). The app never holds or moves money between members. The rules are [below](#pitch-money).
 - **Team size:** up to 15 members. Extra slots are paid (price to be decided).
 - **Guests** (one-off players with no account) don't count towards the limit and don't need an account.
 - **Tournaments (v4):** 5aside teams get a discount on entry.
 - **Why one payer:** Stripe's EEA card rate is about 1.5% + €0.25 per charge.
   - Ten €1 charges cost about €2.65 in fees.
   - One €10 charge costs about €0.40.
+
+## Pitch money
+
+**The five rules (decided by the owner, 2026-12-25):**
+
+1. **Who records it:** any member can say they paid ("paguei eu"). The captain and the admin can also record it for someone else.
+2. **Who shares the cost:** the list starts with everyone who said "Vou", plus guests. Whoever records it can add or remove people before saving, because some don't show up and others come without answering.
+3. **Guests:** whoever brought them pays for them ("tu + 1 convidado").
+4. **Who sees it:** the whole team sees who has paid, as with votes.
+5. **Alerts:** one when it's recorded, and one 3 days later to whoever still owes. "Lembrar quem falta" works for whoever paid, the captain and the admin, once every 12 hours. Nothing between 23:00 and 09:00, and never by email.
+
+**Told to the owner with those rules, without objection:**
+
+- It can only be recorded once the game has started. The price comes from the game and can be changed.
+- The parts add up to exactly what was paid, so some people may pay a cent more than others.
+- Debts from different games stay separate. If two people owe each other, both show.
+- "Já paguei" and a confirmation can both be undone.
+- Someone who leaves the team still shows as owing.
+- The €10/month plan isn't part of this.
 
 ## Privacy (find a player)
 
@@ -139,6 +158,19 @@ Each player picks one:
 - **An answer can still change after that, until the game starts**, but it's marked as late so the captain notices.
 - **Any member can add a guest** to a game, and their name shows next to the guest. Only the captain, the admin or whoever added the guest can remove them.
 - **The pitch is a typed name and address**, with an "Abrir no mapa" button. The exact map pin waits for "find a player" (M6), which is what needs it.
+
+## Decided while building the pitch money (2026-12-25, to be confirmed by the owner)
+
+- **Whoever paid confirms, or the admin.** The captain can record, remind and delete, but doesn't confirm money that isn't theirs.
+- Whoever paid can also mark someone as paid who never tapped "Já paguei" (cash in hand), or answer "não recebi".
+- **To correct a mistake, it's deleted and recorded again.** Whoever recorded it, whoever paid, the captain and the admin can. The marks of who had paid are lost, and the app says how many before deleting.
+- Whoever paid also gets the first alert when someone else recorded it for them, because they're the one who confirms. They aren't alerted each time someone taps "Já paguei": that shows on Início and on Pagamentos.
+- Someone who says they've paid stops getting reminders, even before it's confirmed.
+- **Names are kept as they were that day**, so a debt still says whose it is after someone leaves the team. In games and polls the name goes.
+- Someone who has left can't open the payment any more and isn't reminded. Whoever paid marks it when the money arrives.
+- The app says "Deves €5 a João", without "ao" or "à", because it doesn't know which one is right for each person.
+- Games from the last 30 days that had a price and aren't recorded yet show on Pagamentos, trainings included. A game without a price can be recorded from its own page.
+- A cancelled game can't be recorded.
 
 ## Decided while building polls (2026-12-23, to be confirmed by the owner)
 
