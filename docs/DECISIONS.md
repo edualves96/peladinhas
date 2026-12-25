@@ -98,7 +98,18 @@ Last updated 2026-12-25.
 
 - "Aberto para jogo" is opt-in. Switching it off removes the user from search.
 - Only an approximate home location is stored (rounded to roughly 1 km).
-- Other users see a distance range ("~3 km"), never an address.
+- Other users see a distance range ("2 a 5 km"), never an address.
+
+Decided by the owner on 2026-12-25, for M6:
+
+- **The captain or the admin marks each pitch on the map**, once. Until then, whoever taps "Encontrar jogador" is told the pitch isn't marked yet.
+- **An invited player sees** the team's name, who invited them, the day and time, the pitch, the price and how many are going. They don't see the names of the other players.
+- **First to accept gets the place.** When the game reaches its minimum, the other invites close and those players are told it's full.
+- **A found player pays their own part.** They see the price before accepting, and in Pagamentos they only see their own part.
+- **Adults only.** People confirm they're 18 or older when they switch on "Aberto para jogo".
+- **Alerts:** the invited player gets a notification. Whoever invited them and the captain are told when they accept or drop out later. No emails, so strangers can't fill anyone's inbox. Nothing between 23:00 and 09:00.
+- The search shows "menos de 2 km", "2 a 5 km" or "5 a 10 km", so nobody can work out where someone lives. It shows games played, not an attendance percentage.
+- Someone without a team can switch on "Aberto para jogo" too.
 
 ## Phases
 

@@ -144,6 +144,6 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
 | M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
-| M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
+| M6 | Map and address search provider | **Decided:** OpenFreeMap for the map and Photon for the address search. No account or key. Neither promises to stay available, so the pitch can also be marked by tapping the map |
 | M3 | Web Push library for the Edge Function | **Decided:** `@block65/webcrypto-web-push` for the encryption, with our own signature |
 | M4 | Who can create polls | **Decided:** admin and captain |
