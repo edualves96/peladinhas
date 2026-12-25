@@ -147,7 +147,8 @@ Each player picks one:
 - A poll open for one day has no 24-hour reminder: it would arrive together with the news of the poll. "Lembrar quem falta" still works.
 - Nobody is reminded twice about the same poll within 2 hours.
 - Tapping your own option again takes the vote back.
-- A closed poll stays on Início for 7 days, so everyone sees how it ended. After that it only opens from its link or alert.
+- **Polls show on Início and on Equipa** (above the members), the same list in both. You asked for Equipa on 2026-12-25. "Back" from a poll returns to the one it was opened from, and to Início from an alert or a shared link.
+- A closed poll stays in that list for 7 days, so everyone sees how it ended. After that it only opens from its link or alert.
 - Someone who leaves the team stops counting in open polls. Closed ones keep their vote, without the name.
 - Someone who joins after a poll closed doesn't show up as missing a vote.
 - **Not built yet:** deleting a poll, closing it early or correcting a typo.
