@@ -161,7 +161,7 @@ Each player picks one:
 
 ## Decided while building the pitch money (2026-12-25, to be confirmed by the owner)
 
-- **Whoever paid confirms, or the admin.** The captain can record, remind and delete, but doesn't confirm money that isn't theirs.
+- **Whoever paid confirms, or the admin.** The admin can't confirm their own part, unless whoever paid has left the team. The captain can record, remind and delete, but doesn't confirm money that isn't theirs.
 - Whoever paid can also mark someone as paid who never tapped "Já paguei" (cash in hand), or answer "não recebi".
 - **To correct a mistake, it's deleted and recorded again.** Whoever recorded it, whoever paid, the captain and the admin can. The marks of who had paid are lost, and the app says how many before deleting.
 - Whoever paid also gets the first alert when someone else recorded it for them, because they're the one who confirms. They aren't alerted each time someone taps "Já paguei": that shows on Início and on Pagamentos.

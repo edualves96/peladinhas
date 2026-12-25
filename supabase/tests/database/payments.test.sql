@@ -1,7 +1,7 @@
 -- The pitch money: who can record it, how it's split, who confirms, and who gets told (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(123);
+select plan(124);
 
 -- On this computer there may be teams, alerts, devices and a sender already. These tests start without any.
 delete from public.teams;
@@ -177,7 +177,8 @@ select pg_temp.act_as(5);
 select throws_ok($$ select public.claim_share(pg_temp.id('first'), true) $$, 'P0001', 'expense_not_found', 'someone with no part in it has nothing to pay');
 select throws_ok($$ select public.settle_share(pg_temp.share('first', 1), 'received') $$, '42501', 'not_payer', 'nor can they confirm someone else''s');
 select pg_temp.act_as(1);
-select throws_ok($$ select public.settle_share(pg_temp.share('second', 1), 'nonsense') $$, '23514', 'bad_action', 'only what''s expected');
+select throws_ok($$ select public.settle_share(pg_temp.share('second', 2), 'nonsense') $$, '23514', 'bad_action', 'only what''s expected');
+select throws_ok($$ select public.settle_share(pg_temp.share('second', 1), 'received') $$, '42501', 'not_payer', 'not even the admin confirms their own part');
 select pg_temp.act_as(2);
 select throws_ok($$ select public.settle_share(pg_temp.share('first', 1), 'received') $$, '42501', 'not_payer', 'the captain doesn''t confirm money that isn''t theirs');
 select throws_ok($$ select public.settle_share(pg_temp.share('first', 2), 'received') $$, '42501', 'not_payer', 'least of all their own part');

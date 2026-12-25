@@ -261,7 +261,8 @@ begin
 end;
 $$;
 
-/* Whoever paid the pitch, or the admin, says whether the money arrived:
+/* Whoever paid the pitch, or the admin, says whether the money arrived. The admin can't confirm their own
+   part, unless whoever paid has left the team and there's nobody else to do it.
    - received: it did, whether or not the person had said so;
    - undo: that was a mistake. It goes back to how it was before;
    - not_received: they said "Já paguei", but it didn't. */
@@ -276,10 +277,13 @@ declare
   v_share public.expense_shares;
 begin
   v_expense := private.lock_expense((select expense_id from public.expense_shares where id = p_share_id));
-  if v_user is distinct from v_expense.paid_by and not exists (select 1 from public.teams where id = v_expense.team_id and admin_id = v_user) then
+  select * into strict v_share from public.expense_shares where id = p_share_id for update;
+  if v_user is distinct from v_expense.paid_by and (
+    not exists (select 1 from public.teams where id = v_expense.team_id and admin_id = v_user)
+    or (v_share.user_id = v_user and exists (select 1 from public.team_members where team_id = v_expense.team_id and user_id = v_expense.paid_by))
+  ) then
     raise exception 'not_payer' using errcode = '42501';
   end if;
-  select * into strict v_share from public.expense_shares where id = p_share_id for update;
   if v_share.user_id = v_expense.paid_by or p_action is null or p_action not in ('received', 'undo', 'not_received') then
     raise exception 'bad_action' using errcode = '23514';
   end if;
