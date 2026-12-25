@@ -65,7 +65,7 @@ export interface PollsApi {
 }
 
 export const MAX_OPTIONS = 6
-/** How long a closed poll stays on Início, so people can see how it ended. */
+/** How long a closed poll stays on Início and Equipa, so people can see how it ended. */
 export const SHOW_CLOSED_MS = 7 * 24 * 60 * 60 * 1000
 
 const closes = (poll: PollVM) => new Date(poll.closesAt).getTime()

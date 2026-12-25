@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
+import { DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPlus } from '@/components/icons'
 import { isClosed, pollTally } from '@/data/polls'
@@ -8,6 +8,8 @@ import { usePoll, useReadAlerts, useRemindPoll, useVote } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { relativeDay, time } from '@/lib/format'
+import { usePollsFrom } from '@/lib/pollsFrom'
+import { PollsBackLink } from './PollsBackLink'
 
 /** One poll: my vote, everyone's, and who's missing. */
 export function PollPage({ pollId }: { pollId: string }) {
@@ -15,6 +17,7 @@ export function PollPage({ pollId }: { pollId: string }) {
   const detail = usePoll(pollId)
   const { vote, waiting, refusal } = useVote(pollId)
   const remind = useRemindPoll(pollId)
+  const from = usePollsFrom()
   useReadAlerts({ pollId })
 
   if (!detail.data) return <LoadingScreen query={detail} />
@@ -25,16 +28,7 @@ export function PollPage({ pollId }: { pollId: string }) {
   const late = refusal === 'poll_closed' || (waiting && closed)
   const author = poll.author && [poll.author.isMe ? t('common.you') : poll.author.name, poll.author.role && `(${t(`common.${poll.author.role}`).toLowerCase()})`].filter(Boolean).join(' ')
 
-  const header = (
-    <PageHeader
-      title={t('poll.title', { team: team.name })}
-      back={
-        <Link to="/" aria-label={t('common.back')} className={backLinkClass}>
-          <BackIcon />
-        </Link>
-      }
-    />
-  )
+  const header = <PageHeader title={t('poll.title', { team: team.name })} back={<PollsBackLink />} />
 
   return (
     <DetailScreen
@@ -43,6 +37,7 @@ export function PollPage({ pollId }: { pollId: string }) {
         role.isStaff ? (
           <Link
             to="/sondagens/nova"
+            state={{ from }}
             className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[15px] font-semibold hover:border-muted"
           >
             <IconPlus />

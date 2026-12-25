@@ -6,6 +6,7 @@ import { IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { useMyTeams, useSetRating, useTeamAction, useTeamData } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
+import { PollsSection } from '@/features/polls/PollsSection'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
 import { NoTeamPage } from './NoTeamPage'
@@ -13,7 +14,7 @@ import { SimulateJoins } from './SimulateJoins'
 import { TeamSwitcher } from './TeamSwitcher'
 import { initials, monthShort, time, weekdayPlural, year } from '@/lib/format'
 
-/** Members, roles and the captain's player score. Without a team, how to get one. */
+/** Polls, members, roles and the captain's player score. Without a team, how to get one. */
 export function TeamPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -117,6 +118,8 @@ export function TeamPage() {
       <ErrorNotice error={failed} />
 
       {IS_DEMO && canSimulateJoins && <SimulateJoins />}
+
+      <PollsSection from="team" />
 
       <section aria-labelledby="mem" className="flex flex-col">
         <div className="mb-1.5 flex items-baseline justify-between">

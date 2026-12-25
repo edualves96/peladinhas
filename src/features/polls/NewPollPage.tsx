@@ -1,14 +1,16 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
+import { DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPlus } from '@/components/icons'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { MAX_OPTIONS, type PollInput } from '@/data/polls'
 import { usePollAction, usePolls } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
+import { usePollsFrom } from '@/lib/pollsFrom'
 import { useOnline } from '@/lib/useOnline'
+import { PollsBackLink } from './PollsBackLink'
 
 const CLOSES = [1, 2, 3, 7] as const
 
@@ -16,6 +18,7 @@ const CLOSES = [1, 2, 3, 7] as const
 export function NewPollPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const from = usePollsFrom()
   const online = useOnline() || IS_DEMO
   const polls = usePolls()
   const create = usePollAction((api, teamId: string, input: PollInput) => api.createPoll(teamId, input))
@@ -24,16 +27,7 @@ export function NewPollPage() {
   const [closesIn, setClosesIn] = useState<(typeof CLOSES)[number]>(2)
   const [error, setError] = useState<string | null>(null)
 
-  const header = (
-    <PageHeader
-      title={t('newPoll.title')}
-      back={
-        <Link to="/" aria-label={t('common.back')} className={backLinkClass}>
-          <BackIcon />
-        </Link>
-      }
-    />
-  )
+  const header = <PageHeader title={t('newPoll.title')} back={<PollsBackLink />} />
   if (!polls.data) return <LoadingScreen query={polls} />
   const { team, role } = polls.data
   if (!role.isStaff) {
@@ -52,7 +46,7 @@ export function NewPollPage() {
     if (new Set(filled.map((o) => o.toLowerCase())).size < filled.length) return setError(t('newPoll.errorSame'))
     setError(null)
     create.mutate([team.id, { question: question.trim(), options: filled, closesInDays: closesIn }], {
-      onSuccess: (id) => void navigate({ to: '/sondagem/$pollId', params: { pollId: id }, replace: true }),
+      onSuccess: (id) => void navigate({ to: '/sondagem/$pollId', params: { pollId: id }, state: { from }, replace: true }),
     })
   }
 

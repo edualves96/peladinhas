@@ -7,6 +7,7 @@ import { Logo, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
 import { UnreadBadge } from '@/features/notifications/UnreadBadge'
 import { IS_DEMO } from '@/lib/demoMode'
+import { usePollsFrom } from '@/lib/pollsFrom'
 
 /** Small uppercase heading above a block, as in the mockup. */
 export function SectionLabel({ children, id, className = '' }: { children: ReactNode; id?: string; className?: string }) {
@@ -98,9 +99,11 @@ function useCurrentPath() {
 function useTabs() {
   const { t } = useTranslation()
   const current = useCurrentPath()
+  const onPoll = current.startsWith('/sondage')
+  const fromTeam = usePollsFrom() === 'team'
   return [
-    { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || current.startsWith('/sondage') },
-    { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') },
+    { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || (onPoll && !fromTeam) },
+    { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') || (onPoll && fromTeam) },
     // Payments arrive in M5; until then only the demo has them.
     ...(IS_DEMO ? ([{ to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') }] as const) : []),
     { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },

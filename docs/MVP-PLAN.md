@@ -96,6 +96,7 @@ Each milestone ends with something you can install and use. The real group start
 **Status (2026-12-24): live.** Pull request 6 is merged and https://5aside.site runs it. Still to check on a real phone: a poll alert, and a vote without signal (step 11 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
 - Tested with two people logged in at once, with votes given without signal (one that arrived, and two that came after the poll closed), and with alerts sent to simulated phones.
 - Still to do: a real vote without signal on a real phone.
+- 2026-12-25: polls also show on Equipa. Tested on a computer with the local database, with an admin, a captain and a plain member, on phone and computer sizes, and without signal.
 
 ## M5 — Pitch money
 
