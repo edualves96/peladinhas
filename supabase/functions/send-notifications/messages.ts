@@ -14,8 +14,11 @@ export type AlertType =
   | 'poll_created'
   | 'poll_reminder'
   | 'poll_reminder_manual'
+  | 'expense_created'
+  | 'expense_reminder'
+  | 'expense_reminder_manual'
 
-/** Written by private.event_payload() in the database, or by private.notify_poll() for a poll. */
+/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, or by private.notify_expense() for a payment. */
 export interface AlertPayload {
   team?: string
   kind?: 'game' | 'training'
@@ -31,6 +34,12 @@ export interface AlertPayload {
   /** Polls only. */
   question?: string
   closes_at?: string
+  /** Payments only. No amount when it goes to whoever paid for the pitch. */
+  payer?: string
+  total_cents?: number
+  amount_cents?: number
+  plays?: boolean
+  guests?: number
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -58,6 +67,9 @@ function when(iso: string) {
   }
 }
 
+/** "€5", "€4,17" */
+const euros = (cents: number) => `€${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2).replace('.', ',')}`
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function alertText(type: AlertType, payload: AlertPayload): { title: string; body: string } {
@@ -71,6 +83,17 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       title: `${payload.team}: ${news ? 'nova sondagem' : type === 'poll_reminder' ? 'falta o teu voto' : 'estão à espera do teu voto'}`,
       body: `${payload.question} · ${news ? 'Vota até' : 'Fecha'} ${closes.day}, ${closes.time}.`,
     }
+  }
+  if (type === 'expense_created' || type === 'expense_reminder' || type === 'expense_reminder_manual') {
+    const { team, payer, total_cents = 0, amount_cents, plays = true, guests = 0 } = payload
+    const pitch = `campo de ${when(payload.starts_at!).day}`
+    if (amount_cents === undefined) return { title: `${team}: pagaste o ${pitch}`, body: `Ficou registado: ${euros(total_cents)}. Confirma na app quando te pagarem.` }
+    // "a João", because "ao" or "à" would be a guess.
+    const debt = `deves ${euros(amount_cents)} a ${payer}`
+    const paid = 'toca em «Já paguei».'
+    if (type !== 'expense_created') return { title: type === 'expense_reminder' ? `Ainda ${debt}` : `Lembrete: ${debt}`, body: `${team} · ${pitch}. Se já pagaste, ${paid}` }
+    const brought = `${guests} ${guests === 1 ? 'convidado' : 'convidados'}`
+    return { title: `${team}: ${debt}`, body: `${capital(pitch)}${guests === 0 ? '' : plays ? ` (tu + ${brought})` : ` (${brought})`}. Quando pagares, ${paid}` }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
@@ -117,5 +140,5 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
 }
 
 /** Where a tap leads, inside the app. */
-export const alertPath = (eventId: string | null, pollId?: string | null) =>
-  eventId ? `/jogo/${eventId}` : pollId ? `/sondagem/${pollId}` : '/notificacoes'
+export const alertPath = (eventId: string | null, pollId?: string | null, expenseId?: string | null) =>
+  eventId ? `/jogo/${eventId}` : pollId ? `/sondagem/${pollId}` : expenseId ? `/pagamentos/${expenseId}` : '/notificacoes'

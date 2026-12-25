@@ -41,6 +41,23 @@ describe('alertText', () => {
     expect(alertText('poll_reminder_manual', poll).title).toBe('Quintas FC: estão à espera do teu voto')
   })
 
+  it('says what someone owes for the pitch, and to whom', () => {
+    const debt: AlertPayload = { team: 'Quintas FC', kind: 'game', starts_at: game.starts_at, payer: 'João', total_cents: 5000, amount_cents: 500, plays: true, guests: 0 }
+    expect(alertText('expense_created', debt)).toEqual({ title: 'Quintas FC: deves €5 a João', body: 'Campo de qui 24 dez. Quando pagares, toca em «Já paguei».' })
+    expect(alertText('expense_created', { ...debt, amount_cents: 834, guests: 1 })).toEqual({
+      title: 'Quintas FC: deves €8,34 a João', body: 'Campo de qui 24 dez (tu + 1 convidado). Quando pagares, toca em «Já paguei».',
+    })
+    expect(alertText('expense_created', { ...debt, plays: false, guests: 2 }).body).toContain('(2 convidados)')
+    expect(alertText('expense_reminder', debt)).toEqual({ title: 'Ainda deves €5 a João', body: 'Quintas FC · campo de qui 24 dez. Se já pagaste, toca em «Já paguei».' })
+    expect(alertText('expense_reminder_manual', debt).title).toBe('Lembrete: deves €5 a João')
+  })
+
+  it('tells whoever paid that it was recorded for them', () => {
+    expect(alertText('expense_created', { team: 'Quintas FC', kind: 'game', starts_at: game.starts_at, payer: 'João', total_cents: 5050 })).toEqual({
+      title: 'Quintas FC: pagaste o campo de qui 24 dez', body: 'Ficou registado: €50,50. Confirma na app quando te pagarem.',
+    })
+  })
+
   it('says when a game is off, and back on', () => {
     expect(alertText('event_cancelled', game)).toEqual({ title: 'Quintas FC: jogo cancelado', body: 'Era qui 24 dez, 21:00 · Campo do Bairro.' })
     expect(alertText('event_restored', game).title).toBe('Quintas FC: afinal há jogo')
@@ -65,6 +82,7 @@ describe('alertText', () => {
   it('opens the game, or the bell when there is none', () => {
     expect(alertPath('abc')).toBe('/jogo/abc')
     expect(alertPath(null, 'xyz')).toBe('/sondagem/xyz')
+    expect(alertPath(null, null, 'pay')).toBe('/pagamentos/pay')
     expect(alertPath(null)).toBe('/notificacoes')
   })
 })
