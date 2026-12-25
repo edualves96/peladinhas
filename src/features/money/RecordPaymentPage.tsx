@@ -25,12 +25,13 @@ export function RecordPaymentPage({ eventId }: { eventId: string }) {
   const state = answering(game)
   return (
     <DetailScreen header={<PageHeader title={t('recordPayment.title')} back={<PaymentsBackLink />} />}>
-      {state === 'started' || state === 'over' ? <RecordForm game={game} role={role} /> : <Notice tone="warn">{t(game.cancelled ? 'errors.game_cancelled' : 'errors.game_not_started')}</Notice>}
+      {state === 'started' || state === 'over' ? <RecordForm game={game} role={role} checking={detail.isFetching && !detail.isFetchedAfterMount} /> : <Notice tone="warn">{t(game.cancelled ? 'errors.game_cancelled' : 'errors.game_not_started')}</Notice>}
     </DetailScreen>
   )
 }
 
-function RecordForm({ game, role }: { game: GameVM; role: Role }) {
+/** `checking`: still showing the copy saved on this device. Nobody should be charged from old answers. */
+function RecordForm({ game, role, checking }: { game: GameVM; role: Role; checking: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline() || IS_DEMO
@@ -125,7 +126,7 @@ function RecordForm({ game, role }: { game: GameVM; role: Role }) {
 
       {error ? <ErrorText>{error}</ErrorText> : <ErrorNotice error={record.error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
-      <PrimaryButton type="submit" disabled={!online || record.isPending}>
+      <PrimaryButton type="submit" disabled={!online || checking || record.isPending}>
         {t('recordPayment.save')}
       </PrimaryButton>
     </form>

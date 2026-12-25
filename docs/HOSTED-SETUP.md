@@ -21,6 +21,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 9. [Install on your phone and log in](#9-install-on-your-phone-and-log-in) (you, then Claude checks)
 10. [Turn on notifications](#10-turn-on-notifications) (M3: Claude and you)
 11. [Put polls online](#11-put-polls-online) (M4: Claude, then you)
+12. [Put payments online](#12-put-payments-online) (M5: Claude, then you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -190,3 +191,12 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 2. ✅ **Claude** updates the live database (migration `20261223105503_polls`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. Done on 2026-12-24, 16:10 UTC: the live database matches the tested one exactly, and visitors are refused.
 3. ✅ **You** merge the M4 pull request. Done on 2026-12-24 (pull request 6): https://5aside.site has polls, and a browser with the old version installed updated by itself.
 4. **You** create a poll with the team, and vote once with the phone in flight mode.
+
+## 12. Put payments online
+
+In this order. Until the merge, the live app keeps working as it is: it ignores what it doesn't know.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the payment alerts before there are any.
+2. **Claude** updates the live database (migration `20261225203000_payments`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+3. **You** merge the M5 pull request, once its three checks are green.
+4. **You** record who paid the pitch after a real game, and someone taps "Já paguei" on their phone.

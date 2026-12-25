@@ -169,7 +169,9 @@ Each player picks one:
 - **Names are kept as they were that day**, so a debt still says whose it is after someone leaves the team. In games and polls the name goes.
 - Someone who has left can't open the payment any more and isn't reminded. Whoever paid marks it when the money arrives.
 - The app says "Deves €5 a João", without "ao" or "à", because it doesn't know which one is right for each person.
-- Games from the last 30 days that had a price and aren't recorded yet show on Pagamentos, trainings included. A game without a price can be recorded from its own page.
+- Games from the last 30 days that had a price and aren't recorded yet show on Pagamentos, trainings included. A game without a price can be recorded from its own page, or on Pagamentos under "Mostrar jogos sem preço marcado".
+- **A guest whose host has left the team** counts for whoever paid, until someone changes it before saving.
+- The admin's buttons on someone else's payment say "Marcar pago" and "Não pagou", because the money isn't theirs. "Recebi" and "Não recebi" are for whoever paid.
 - A cancelled game can't be recorded.
 
 ## Decided while building polls (2026-12-23, to be confirmed by the owner)

@@ -432,6 +432,11 @@
       "undo": "Desfazer",
       "not_received": "Não recebi"
     },
+    "settleFor": {
+      "received": "Marcar pago",
+      "undo": "Desfazer",
+      "not_received": "Não pagou"
+    },
     "remove": "Apagar este pagamento",
     "removeNote": "Se houve engano, apaga e regista outra vez.",
     "confirmRemove": "Apagar este pagamento? Depois podes registá-lo outra vez.",

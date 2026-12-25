@@ -55,7 +55,7 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
         </SectionLabel>
         <ul className="m-0 flex list-none flex-col p-0">
           {payment.shares.map((s) => (
-            <Share key={s.id} share={s} canSettle={canSettle(payment, role, s)} />
+            <Share key={s.id} share={s} canSettle={canSettle(payment, role, s)} mine={payer.isMe} />
           ))}
         </ul>
       </Panel>
@@ -121,17 +121,21 @@ function PaidBack({ payment }: { payment: PaymentVM }) {
   )
 }
 
-function Share({ share: s, canSettle }: { share: ShareVM; canSettle: boolean }) {
+/** `mine`: I'm the one who paid the pitch, so it's my money. The admin can also answer for someone else. */
+function Share({ share: s, canSettle, mine }: { share: ShareVM; canSettle: boolean; mine: boolean }) {
   const { t } = useTranslation()
   const online = useOnline() || IS_DEMO
   const places = placesText(t, s)
   const settle = usePaymentAction((api, action: SettleAction) => api.settle(s.id, action))
   const color = { owed: 'text-warn', claimed_paid: 'text-warn-ink', confirmed: 'text-accent' }[s.status]
-  const button = (action: SettleAction, look: string) => (
-    <button type="button" disabled={!online || settle.isPending} onClick={() => settle.mutate([action])} aria-label={`${t(`money.settle.${action}`)}: ${s.name}`} className={`h-9 rounded-[10px] px-3 text-[13px] font-semibold disabled:opacity-50 ${look}`}>
-      {t(`money.settle.${action}`)}
-    </button>
-  )
+  const button = (action: SettleAction, look: string) => {
+    const label = t(mine ? `money.settle.${action}` : `money.settleFor.${action}`)
+    return (
+      <button type="button" disabled={!online || settle.isPending} onClick={() => settle.mutate([action])} aria-label={`${label}: ${s.name}`} className={`h-9 rounded-[10px] px-3 text-[13px] font-semibold disabled:opacity-50 ${look}`}>
+        {label}
+      </button>
+    )
+  }
   const primary = 'bg-accent font-bold text-bg hover:bg-accent-hover'
   const quiet = 'border border-line bg-surface-2 hover:border-muted'
   return (
