@@ -145,7 +145,7 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
       updated_at: iso(created),
     })),
     venues: [
-      { id: 'venue-bairro', team_id: team, name: 'Campo do Bairro', area: 'Lisboa', surface: 'Relvado sintético' },
+      { id: 'venue-bairro', team_id: team, name: 'Campo do Bairro', area: 'Lisboa', surface: 'Relvado sintético', pin: { lat: 38.75362, lon: -9.14402 } },
       { id: 'venue-parque', team_id: team, name: 'Parque da Cidade', area: 'Lisboa', surface: 'Relva natural' },
     ],
     events,
@@ -161,12 +161,12 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
     ],
     guests: [],
     openPlayers: [
-      { id: 'o-cn', display_name: 'Carlos N.', position: 'fwd', distance_km: 0.8, attendance_pct: 96 },
-      { id: 'o-rm', display_name: 'Rafael M.', position: 'gk', distance_km: 1.6, attendance_pct: 91 },
-      { id: 'o-sp', display_name: 'Sérgio P.', position: 'mid', distance_km: 2.9, attendance_pct: 88 },
-      { id: 'o-df', display_name: 'Daniel F.', position: 'def', distance_km: 4.1, attendance_pct: 100 },
-      { id: 'o-gr', display_name: 'Gonçalo R.', position: 'fwd', distance_km: 6.5, attendance_pct: 79 },
-      { id: 'o-vl', display_name: 'Vasco L.', position: 'mid', distance_km: 8.8, attendance_pct: 93 },
+      { id: 'o-cn', display_name: 'Carlos N.', position: 'fwd', distance_km: 0.8, games: 41 },
+      { id: 'o-rm', display_name: 'Rafael M.', position: 'gk', distance_km: 1.6, games: 27 },
+      { id: 'o-sp', display_name: 'Sérgio P.', position: 'mid', distance_km: 2.9, games: 12 },
+      { id: 'o-df', display_name: 'Daniel F.', position: 'def', distance_km: 4.1, games: 1 },
+      { id: 'o-gr', display_name: 'Gonçalo R.', position: 'fwd', distance_km: 6.5, games: 19 },
+      { id: 'o-vl', display_name: 'Vasco L.', position: 'mid', distance_km: 8.8, games: 0 },
     ],
     invites: [],
     lineups: [],
@@ -194,7 +194,7 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
     ],
     shares,
     prefs: [
-      { user_id: me, open_for_match: true, max_distance_km: 5, available_days: [3, 5], area_label: 'Alvalade, Lisboa', past_games: 34, attendance_pct: 92 },
+      { user_id: me, open_for_match: true, max_distance_km: 5, available_days: [3, 5], area_label: 'Alvalade, Lisboa', point: { lat: 38.75, lon: -9.14 }, adult: true, past_games: 34, attendance_pct: 92 },
     ],
     reminders: [],
   }

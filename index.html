@@ -15,16 +15,17 @@
     <title>5aside</title>
     <script>
       // A release takes a few seconds to reach everyone. If a file of the app isn't there yet, the page
-      // tries again by itself, up to 5 times.
-      var retrying = false
+      // tries again by itself, up to 5 times. Only while it opens: the map comes later, and has its own message.
+      var retrying = false, opened = false
       addEventListener('error', function (event) {
         var tries = Number(sessionStorage.getItem('5aside-retries'))
-        if (retrying || tries >= 5 || !/\/assets\//.test(event.target.src || event.target.href)) return
+        if (retrying || opened || tries >= 5 || !/\/assets\//.test(event.target.src || event.target.href)) return
         retrying = true
         sessionStorage.setItem('5aside-retries', tries + 1)
         setTimeout(function () { location.reload() }, 2000)
       }, true)
       addEventListener('load', function () {
+        opened = true
         if (!retrying) sessionStorage.removeItem('5aside-retries')
       })
     </script>

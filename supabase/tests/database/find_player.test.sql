@@ -1,7 +1,7 @@
 -- Finding a player: what nobody can see, who can be found, invites, answers, alerts and their part of the pitch (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(154);
+select plan(156);
 
 -- On this computer there may be teams, players, alerts, devices and a sender already. These tests start without any.
 delete from public.teams;
@@ -341,6 +341,17 @@ select pg_temp.invite('g6', 'Paulo');
 select public.add_guest(pg_temp.id('g6'), 'G' || n) from generate_series(10, 13) n;
 select is(pg_temp.told('g6', 'player_invited') || pg_temp.told('g6', 'invite_full'), '', 'an invite that closes before the morning never goes out, nor the news that it closed');
 select pg_temp.time_is(0, '12:00');
+
+-- ---------- a pitch that moves ----------
+select pg_temp.act_as('Ana');
+select pg_temp.keep('moved', pg_temp.new_game(5, 'team', 'Campo Novo'));
+select public.set_pitch_location(pg_temp.pitch('moved'), 38.757, -9.15);
+select public.update_event(pg_temp.id('moved'), '2027-02-06', '20:00', 60, 'Campo Novo', ' rua a', 4, 5000, 24, 'one');
+select is((select lat from public.venues where id = pg_temp.pitch('moved')), 38.757, 'the same address, typed another way, keeps the mark on the map');
+select public.update_event(pg_temp.id('moved'), '2027-02-06', '20:00', 60, 'Campo Novo', 'Rua B', 4, 5000, 24, 'one');
+select is((select lat from public.venues where id = pg_temp.pitch('moved')), null, 'another address takes the mark away, so nobody is sent to the old place');
+select public.set_event_cancelled(pg_temp.id('moved'), true);
+select pg_temp.clear();
 
 -- ---------- limits ----------
 select pg_temp.act_as('Fábio');

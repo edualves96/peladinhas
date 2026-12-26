@@ -1,4 +1,5 @@
 import type { Position } from '@/lib/positions'
+import type { InvitedPlayerVM, Point } from './players'
 import type { Role } from './teams'
 
 // What the game screens read and do. As with teams, two sources implement it: the real
@@ -26,6 +27,8 @@ export interface GuestVM {
   initials: string
   /** Who brought them. Null when it isn't a teammate we can name. */
   addedBy: { id: string; name: string; isMe: boolean } | null
+  /** Set for a player found with "Encontrar jogador": they pay their own part. Missing in copies saved before M6. */
+  playerId?: string | null
   canRemove: boolean
 }
 
@@ -42,7 +45,14 @@ export interface GameVM {
   cancelled: boolean
   /** When "Lembrar" was last used. Missing in the demo, and in copies saved on the device before M3. */
   remindedAt?: string | null
-  venue: { name: string; address: string }
+  venue: {
+    name: string
+    address: string
+    /** Missing in copies saved on the device before M6. */
+    id?: string
+    /** Where it is, once the captain or the admin marks it on the map. */
+    pin?: Point | null
+  }
   costCents: number
   minPlayers: number
   /** What was paid for it, once someone writes it down. Missing in copies saved on the device before M5. */
@@ -50,6 +60,8 @@ export interface GameVM {
   /** Everyone in the team, me first. */
   players: PlayerVM[]
   guests: GuestVM[]
+  /** Players from outside invited to it. Missing in copies saved on the device before M6. */
+  invites?: InvitedPlayerVM[]
 }
 
 export interface GameDetailVM {
@@ -145,6 +157,9 @@ export function nextReminder({ remindedAt }: { remindedAt?: string | null }, now
 /** Before the start, and not cancelled: answers, guests and changes are possible. */
 export const isOpen = (game: GameVM) => ['open', 'late'].includes(answering(game))
 
-/** Opens the pitch in Google Maps: the app on a phone that has it, the website otherwise. */
-export const mapUrl = (venue: { name: string; address: string }) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([venue.name, venue.address].filter(Boolean).join(', '))}`
+/** Someone from outside can fill a place: a game, not a training, that hasn't started and is short of people. */
+export const canFindPlayers = (game: GameVM) => game.kind === 'game' && isOpen(game) && tally(game).missing > 0
+
+/** Opens the pitch in Google Maps, at the mark on the map if there is one: the app on a phone that has it, the website otherwise. */
+export const mapUrl = ({ name, address, pin }: { name: string; address: string; pin?: Point | null }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin ? `${pin.lat},${pin.lon}` : [name, address].filter(Boolean).join(', '))}`

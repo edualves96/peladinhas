@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, backLinkClass, BackIcon, DetailScreen, LoadingScreen, PageHeader, Panel, SectionLabel } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconChevron } from '@/components/icons'
-import { canRemind, canRemove, canSettle, myDebt, paymentTally, type PaymentVM, type SettleAction, type ShareVM } from '@/data/money'
+import { canBeReminded, canRemind, canRemove, canSettle, myDebt, paymentTally, type PaymentVM, type SettleAction, type ShareStatus, type ShareVM } from '@/data/money'
 import { useClaim, usePayment, usePaymentAction, useReadAlerts, useRemindPayment } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
 import { euros, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
+import { GuestPaymentPage } from './GuestPayments'
 
 export function PaymentsBackLink() {
   const { t } = useTranslation()
@@ -28,12 +29,14 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
   const remind = useRemindPayment(paymentId)
   useReadAlerts({ paymentId })
 
+  // Not one of my teams'. Maybe I was found for that game, and owe my part.
+  if (!IS_DEMO && detail.error instanceof RefusedError) return <GuestPaymentPage paymentId={paymentId} />
   if (!detail.data) return <LoadingScreen query={detail} />
   const { payment, team, role } = detail.data
   const { game, payer } = payment
   const total = euros(payment.totalCents)
   const mine = myDebt(payment)
-  const someoneToRemind = payment.shares.some((s) => s.status === 'owed' && !s.isMe && s.inTeam && s.userId)
+  const someoneToRemind = payment.shares.some(canBeReminded)
 
   return (
     <DetailScreen header={<PageHeader title={`${t('money.title')} · ${team.name}`} back={<PaymentsBackLink />} />}>
@@ -46,7 +49,7 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
         </Link>
       </div>
 
-      {mine && <MyPart payment={payment} share={mine} />}
+      {mine && <MyPart paymentId={payment.id} payer={payer} amountCents={mine.amountCents} status={mine.status} places={placesText(t, mine)} />}
       {payer.isMe && <PaidBack payment={payment} />}
 
       <Panel aria-labelledby="quem" className="!gap-0">
@@ -71,17 +74,15 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
 const placesText = (t: TFunction, { isMe, plays, guests }: ShareVM) =>
   guests === 0 ? null : t(!plays ? 'money.onlyGuests' : isMe ? 'money.meAndGuests' : 'money.withGuests', { count: guests })
 
-function MyPart({ payment, share }: { payment: PaymentVM; share: ShareVM }) {
+/** What I owe, and "Já paguei". The same for the team and for a player found for one game. */
+export function MyPart({ paymentId, payer, amountCents, status, places = null }: { paymentId: string; payer: { name: string; inTeam: boolean }; amountCents: number; status: ShareStatus; places?: string | null }) {
   const { t } = useTranslation()
-  const places = placesText(t, share)
-  const { claim, waiting, refusal } = useClaim(payment.id)
-  const { payer } = payment
-  const status = share.status
+  const { claim, waiting, refusal } = useClaim(paymentId)
   return (
     <Panel aria-labelledby="minha">
       <SectionLabel id="minha">{t('money.myPart')}</SectionLabel>
       <div>
-        <div className={`font-display text-[40px] font-bold leading-none ${status === 'confirmed' ? 'text-accent' : 'text-warn'}`}>{euros(share.amountCents)}</div>
+        <div className={`font-display text-[40px] font-bold leading-none ${status === 'confirmed' ? 'text-accent' : 'text-warn'}`}>{euros(amountCents)}</div>
         <div className="mt-1.5 text-sm text-soft">
           {[places, status === 'owed' && t('money.payTo', { name: payer.name }), status === 'claimed_paid' && t(payer.inTeam ? 'money.waitingFor' : 'money.waitingForAdmin', { name: payer.name }), status === 'confirmed' && t('money.confirmed')]
             .filter(Boolean)
@@ -144,7 +145,7 @@ function Share({ share: s, canSettle, mine }: { share: ShareVM; canSettle: boole
         <Avatar initials={s.initials} size={32} highlight={s.isMe} />
         <div className="min-w-0 flex-1">
           <div className="break-words text-sm font-semibold">{s.isMe ? t('common.you') : s.name}</div>
-          {(places || !s.inTeam) && <div className="text-xs text-muted">{[places, !s.inTeam && t('money.left')].filter(Boolean).join(' · ')}</div>}
+          {(places || !s.inTeam) && <div className="text-xs text-muted">{[places, !s.inTeam && t(s.found ? 'money.found' : 'money.left')].filter(Boolean).join(' · ')}</div>}
         </div>
         <div className="shrink-0 text-right">
           <div className="text-sm font-semibold">{euros(s.amountCents)}</div>

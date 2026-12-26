@@ -5,20 +5,22 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { clearCache, queryClient } from '@/lib/queryClient'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
-import { demoGames, demoMoney, demoPolls, demoTeams } from './demo'
+import { demoGames, demoMoney, demoPlayers, demoPolls, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
 import { liveGames } from './liveGames'
 import { liveMoney } from './liveMoney'
+import { livePlayers } from './livePlayers'
 import { livePolls } from './livePolls'
 import { withMyStatus, withUnsentClaim, type MoneyApi, type PaymentDetailVM, type PaymentsVM, type PaymentVM } from './money'
 import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
+import type { GuestPaymentVM, MatchSettingsInput, MatchSettingsVM, PlayersApi } from './players'
 import { withMyVote, withUnsentVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
-// Data for the screens beyond login. Teams (M1), games (M2), polls (M4) and payments (M5) come from the
-// real database, or from the demo in the demo build. The rest still exists only in the demo: as each
+// Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5) and finding players
+// (M6) come from the real database, or from the demo in the demo build. The rest still exists only in the demo: as each
 // milestone lands, its hooks move up to the first part.
 
 function useUserKey() {
@@ -249,6 +251,74 @@ export function useRemindPayment(paymentId: string) {
   })
 }
 
+// ---------- finding players: real and demo ----------
+
+const players = (): PlayersApi => (IS_DEMO ? demoPlayers() : livePlayers)
+
+/** "Aberto para jogo". Null before choosing an area. */
+export const useMatchSettings = () => {
+  const key = useUserKey()
+  return useQuery({ ...options, queryKey: [...key, 'match-settings'], queryFn: () => players().getSettings() })
+}
+
+/** Shown at once, so days can be tapped one after the other. */
+export function useSaveMatchSettings() {
+  const queryClient = useQueryClient()
+  const key = [...useUserKey(), 'match-settings']
+  return useMutation({
+    scope: { id: 'match-settings' },
+    mutationFn: (input: MatchSettingsInput) => players().saveSettings(input),
+    onMutate: async ({ open, maxKm, days, adult }) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      queryClient.setQueryData<MatchSettingsVM | null>(key, (old) => old && { ...old, open, maxKm, days, adult: old.adult || adult })
+    },
+    onSettled: () => {
+      if (queryClient.isMutating() === 1) void queryClient.invalidateQueries({ queryKey: ['app'] })
+    },
+  })
+}
+
+/**
+ * Who's open for a match near this game's pitch. Never saved on the device: these are people from outside
+ * the team. And not asked again by itself, because each search counts.
+ */
+export const useFindPlayers = (gameId: string, enabled: boolean) => {
+  const key = useUserKey()
+  return useQuery({ ...options, enabled, queryKey: [...key, 'find', gameId], queryFn: () => players().find(gameId), staleTime: IS_DEMO ? 0 : 60_000, gcTime: 60_000, refetchOnWindowFocus: false, refetchOnReconnect: false, meta: { saved: false } })
+}
+
+/** Games other teams invited me to. */
+export const useMyInvites = () => {
+  const key = useUserKey()
+  return useQuery({ ...live, queryKey: [...key, 'my-invites'], queryFn: () => players().getMyInvites() })
+}
+
+/** My part of the pitch in games where I was found, with my unsent "Já paguei" already in place. */
+export const useGuestPayments = () => {
+  const key = useUserKey()
+  const userId = key[1]
+  const pending = usePendingClaims()
+  const query = useQuery({ ...live, queryKey: [...key, 'guest-payments'], queryFn: () => players().getMyPayments() })
+  const data = useMemo(
+    () =>
+      query.data?.map((p): GuestPaymentVM => {
+        const claim = pending.get(outboxKey(userId, p.id))
+        return claim && p.status !== 'confirmed' ? { ...p, status: claim.paid ? 'claimed_paid' : 'owed' } : p
+      }),
+    [query.data, pending, userId],
+  )
+  return { ...query, data }
+}
+
+/** Runs one change about finding players, then refreshes what's on screen. */
+export function usePlayersAction<TArgs extends unknown[], TResult>(run: (api: PlayersApi, ...args: TArgs) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (args: TArgs) => run(players(), ...args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
 // ---------- alerts: real only ----------
 
 /** The bell. */
@@ -323,6 +393,7 @@ const claimOutbox = createOutbox({
     const put = (payment: PaymentVM): PaymentVM => (payment.id === claim.paymentId ? withMyStatus(payment, status) : payment)
     queryClient.setQueriesData<PaymentsVM>({ queryKey: [...key, 'payments'] }, (old) => old && { ...old, payments: old.payments.map(put) })
     queryClient.setQueriesData<PaymentDetailVM>({ queryKey: [...key, 'payment'] }, (old) => old && { ...old, payment: put(old.payment) })
+    queryClient.setQueriesData<GuestPaymentVM[]>({ queryKey: [...key, 'guest-payments'] }, (old) => old?.map((p) => (p.id === claim.paymentId ? { ...p, status } : p)))
     void queryClient.invalidateQueries({ queryKey: key })
   },
 })
@@ -417,10 +488,6 @@ export function useDemoLiveData() {
 export const useEventDetail = (eventId: string) => {
   const key = useUserKey()
   return withoutRefused(useQuery({ ...options, queryKey: [...key, 'event', eventId], queryFn: () => demo().getEvent(eventId) }))
-}
-export const useFindPlayers = (eventId: string, radiusKm: number) => {
-  const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'find', eventId, radiusKm], queryFn: () => demo().getFindPlayers(eventId, radiusKm) })
 }
 export const useBalance = (eventId: string, seed: number) => {
   const key = useUserKey()

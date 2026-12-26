@@ -47,6 +47,8 @@ export interface DemoVenue {
   surface: string
   /** Typed in the app. Missing in the sample data, which only has an area. */
   address?: string
+  /** Where it is, once it's marked on the map. */
+  pin?: { lat: number; lon: number }
 }
 
 export interface DemoEvent {
@@ -92,14 +94,16 @@ export interface DemoOpenPlayer {
   display_name: string
   position: Position
   distance_km: number
-  attendance_pct: number
+  /** Missing in data saved before M6, which had this instead. */
+  games?: number
+  attendance_pct?: number
 }
 
 export interface DemoInvite {
   id: string
   event_id: string
   invited_user_id: string
-  status: 'pending' | 'accepted'
+  status: 'pending' | 'accepted' | 'full' | 'removed'
   created_at: string
 }
 
@@ -169,6 +173,10 @@ export interface DemoPrefs {
   /** 0 = Monday. */
   available_days: number[]
   area_label: string
+  /** Missing until they choose it on the map. */
+  point?: { lat: number; lon: number }
+  /** They've said they're 18 or older. */
+  adult?: boolean
   past_games: number
   attendance_pct: number | null
 }

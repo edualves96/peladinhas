@@ -16,6 +16,7 @@ import { toPosition, type Position } from '@/lib/positions'
 import { useOnline } from '@/lib/useOnline'
 import { isValidDisplayName } from '@/lib/validation'
 import { DemoProfileSections } from './DemoProfileSections'
+import { OpenForMatch } from './OpenForMatch'
 import { PositionPicker } from './PositionPicker'
 import { useEmailAlerts, useSaveProfile } from './useProfile'
 
@@ -61,6 +62,7 @@ export function ProfilePage() {
       )}
 
       {IS_DEMO && <DemoProfileSections />}
+      <OpenForMatch />
 
       <section aria-labelledby="eq" className="flex flex-col gap-2">
         <SectionLabel id="eq" className="mt-1">

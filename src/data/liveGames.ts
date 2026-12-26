@@ -3,12 +3,14 @@ import { toPosition } from '@/lib/positions'
 import { supabase } from '@/lib/supabase'
 import { byMeCaptainName, type GameInput, type GamesApi, type GameVM, type PlayerVM, type RsvpStatus } from './games'
 import { done, me, must, pickTeam, secondsSince } from './live'
+import type { InviteStatus } from './players'
 import { RefusedError, roleOf } from './teams'
 
 // Games from the real database.
 
 const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players, reminded_at,
-  venues(name, address), event_series(active), rsvps(user_id, status, late), event_guests(id, name, added_by, created_at), expenses(id)` as const
+  venues(id, name, address, lat, lon), event_series(active), rsvps(user_id, status, late), event_guests(id, name, added_by, user_id, created_at),
+  player_invites(user_id, name, position, status, created_at), expenses(id)` as const
 
 const selectGames = () => supabase.from('events').select(GAME)
 type GameRow = NonNullable<Awaited<ReturnType<typeof selectGames>>['data']>[number]
@@ -46,7 +48,12 @@ function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: strin
     repeats: row.event_series?.active ?? false,
     cancelled: row.status === 'cancelled',
     remindedAt: row.reminded_at,
-    venue: { name: row.venues.name, address: row.venues.address },
+    venue: {
+      id: row.venues.id,
+      name: row.venues.name,
+      address: row.venues.address,
+      pin: row.venues.lat === null || row.venues.lon === null ? null : { lat: row.venues.lat, lon: row.venues.lon },
+    },
     costCents: row.cost_cents,
     minPlayers: row.min_players,
     paymentId: row.expenses[0]?.id ?? null,
@@ -64,9 +71,13 @@ function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: strin
           name: g.name,
           initials: initials(g.name),
           addedBy: name ? { id: g.added_by!, name, isMe: g.added_by === userId } : null,
+          playerId: g.user_id,
           canRemove: g.added_by === userId || roleOf(team, userId).isStaff,
         }
       }),
+    invites: row.player_invites
+      .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.name.localeCompare(b.name, 'pt'))
+      .map((i) => ({ id: i.user_id, name: i.name, initials: initials(i.name), position: toPosition(i.position), status: i.status as InviteStatus })),
   }
 }
 

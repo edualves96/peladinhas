@@ -149,6 +149,23 @@ begin
 end;
 $$;
 
+/* A pitch with another address is somewhere else, and "Abrir no mapa" would take people to the old place.
+   Adding the address that was missing doesn't move it. */
+create function private.venue_moved()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  new.lat := null;
+  new.lon := null;
+  return new;
+end;
+$$;
+
+create trigger venues_moved before update of address on public.venues
+  for each row when (old.address <> '' and new.address <> '' and lower(btrim(new.address)) <> lower(btrim(old.address)))
+  execute function private.venue_moved();
+
 -- ---------- finding players ----------
 
 /* In a straight line. */
