@@ -40,6 +40,15 @@ export interface RatedPlayer extends SidePlayer {
 
 type Going = Pick<GameVM, 'players' | 'guests' | 'invites' | 'sides'>
 
+/** The ids on one side, among whoever is going. */
+export const idsOn = (game: Going, sides: Sides, side: Side) => peopleGoing(game).filter((p) => sides[p.id] === side).map((p) => p.id)
+
+/** The game with the sides just confirmed. */
+export function withSides(game: GameVM, sides: Sides): GameVM {
+  const friends = new Map(game.guests.filter((g) => !g.playerId).map((g) => [g.id, g.name]))
+  return { ...game, sides: SIDES.flatMap((side) => idsOn(game, sides, side).map((id) => ({ id, guestName: friends.get(id) ?? null, side }))) }
+}
+
 /** Everyone who said "Vou" and every guest, by name: any other order could give the scores away. */
 export function peopleGoing(game: Going): SidePlayer[] {
   const positionOf = new Map(game.invites?.map((i) => [i.id, i.position]))

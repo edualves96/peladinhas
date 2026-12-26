@@ -17,6 +17,7 @@ import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
 import type { GuestPaymentVM, MatchSettingsInput, MatchSettingsVM, PlayersApi } from './players'
 import { withMyVote, withUnsentVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
+import { idsOn, withSides, type Sides } from './sides'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
 // Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5), finding players (M6)
@@ -140,6 +141,23 @@ export const useGame = (gameId: string) => {
 export const useRatings = (teamId: string, enabled = true) => {
   const key = useUserKey()
   return useQuery({ ...options, enabled, queryKey: [...key, 'ratings', teamId], queryFn: () => games().getRatings(teamId) })
+}
+
+/** Confirms the sides. What was saved shows at once: with a weak signal, reading the game again may fail right after. */
+export function useSetSides(game: GameVM) {
+  const queryClient = useQueryClient()
+  const key = useUserKey()
+  return useMutation({
+    mutationFn: (sides: Sides) => games().setSides(game.id, idsOn(game, sides, 'bibs'), idsOn(game, sides, 'no_bibs')),
+    onSuccess: async (_, sides) => {
+      // Anything loading right now may have been read before this was saved.
+      await queryClient.cancelQueries({ queryKey: key })
+      const put = (g: GameVM): GameVM => (g.id === game.id ? withSides(g, sides) : g)
+      queryClient.setQueriesData<GamesVM>({ queryKey: [...key, 'games'] }, (old) => old && { ...old, games: old.games.map(put) })
+      queryClient.setQueriesData<GameDetailVM>({ queryKey: [...key, 'game'] }, (old) => old && { ...old, game: put(old.game) })
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
 }
 
 /** Runs one change to a game (not an answer, see useRsvp), then refreshes what's on screen. */

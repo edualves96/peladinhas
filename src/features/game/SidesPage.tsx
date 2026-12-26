@@ -6,7 +6,7 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconShuffle } from '@/components/icons'
 import { balanceSides, seedOf, shuffleSides } from '@/data/balance'
 import { answering, type GameVM } from '@/data/games'
-import { useGame, useGameAction, useRatings, useReadAlerts } from '@/data/queries'
+import { useGame, useRatings, useReadAlerts, useSetSides } from '@/data/queries'
 import { confirmedSides, levelOf, moved, otherSide, peopleGoing, rate, SIDES, sidesNow, type RatedPlayer, type Side, type Sides } from '@/data/sides'
 import { IS_DEMO } from '@/lib/demoMode'
 import { shortDate, time } from '@/lib/format'
@@ -55,7 +55,7 @@ function MakeSides({ game, teamId }: { game: GameVM; teamId: string }) {
   const { t } = useTranslation()
   const online = useOnline() || IS_DEMO
   const ratings = useRatings(teamId)
-  const confirm = useGameAction((api, bibs: string[], noBibs: string[]) => api.setSides(game.id, bibs, noBibs))
+  const confirm = useSetSides(game)
   // What's on screen and not confirmed yet. The game is read again every minute, and that can't undo it.
   const [draft, setDraft] = useState<Sides | null>(null)
   const [seed, setSeed] = useState(() => seedOf(game.id))
@@ -85,7 +85,6 @@ function MakeSides({ game, teamId }: { game: GameVM; teamId: string }) {
     setDraft(next.sides)
     setSeed(next.seed)
   }
-  const ids = (side: Side) => on(side).map((p) => p.id)
 
   const footer = (
     <div className="flex flex-col gap-2">
@@ -99,7 +98,7 @@ function MakeSides({ game, teamId }: { game: GameVM; teamId: string }) {
         <button
           type="button"
           disabled={!online || isConfirmed || confirm.isPending || SIDES.some((side) => on(side).length === 0)}
-          onClick={() => confirm.mutate([ids('bibs'), ids('no_bibs')], { onSuccess: () => setDraft(null) })}
+          onClick={() => confirm.mutate(sides, { onSuccess: () => setDraft(null) })}
           className="h-[50px] rounded-xl bg-accent px-1 text-sm leading-tight font-bold text-bg hover:bg-accent-hover disabled:opacity-60 min-[360px]:text-[15px]"
         >
           {t(isConfirmed ? 'balance.sent' : 'balance.confirm')}

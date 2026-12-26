@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { balanceSides, seedOf, shuffleSides, type BalancePlayer } from './balance'
 import type { GameVM } from './games'
-import { confirmedSides, levelOf, moved, peopleGoing, rate, sidesNow, type Sides } from './sides'
+import { confirmedSides, levelOf, moved, peopleGoing, rate, sidesNow, withSides, type Sides } from './sides'
 
 const ten: BalancePlayer[] = [9, 8, 8, 7, 7, 6, 6, 5, 5, 4].map((score, i) => ({ id: `p${i}`, score, isGoalkeeper: i === 3 || i === 8 }))
 const seeds = Array.from({ length: 40 }, (_, seed) => seed)
@@ -109,6 +109,17 @@ describe('making them by hand', () => {
     expect(moved(people, sides, 'a')).toEqual({ ...sides, a: 'no_bibs' })
     expect(moved(people, sides, 'e')).toEqual({ ...sides, e: 'no_bibs' })
     expect(sides.a).toBe('bibs')
+  })
+
+  it('shows what was just confirmed as if it had been read again', () => {
+    const after = withSides(game, { a: 'bibs', c: 'no_bibs', n: 'bibs', g1: 'no_bibs', d: 'bibs' })
+    expect(after.sides).toEqual([
+      { id: 'a', guestName: null, side: 'bibs' },
+      { id: 'n', guestName: null, side: 'bibs' },
+      { id: 'c', guestName: null, side: 'no_bibs' },
+      { id: 'g1', guestName: 'Tó', side: 'no_bibs' },
+    ])
+    expect(sidesNow(after)).toMatchObject({ gone: [], none: [{ name: 'Eva' }] })
   })
 
   it('gives each side its level', () => {

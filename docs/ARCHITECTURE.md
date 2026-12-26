@@ -202,9 +202,9 @@ If the VAPID pair ever changes, each device gets a new address the next time the
 
 ## Balance sides (M7)
 
-Players are shared out from the highest score to the lowest, each going to the side with the lower total. A few rounds of swaps then shrink the difference in average score. The goalkeepers are split between the sides. "Baralhar" gives another fair split, never the same one with the bibs swapped. Someone without a score counts as the team's average. Against every possible split of random teams, it finds the best one for 10 players and stays within 0.04 points of it, on average, for 8 to 13.
+Players are shared out from the highest score to the lowest, each going to the side with the lower total. A few rounds of swaps then shrink the difference in average score. The goalkeepers are split between the sides. "Baralhar" gives another fair split, never the same one with the bibs swapped. Someone without a score counts as the team's average. Compared with every possible split of about 40 random teams of 10, it always found the best one. For 8 to 13 players it was within about 0.04 points of the best, on average. Very small odd numbers do worse: with 5 or 7, up to 0.13.
 
-**The captain's phone works it out** (`src/data/balance.ts`). Only the captain and the admin can read the scores, and moving someone by hand has to show right away how even the sides are. It also works without signal; only confirming needs it. `set_sides()` then checks who is asking, that the game isn't over, and that both sides have someone. It skips whoever dropped out in the meantime.
+**The captain's phone works it out** (`src/data/balance.ts`). Only the captain and the admin can read the scores, and moving someone by hand has to show right away how even the sides are. It also works without signal; only confirming needs it. Once confirmed, the phone shows what was saved without waiting to read the game again, because at the pitch that read may fail. `set_sides()` then checks who is asking, that the game isn't over, and that both sides have someone. It skips whoever dropped out in the meantime.
 
 **What could give the scores away, and doesn't:**
 - Members read the sides without scores, and see the names in alphabetical order. The database keeps them in the order of their ids.
