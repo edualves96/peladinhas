@@ -528,7 +528,7 @@
     "trialText": "Depois são €10 por mês, pela equipa toda. Nada é cobrado sozinho: se quiserem continuar, o admin paga os meses que quiser.",
     "paidText": "Nada é cobrado sozinho. O admin recebe um aviso antes de acabar.",
     "endedText": "Ainda funciona tudo até {{day}}. A seguir a equipa fica em pausa.",
-    "pausedText": "Continuam a ver tudo e nada foi apagado. Mas não dá para marcar jogos nem criar sondagens, e os jogos depois de {{day}} não aceitam respostas. Quando o admin pagar, volta tudo.",
+    "pausedText": "Continuam a ver tudo e nada foi apagado. Mas não dá para marcar jogos nem criar sondagens, e os jogos depois de {{day}} não aceitam respostas. Quando o plano for pago, volta tudo.",
     "noPlanText": "Esta equipa ainda não tem plano. Podes convidar pessoas, mas não dá para marcar jogos nem criar sondagens até o admin pagar.",
     "freeText": "Esta equipa não paga a 5aside.",
     "nothingText": "A equipa ainda não paga nada. Antes de isso mudar, avisamos.",
@@ -588,7 +588,7 @@
     "noticeLaunch": "A 5aside vai passar a ser paga",
     "today": "hoje",
     "tomorrow": "amanhã",
-    "gamePaused": "A equipa está em pausa, por isso este jogo não aceita respostas. Quando o admin pagar, volta tudo.",
+    "gamePaused": "A equipa está em pausa, por isso este jogo não aceita respostas. Quando o plano for pago, volta tudo.",
     "returned": "Se acabaste de pagar, está tudo tratado: a equipa recebe os meses mesmo que feches esta página. Volta à app, ou entra aqui para veres."
   },
   "auth": {

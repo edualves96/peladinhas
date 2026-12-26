@@ -33,7 +33,7 @@ export function AnswerPanel({ game, countLabel, breakdown = false, paused = fals
         {state === 'started' && <p className="m-0 text-xs text-muted">{t('game.started')}</p>}
         {state === 'over' && <p className="m-0 text-xs text-muted">{t('game.past')}</p>}
       </div>
-      {refusal && <ErrorNotice error={new RefusedError(refusal)} />}
+      {refusal && !paused && <ErrorNotice error={new RefusedError(refusal)} />}
     </>
   )
 }

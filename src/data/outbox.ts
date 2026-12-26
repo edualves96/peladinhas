@@ -47,6 +47,8 @@ interface OutboxOptions<V extends Vote, TAnswer> {
   send(vote: V): Promise<TAnswer>
   /** Called before the vote is dropped, so the screen never flickers back to the old answer. */
   onSent(vote: V, answer: TAnswer): void | Promise<void>
+  /** The server said no: what's on screen is out of date, such as a game that was cancelled or a team that was paused. */
+  onRefused?: (vote: V) => void
   online?: () => boolean
   slowAfterMs?: number
   retryAfterMs?: number
@@ -57,7 +59,7 @@ export const outboxKey = (userId: string, about: string) => `${userId}:${about}`
 /** The server said no for good. Anything else (no signal, server down, login expired) is worth another try. */
 const isFinal = (error: unknown): error is RefusedError => error instanceof RefusedError && error.code !== 'not_signed_in'
 
-export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, onSent, online = () => true, slowAfterMs = 2000, retryAfterMs = 30_000 }: OutboxOptions<V, TAnswer>) {
+export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, onSent, onRefused, online = () => true, slowAfterMs = 2000, retryAfterMs = 30_000 }: OutboxOptions<V, TAnswer>) {
   const keyOf = (vote: V) => outboxKey(vote.userId, about(vote))
   const votes = new Map<string, V>()
   const waiting = new Set<string>()
@@ -99,6 +101,7 @@ export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, on
       if (isFinal(error)) {
         if (votes.get(keyOf(vote)) === vote) refusals.set(keyOf(vote), error.code)
         drop(vote)
+        onRefused?.(vote)
       } else {
         markWaiting(vote)
       }

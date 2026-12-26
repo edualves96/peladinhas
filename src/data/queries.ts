@@ -411,9 +411,13 @@ export function useRemind(gameId: string) {
 
 const online = () => IS_DEMO || navigator.onLine
 
+/** After a refusal, everything is asked again: the reason for it should be on the screen too. */
+const onRefused = ({ userId }: { userId: string }) => void queryClient.invalidateQueries({ queryKey: ['app', userId] })
+
 const gameOutbox = createOutbox({
   ...gameVotes(),
   online,
+  onRefused,
   send: (vote) => games().setRsvp(vote.gameId, vote.status, vote.tappedAt),
   onSent: async (vote, answer) => {
     const key = ['app', vote.userId]
@@ -429,6 +433,7 @@ const gameOutbox = createOutbox({
 const pollOutbox = createOutbox({
   ...pollVotes(),
   online,
+  onRefused,
   send: (vote) => polls().vote(vote.pollId, vote.optionId, vote.tappedAt),
   onSent: async (vote, optionId) => {
     const key = ['app', vote.userId]
@@ -443,6 +448,7 @@ const pollOutbox = createOutbox({
 const claimOutbox = createOutbox({
   ...paidClaims(),
   online,
+  onRefused,
   send: (claim) => money().claim(claim.paymentId, claim.paid, claim.tappedAt),
   onSent: async (claim, status) => {
     const key = ['app', claim.userId]

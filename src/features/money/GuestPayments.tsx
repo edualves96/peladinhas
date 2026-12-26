@@ -51,7 +51,8 @@ export function GuestPaymentPage({ paymentId }: { paymentId: string }) {
   useReadAlerts({ paymentId })
   if (!payments.data) return <LoadingScreen query={payments} />
   const p = payments.data.find((x) => x.id === paymentId)
-  if (!p) return payments.isFetching ? <LoadingScreen /> : <Navigate to="/" replace />
+  // Gone: someone deleted it, maybe me just now.
+  if (!p) return payments.isFetching ? <LoadingScreen /> : <Navigate to="/pagamentos" replace />
   return (
     <DetailScreen header={<PageHeader title={`${t('money.title')} · ${p.team}`} back={<PaymentsBackLink />} />}>
       <div>

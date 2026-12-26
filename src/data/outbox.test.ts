@@ -13,8 +13,9 @@ function memory(): OutboxStorage<GameVote> & { saved: Map<string, GameVote> } {
 
 function setup(send: (vote: GameVote) => Promise<Answer>, storage = memory()) {
   const sent: GameVote[] = []
-  const outbox = createOutbox({ about: (v: GameVote) => v.gameId, storage, onSent: (v) => void sent.push(v), send })
-  return { outbox, storage, sent }
+  const refused: GameVote[] = []
+  const outbox = createOutbox({ about: (v: GameVote) => v.gameId, storage, onSent: (v) => void sent.push(v), onRefused: (v) => void refused.push(v), send })
+  return { outbox, storage, sent, refused }
 }
 const ok = async (v: GameVote): Promise<Answer> => ({ status: v.status, late: false })
 const noSignal = async (): Promise<Answer> => {
@@ -36,7 +37,7 @@ describe('answers waiting to be sent', () => {
 
   it('stay on the device without signal, and go out with the time they were tapped', async () => {
     let signal = false
-    const { outbox, storage, sent } = setup((v) => (signal ? ok(v) : noSignal()))
+    const { outbox, storage, sent, refused } = setup((v) => (signal ? ok(v) : noSignal()))
     const tappedAt = Date.now()
     await outbox.start('ana')
     await outbox.add(vote('g1', 'going'))
@@ -48,6 +49,7 @@ describe('answers waiting to be sent', () => {
     await outbox.flush()
     expect(sent[0]!.tappedAt).toBe(tappedAt)
     expect(outbox.pending().size).toBe(0)
+    expect(refused).toHaveLength(0)
   })
 
   it('survive closing the app', async () => {
@@ -98,11 +100,13 @@ describe('answers waiting to be sent', () => {
   })
 
   it('are given up only when the server says no, and say why', async () => {
-    const { outbox, storage } = setup(async () => {
+    const { outbox, storage, sent, refused } = setup(async () => {
       throw new RefusedError('game_started')
     })
     await outbox.start('ana')
     await outbox.add(vote('g1', 'going'))
+    expect(sent).toHaveLength(0)
+    expect(refused).toHaveLength(1)
     expect(outbox.pending().size).toBe(0)
     expect(storage.saved.size).toBe(0)
     expect(outbox.refusal('ana', 'g1')).toBe('game_started')

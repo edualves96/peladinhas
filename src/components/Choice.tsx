@@ -10,7 +10,7 @@ export function Choice<T extends string | number>({ label, value, onChange, opti
             type="button"
             aria-pressed={o.value === value}
             onClick={() => onChange(o.value)}
-            className={`h-11 rounded-[10px] border px-2 text-sm font-semibold ${o.value === value ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-muted'}`}
+            className={`h-11 rounded-[10px] border px-1 text-sm font-semibold ${o.value === value ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-muted'}`}
           >
             {o.label}
           </button>
