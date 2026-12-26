@@ -74,7 +74,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | `event_guests` | `id`, `event_id`, `team_id`, `name`, `added_by`, `user_id` (only for a player found nearby) | Counts toward "Vou", never toward the member limit. At most 20 per game. A guest with a `user_id` pays their own part; the others are paid for by whoever brought them |
 | `player_invites` | `id`, `event_id`, `team_id`, `user_id`, `name`, `position`, `invited_by`, `status` (`pending/accepted/declined/left/removed/full`) | Unique (`event_id`, `user_id`). Accepting creates the `event_guests` row. `full` means the game reached its minimum before they answered: they can be invited again if a place opens |
 | `private.player_searches` | `user_id`, `lat`, `lon`, `searched_at` | Which pitches someone searched around in the last 7 days, to allow 5 at most |
-| `event_lineups` | `event_id`, `side` (`bibs/no_bibs`), `user_id` or `guest_id`, `confirmed_at` | Balance sides (M7) |
+| `event_sides` | `id`, `event_id`, `team_id`, `side` (`bibs/no_bibs`), `user_id` or `guest_id`, `guest_name`, `confirmed_at` | Who plays on which side, as the captain confirmed it. Written only through `set_sides()`. No score, total or order is kept with it. Someone who drops out keeps their row, so the captain can be told who's missing, and a mistaken tap gives them their side back |
 
 ### Polls, money, notifications
 
@@ -202,9 +202,18 @@ If the VAPID pair ever changes, each device gets a new address the next time the
 
 ## Balance sides (M7)
 
-Players are shared out from the highest score to the lowest, each going to the side with the lower total. A few rounds of swaps then shrink the difference. The goalkeepers are split between the sides. "Baralhar" reruns it with ties broken at random. Guests without a score count as the team's average score.
+Players are shared out from the highest score to the lowest, each going to the side with the lower total. A few rounds of swaps then shrink the difference in average score. The goalkeepers are split between the sides. "Baralhar" gives another fair split, never the same one with the bibs swapped. Someone without a score counts as the team's average. Compared with every possible split of about 40 random teams of 10, it always found the best one. For 8 to 13 players it was within about 0.04 points of the best, on average. Very small odd numbers do worse: with 5 or 7, up to 0.13.
 
-Scores are private (see `member_ratings`), so only the captain and admin run the balancing. It is a `security definer` database function that checks the caller is staff. It saves the result in `event_lineups`, which members can read **without any scores**. The captain's Balance screen shows the scores; a member's view of the sides doesn't.
+**The captain's phone works it out** (`src/data/balance.ts`). Only the captain and the admin can read the scores, and moving someone by hand has to show right away how even the sides are. It also works without signal; only confirming needs it. Once confirmed, the phone shows what was saved without waiting to read the game again, because at the pitch that read may fail. `set_sides()` then checks who is asking, that the game isn't over, and that both sides have someone. It skips whoever dropped out in the meantime.
+
+**What could give the scores away, and doesn't:**
+- Members read the sides without scores, and see the names in alphabetical order. The database keeps them in the order of their ids.
+- Who gets the bibs is a coin toss. Otherwise the best player always would.
+- A found player isn't in the team, so they can't read `event_sides`. `my_game_invites()` gives them their own side, once they've accepted.
+
+**Alerts:**
+- `sides_confirmed` goes to everyone on a side, except whoever confirmed. After that, it only goes to people whose side isn't the last one they were told. One that's still waiting for the morning is replaced, so nobody gets two.
+- `sides_outdated` goes to the captain when someone starts or stops going, whichever way it happens. It waits two minutes, so a mistaken tap says nothing. Until it goes out it's rewritten, instead of adding another. The captain isn't told about their own changes, or about a found player who accepts or drops out, because that already has its own alert.
 
 ## Testing and CI
 

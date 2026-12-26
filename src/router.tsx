@@ -1,10 +1,10 @@
 import { createRootRoute, createRoute, createRouter, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { RootLayout } from '@/app/RootLayout'
-import { BalancePage } from '@/features/game/BalancePage'
 import { FindPlayerPage } from '@/features/game/FindPlayerPage'
 import { EditGamePage, NewGamePage } from '@/features/game/GameFormPage'
 import { GamePage } from '@/features/game/GamePage'
+import { SidesPage } from '@/features/game/SidesPage'
 import { HomePage } from '@/features/home/HomePage'
 import { AreaPage } from '@/features/map/AreaPage'
 import { PitchMapPage } from '@/features/map/PitchMapPage'
@@ -71,6 +71,14 @@ const pitchMapRoute = createRoute({
     return <PitchMapPage eventId={pitchMapRoute.useParams().eventId} />
   },
 })
+const sidesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/jogo/$eventId/equilibrar',
+  component: function MakeSides() {
+    const { eventId } = sidesRoute.useParams()
+    return <SidesPage key={eventId} eventId={eventId} />
+  },
+})
 const pollRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sondagem/$pollId',
@@ -97,25 +105,13 @@ const recordPaymentRoute = createRoute({
     return <RecordPaymentPage key={eventId} eventId={eventId} />
   },
 })
-const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute] as const
+const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute] as const
 
 /** Alerts are real only: the demo sends none. */
 const createAlertRoutes = () => [createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage })] as const
 
-/** The screens past M6. Only built into the demo for now; each milestone moves its screens into the real app. */
-function createDemoRoutes() {
-  const balanceRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/jogo/$eventId/equilibrar',
-    component: function Balance() {
-      return <BalancePage eventId={balanceRoute.useParams().eventId} />
-    },
-  })
-  return [balanceRoute] as const
-}
-
-// IS_DEMO is fixed at build time, so the real build leaves the demo screens out entirely.
-const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes, ...createDemoRoutes()] : [...liveRoutes, ...createAlertRoutes()])
+// IS_DEMO is fixed at build time, so the demo leaves that screen out entirely.
+const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes] : [...liveRoutes, ...createAlertRoutes()])
 
 // BASE_URL is '/' normally, '/peladinhas/' in the demo build on GitHub Pages.
 export const router = createRouter({

@@ -107,11 +107,13 @@ export interface DemoInvite {
   created_at: string
 }
 
-/** Sides for one game. Entries are "u:<user id>" for members and "g:<guest id>" for guests. */
+/** Sides for one game: people's ids, or guests' for the friends someone brought. */
 export interface DemoLineup {
   event_id: string
   bibs: string[]
   no_bibs: string[]
+  /** The friends' names, by id. Missing in what was saved before M7. */
+  guests?: Record<string, string>
   confirmed_at: string
 }
 

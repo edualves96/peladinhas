@@ -13,11 +13,12 @@ import { IS_DEMO } from '@/lib/demoMode'
 import { euros, everyWeekday, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
-import { DemoGameExtras, DemoRemindButton } from './DemoGameExtras'
+import { DemoRemindButton } from './DemoRemindButton'
 import { InvitedGamePage } from '@/features/players/InvitedGamePage'
 import { FindPlayerPanel } from './FindPlayerPanel'
 import { GamePayment } from './GamePayment'
 import { PitchBanner } from './PitchBanner'
+import { SidesPanel } from './SidesPanel'
 
 function RemindGame({ game }: { game: GameVM }) {
   return <RemindButton remindedAt={game.remindedAt} until={game.startsAt} remind={useRemind(game.id)} />
@@ -112,8 +113,8 @@ export function GamePage({ eventId }: { eventId: string }) {
       )}
 
       {canFindPlayers(game) && <FindPlayerPanel game={game} />}
+      <SidesPanel detail={detail.data} />
       <GamePayment game={game} />
-      {IS_DEMO && <DemoGameExtras detail={detail.data} />}
 
       {groups.map(({ status, label, dot }) => {
         const people = game.players.filter((p) => p.status === status)

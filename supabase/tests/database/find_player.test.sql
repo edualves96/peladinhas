@@ -28,9 +28,13 @@ begin
 end $$;
 create function pg_temp.keep(name text, value uuid) returns uuid language sql as $$ select set_config('test.' || name, value::text, true)::uuid $$;
 create function pg_temp.id(name text) returns uuid language sql as $$ select current_setting('test.' || name)::uuid $$;
--- Fixed winter days, when Portugal and UTC have the same time: day 0 is Monday, 1 February 2027.
+-- Winter days, when Portugal and UTC have the same time. Day 0 is the first Monday at least two weeks ahead
+-- that falls from November to February: a fixed date would pass one day, and these games can't be in the past.
+create function pg_temp.day0() returns date language sql stable as $$
+  select min(d)::date from generate_series(now()::date + 14, now()::date + 300, interval '1 day') d
+  where extract(isodow from d) = 1 and extract(month from d) in (11, 12, 1, 2) $$;
 create function pg_temp.at(day int, clock time) returns timestamptz language sql stable as
-  $$ select (date '2027-02-01' + day + clock) at time zone 'Europe/Lisbon' $$;
+  $$ select (pg_temp.day0() + day + clock) at time zone 'Europe/Lisbon' $$;
 create or replace function private.clock() returns timestamptz language sql stable set search_path = '' as
   $$ select current_setting('test.now')::timestamptz $$;
 create function pg_temp.time_is(day int, clock time) returns void language sql as
@@ -340,7 +344,7 @@ select pg_temp.invite('g5', 'Nuno', 'Olga');
 select pg_temp.sent();
 select public.add_guest(pg_temp.id('g5'), 'Zé'), public.add_guest(pg_temp.id('g5'), 'Tó');
 select is(pg_temp.invites('g5'), 'Nuno=pending Olga=pending', 'two are still missing');
-select public.update_event(pg_temp.id('g5'), '2027-02-06', '20:00', 60, 'Campo do Bairro', 'Rua A', 2, 5000, 24, 'one');
+select public.update_event(pg_temp.id('g5'), pg_temp.day0() + 5, '20:00', 60, 'Campo do Bairro', 'Rua A', 2, 5000, 24, 'one');
 select is(pg_temp.invites('g5'), 'Nuno=full Olga=full', 'and so can a game that now needs fewer');
 select pg_temp.act_as('Carla');
 select pg_temp.time_is(0, '23:30');
@@ -363,9 +367,9 @@ select pg_temp.time_is(0, '12:00');
 select pg_temp.act_as('Ana');
 select pg_temp.keep('moved', pg_temp.new_game(5, 'team', 'Campo Novo'));
 select public.set_pitch_location(pg_temp.pitch('moved'), 38.757, -9.15);
-select public.update_event(pg_temp.id('moved'), '2027-02-06', '20:00', 60, 'Campo Novo', ' rua a', 4, 5000, 24, 'one');
+select public.update_event(pg_temp.id('moved'), pg_temp.day0() + 5, '20:00', 60, 'Campo Novo', ' rua a', 4, 5000, 24, 'one');
 select is((select lat from public.venues where id = pg_temp.pitch('moved')), 38.757, 'the same address, typed another way, keeps the mark on the map');
-select public.update_event(pg_temp.id('moved'), '2027-02-06', '20:00', 60, 'Campo Novo', 'Rua B', 4, 5000, 24, 'one');
+select public.update_event(pg_temp.id('moved'), pg_temp.day0() + 5, '20:00', 60, 'Campo Novo', 'Rua B', 4, 5000, 24, 'one');
 select is((select lat from public.venues where id = pg_temp.pitch('moved')), null, 'another address takes the mark away, so nobody is sent to the old place');
 select public.set_event_cancelled(pg_temp.id('moved'), true);
 select pg_temp.clear();
@@ -392,7 +396,7 @@ select pg_temp.act_as('Nuno');
 select pg_temp.answer('g7', true);
 select pg_temp.clear();
 select pg_temp.act_as('Ana');
-select public.update_event(pg_temp.id('g7'), '2027-02-08', '21:30', 60, 'Campo do Bairro', 'Rua A', 4, 5000, 24, 'one');
+select public.update_event(pg_temp.id('g7'), pg_temp.day0() + 7, '21:30', 60, 'Campo do Bairro', 'Rua A', 4, 5000, 24, 'one');
 select is(pg_temp.told('g7', 'event_changed'), 'Bruno Carla Diogo Nuno', 'a found player hears about another hour, like the team');
 select pg_temp.move(pg_temp.id('g7'), 7);
 select public.set_event_cancelled(pg_temp.id('g7'), true);

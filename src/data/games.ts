@@ -1,5 +1,6 @@
 import type { Position } from '@/lib/positions'
 import type { InvitedPlayerVM, Point } from './players'
+import type { ConfirmedSideVM } from './sides'
 import type { Role } from './teams'
 
 // What the game screens read and do. As with teams, two sources implement it: the real
@@ -62,6 +63,8 @@ export interface GameVM {
   guests: GuestVM[]
   /** Players from outside invited to it. Missing in copies saved on the device before M6. */
   invites?: InvitedPlayerVM[]
+  /** Who plays where, once the captain confirms it. Empty before that, and missing in copies saved on the device before M7. */
+  sides?: ConfirmedSideVM[]
 }
 
 export interface GameDetailVM {
@@ -113,6 +116,10 @@ export interface GamesApi {
   setRsvp(gameId: string, status: RsvpStatus | null, tappedAt: number): Promise<Answer>
   addGuest(gameId: string, name: string): Promise<string>
   removeGuest(guestId: string): Promise<void>
+  /** The captain's scores in a team, by person. Empty for anyone but the captain and the admin. */
+  getRatings(teamId: string): Promise<Record<string, number>>
+  /** Confirms who plays where, by the ids in peopleGoing(), and tells whoever doesn't know yet. */
+  setSides(gameId: string, bibs: string[], noBibs: string[]): Promise<void>
 }
 
 /** Me first, then the captain, then by name. */

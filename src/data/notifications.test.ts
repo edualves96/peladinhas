@@ -89,6 +89,16 @@ describe('alertText', () => {
     expect(alertText('invite_removed', game)).toEqual({ title: 'Quintas FC: já não estás na lista do jogo', body: 'Era qui 24 dez, 21:00. A equipa tirou-te da lista.' })
   })
 
+  it('tells each player their side, and says when it changed', () => {
+    expect(alertText('sides_confirmed', { ...game, side: 'bibs', changed: false })).toEqual({ title: 'Equipas feitas: jogas com colete', body: 'Quintas FC · jogo de qui 24 dez, 21:00.' })
+    expect(alertText('sides_confirmed', { ...game, kind: 'training', side: 'no_bibs', changed: true })).toEqual({ title: 'Mudaste de equipa: agora jogas sem colete', body: 'Quintas FC · treino de qui 24 dez, 21:00.' })
+  })
+
+  it('tells the captain what the sides are missing', () => {
+    expect(alertText('sides_outdated', { ...game, gone: ['Diogo'], no_side: [] })).toEqual({ title: 'As equipas do jogo de qui 24 dez precisam de um acerto', body: 'Quintas FC · 21:00. Já não vai: Diogo.' })
+    expect(alertText('sides_outdated', { ...game, gone: ['Ana', 'Rui'], no_side: ['Carla', 'Eva', 'Zé'] }).body).toBe('Quintas FC · 21:00. Já não vão: Ana e Rui. Sem equipa: Carla, Eva e Zé.')
+  })
+
   it('uses the time in Portugal, summer time included', () => {
     expect(alertText('event_created', { ...game, starts_at: '2026-07-10T23:30:00+00:00' }).body).toContain('Sáb 11 jul, 00:30')
   })

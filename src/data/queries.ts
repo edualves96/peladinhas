@@ -17,11 +17,12 @@ import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
 import type { GuestPaymentVM, MatchSettingsInput, MatchSettingsVM, PlayersApi } from './players'
 import { withMyVote, withUnsentVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
+import { idsOn, withSides, type Sides } from './sides'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
-// Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5) and finding players
-// (M6) come from the real database, or from the demo in the demo build. The rest still exists only in the demo: as each
-// milestone lands, its hooks move up to the first part.
+// Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5), finding players (M6)
+// and the sides (M7) come from the real database, or from the demo in the demo build. The rest still exists only in
+// the demo: as each milestone lands, its hooks move up to the first part.
 
 function useUserKey() {
   const { session } = useAuth()
@@ -134,6 +135,29 @@ export const useGame = (gameId: string) => {
   const query = withoutRefused(useQuery({ ...live, queryKey: [...key, 'game', gameId], queryFn: () => games().getGame(gameId) }))
   const data = useMemo(() => query.data && { ...query.data, game: withPending(query.data.game, pending, userId) }, [query.data, pending, userId])
   return { ...query, data }
+}
+
+/** The captain's scores, for making the sides. */
+export const useRatings = (teamId: string, enabled = true) => {
+  const key = useUserKey()
+  return useQuery({ ...options, enabled, queryKey: [...key, 'ratings', teamId], queryFn: () => games().getRatings(teamId) })
+}
+
+/** Confirms the sides. What was saved shows at once: with a weak signal, reading the game again may fail right after. */
+export function useSetSides(game: GameVM) {
+  const queryClient = useQueryClient()
+  const key = useUserKey()
+  return useMutation({
+    mutationFn: (sides: Sides) => games().setSides(game.id, idsOn(game, sides, 'bibs'), idsOn(game, sides, 'no_bibs')),
+    onSuccess: async (_, sides) => {
+      // Anything loading right now may have been read before this was saved.
+      await queryClient.cancelQueries({ queryKey: key })
+      const put = (g: GameVM): GameVM => (g.id === game.id ? withSides(g, sides) : g)
+      queryClient.setQueriesData<GamesVM>({ queryKey: [...key, 'games'] }, (old) => old && { ...old, games: old.games.map(put) })
+      queryClient.setQueriesData<GameDetailVM>({ queryKey: [...key, 'game'] }, (old) => old && { ...old, game: put(old.game) })
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
 }
 
 /** Runs one change to a game (not an answer, see useRsvp), then refreshes what's on screen. */
@@ -488,10 +512,6 @@ export function useDemoLiveData() {
 export const useEventDetail = (eventId: string) => {
   const key = useUserKey()
   return withoutRefused(useQuery({ ...options, queryKey: [...key, 'event', eventId], queryFn: () => demo().getEvent(eventId) }))
-}
-export const useBalance = (eventId: string, seed: number) => {
-  const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'balance', eventId, seed], queryFn: () => demo().getBalance(eventId, seed) })
 }
 export const usePlan = () => {
   const key = useUserKey()

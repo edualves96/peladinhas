@@ -28,6 +28,9 @@ interface Result {
   gone?: string[]
 }
 
+/** On the lock screen, these don't replace other alerts about the same game, only an older one of their kind. */
+const OWN_PLACE: Partial<Record<AlertType, string>> = { players_missing: ':players', sides_confirmed: ':side', sides_outdated: ':sides' }
+
 const secretKey: string = Object.values<string>(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))[0] ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
 async function database<T>(name: string, args: Record<string, unknown>): Promise<T> {
@@ -71,8 +74,8 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   }
 
   // A newer alert about the same game, poll or payment takes the older one's place on the lock screen.
-  // Except what different players answered: each one matters.
-  const tag = `${event_id ?? poll_id ?? expense_id ?? type}${type === 'players_missing' ? ':players' : item.payload.invite ? `:${item.payload.invite}` : ''}`
+  // Except what says something else: who's missing, which side someone is on, and what each player answered.
+  const tag = `${event_id ?? poll_id ?? expense_id ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
   const urgent = !['event_created', 'poll_created', 'expense_created'].includes(type)
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)

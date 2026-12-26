@@ -22,6 +22,8 @@ export type AlertType =
   | 'invite_left'
   | 'invite_full'
   | 'invite_removed'
+  | 'sides_confirmed'
+  | 'sides_outdated'
 
 /** Written by private.event_payload() in the database, by private.notify_poll() for a poll, or by private.notify_expense() for a payment. */
 export interface AlertPayload {
@@ -51,6 +53,12 @@ export interface AlertPayload {
   player?: string
   /** Which invite, when it goes to the team. */
   invite?: string
+  /** Sides only: the one this person plays on, and whether they were on the other before. */
+  side?: 'bibs' | 'no_bibs'
+  changed?: boolean
+  /** For the captain: who isn't going any more, and who has no side yet. */
+  gone?: string[]
+  no_side?: string[]
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -80,6 +88,9 @@ function when(iso: string) {
 
 /** "€5", "€4,17" */
 const euros = (cents: number) => `€${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2).replace('.', ',')}`
+
+/** "Carla", "Carla e Zé", "Carla, Eva e Zé" */
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : (names[0] ?? ''))
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -161,6 +172,18 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       return { title: `${team}: o ${game} já está completo`, body: `${capital(start.day)}, ${start.time}. Já não precisas de responder. Fica para a próxima.` }
     case 'invite_removed':
       return { title: `${team}: já não estás na lista do ${game}`, body: `Era ${start.day}, ${start.time}. A equipa tirou-te da lista.` }
+    case 'sides_confirmed': {
+      const plays = payload.side === 'bibs' ? 'com colete' : 'sem colete'
+      return {
+        title: payload.changed ? `Mudaste de equipa: agora jogas ${plays}` : `Equipas feitas: jogas ${plays}`,
+        body: `${team} · ${game} de ${start.day}, ${start.time}.`,
+      }
+    }
+    case 'sides_outdated': {
+      const { gone = [], no_side = [] } = payload
+      const what = [gone.length > 0 && `Já não ${gone.length === 1 ? 'vai' : 'vão'}: ${list(gone)}.`, no_side.length > 0 && `Sem equipa: ${list(no_side)}.`].filter(Boolean).join(' ')
+      return { title: `As equipas do ${game} de ${start.day} precisam de um acerto`, body: `${team} · ${start.time}. ${what}` }
+    }
   }
 }
 

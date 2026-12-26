@@ -23,6 +23,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 11. [Put polls online](#11-put-polls-online) (M4: Claude, then you)
 12. [Put payments online](#12-put-payments-online) (M5: Claude, then you)
 13. [Put "find a player" online](#13-put-find-a-player-online) (M6: Claude, then you)
+14. [Put the sides online](#14-put-the-sides-online) (M7: Claude, then you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -208,5 +209,14 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the invite alerts before there are any. *Done on 2026-12-26.*
 2. **Claude** updates the live database (migration `20261225222734_find_player`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. *Done on 2026-12-26: it matches exactly.*
-3. **You** merge the M6 pull request, once its three checks are green.
+3. **You** merge the M6 pull request, once its three checks are green. *Done on 2026-12-26.*
 4. **You** mark your pitch on the map (open a game, then "Marcar o campo no mapa"), and switch on "Aberto para jogo" in Perfil.
+
+## 14. Put the sides online
+
+In this order. Until the merge, the live app keeps working as it is: it ignores what it doesn't know.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any. *Done on 2026-12-26.*
+2. **Claude** updates the live database (migration `20261226162118_sides`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. *Done on 2026-12-26: it matches exactly.*
+3. **You** merge the M7 pull request, once its three checks are green.
+4. **You** give your players their scores (Equipa, then ⋮ next to a name), and make the sides of a game: open it, then "Equilibrar equipas".

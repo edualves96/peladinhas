@@ -122,7 +122,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a short game gets filled by someone from outside the group.
 
-**Status (2026-12-26): the live alert sender and database are ready. The app itself goes live when the M6 pull request is merged** (step 13 of [HOSTED-SETUP.md](HOSTED-SETUP.md)). Still to check on a real phone: marking a pitch on the map, and an invite alert.
+**Status (2026-12-26): live.** Pull request 10 is merged and https://5aside.site runs it. Still to check on a real phone: marking a pitch on the map, and an invite alert (step 13 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
 - Tested with four people logged in at once on the local database, three of them without a team: marking the pitch, choosing an area, searching, inviting, accepting, arriving too late, dropping out, coming back, being removed, and paying their own part. Then with someone who has a team of their own.
 - Tested without signal, with the map or the address search down, and with the location refused.
 - The alerts were delivered to simulated phones.
@@ -137,6 +137,15 @@ Each milestone ends with something you can install and use. The real group start
 - Confirm sends everyone a push saying which side they're on.
 
 **Done when:** the captain makes the sides in the app on the day of the game.
+
+**Status (2026-12-26): the live alert sender and database are ready. The app itself waits for the pull request** (step 14 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
+- The rules are in [DECISIONS.md](DECISIONS.md), "Balancing the sides". Games and trainings both have it.
+- Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: making the sides, moving people by hand, someone joining while the captain chooses, dropping out, and the admin changing them. Then with a found player, and after the game had started.
+- Tested without signal, also when the captain had never opened that screen before.
+- A drop-out at the same moment as the captain saves: the captain is told.
+- The two alerts were delivered to simulated phones.
+- The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
+- After the game starts nobody can change their answer, so someone who doesn't turn up stays on the list. The captain moves someone across to even it out.
 
 ## Not in the MVP
 

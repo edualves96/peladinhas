@@ -100,6 +100,7 @@ function Answer({ invite }: { invite: MyInviteVM }) {
                   : t('invited.titleNobody', { team })}
         </h2>
         {status === 'pending' && <p className="m-0 mt-1 text-[13px] leading-snug text-soft">{t('invited.text')}</p>}
+        {status === 'accepted' && !over && invite.side && <p className="m-0 mt-1 text-sm font-semibold text-accent">{t(invite.side === 'bibs' ? 'game.youBibs' : 'game.youNoBibs')}</p>}
         {status === 'accepted' && !over && <p className="m-0 mt-1 text-[13px] leading-snug text-soft">{t(details.eachCents > 0 ? 'invited.acceptedText' : 'invited.acceptedFree')}</p>}
       </div>
       <div>

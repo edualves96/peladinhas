@@ -1,6 +1,7 @@
 import type { Position } from '@/lib/positions'
 import type { GameKind } from './games'
 import type { ShareStatus } from './money'
+import type { Side } from './sides'
 
 // "Encontrar jogador": what the screens read and do, for the team that's short of people and for the
 // player who gets invited. As before, two sources implement it: the real database (livePlayers.ts) and
@@ -70,6 +71,8 @@ export interface MyInviteVM {
   startsAt: string
   endsAt: string
   cancelled: boolean
+  /** The side I play on, once I've accepted and the captain made them. Never who else is there. Missing in copies saved on the device before M7. */
+  side?: Side | null
   /** Null once the game is full or the team took me off the list. */
   details: { venue: { name: string; address: string; pin: Point | null }; eachCents: number; going: number; minPlayers: number } | null
 }

@@ -1,19 +1,15 @@
+import { SIDES, type Sides } from './sides'
+
 // Balance sides, as described in docs/ARCHITECTURE.md ("Balance sides (M7)"):
 // goalkeepers are split first, then players go from the highest score to the lowest, each to
 // the side with the lower total, and a few rounds of swaps shrink the difference in average level.
-// "Baralhar" reruns it with a different seed, which breaks near-ties differently.
+// "Baralhar" reruns it with a different seed, which breaks near-ties differently. It runs on the
+// captain's phone: only they and the admin can read the scores.
 
 export interface BalancePlayer {
-  key: string
+  id: string
   score: number
   isGoalkeeper: boolean
-}
-
-export interface BalanceResult {
-  bibs: string[]
-  noBibs: string[]
-  totalBibs: number
-  totalNoBibs: number
 }
 
 /** Small seeded random generator (mulberry32), so a given seed always gives the same sides. */
@@ -28,7 +24,7 @@ function random(seed: number) {
   }
 }
 
-export function balanceSides(players: BalancePlayer[], seed = 0): BalanceResult {
+export function balanceSides(players: BalancePlayer[], seed = 0): Sides {
   const rand = random(seed + 1)
   // Jitter below 1 point: equal and near-equal scores come out in a different order per seed.
   const order = players
@@ -80,10 +76,22 @@ export function balanceSides(players: BalancePlayer[], seed = 0): BalanceResult 
     b[bestJ] = x
   }
 
-  return {
-    bibs: a.map((p) => p.key),
-    noBibs: b.map((p) => p.key),
-    totalBibs: total(a),
-    totalNoBibs: total(b),
+  // Which of the two wears the bibs is a coin toss. Otherwise the best player always would, and everyone could tell.
+  const [first, second] = rand() < 0.5 ? SIDES : [SIDES[1], SIDES[0]]
+  return Object.fromEntries([...a.map((p) => [p.id, first]), ...b.map((p) => [p.id, second])])
+}
+
+/** A starting point of its own for each game. */
+export const seedOf = (gameId: string) => [...gameId].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 7)
+
+/** Who plays with the first player, whichever side has the bibs. */
+const split = (players: BalancePlayer[], sides: Sides) => players.filter((p) => sides[p.id] === sides[players[0]!.id]).map((p) => p.id).join()
+
+/** "Baralhar": the next fair split that isn't the one on screen, if there is another. */
+export function shuffleSides(players: BalancePlayer[], seed: number, current: Sides): { sides: Sides; seed: number } {
+  for (let next = seed + 1; next <= seed + 30; next++) {
+    const sides = balanceSides(players, next)
+    if (split(players, sides) !== split(players, current)) return { sides, seed: next }
   }
+  return { sides: balanceSides(players, seed + 1), seed: seed + 1 }
 }
