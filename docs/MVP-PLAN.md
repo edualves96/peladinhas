@@ -138,6 +138,15 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the captain makes the sides in the app on the day of the game.
 
+**Status (2026-12-26): built and tested on this computer, not live yet.** The steps are in step 14 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+- The rules are in [DECISIONS.md](DECISIONS.md), "Balancing the sides". Games and trainings both have it.
+- Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: making the sides, moving people by hand, someone joining while the captain chooses, dropping out, and the admin changing them. Then with a found player, and after the game had started.
+- Tested without signal, also when the captain had never opened that screen before.
+- A drop-out at the same moment as the captain saves: the captain is told.
+- The two alerts were delivered to simulated phones.
+- The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
+- After the game starts nobody can change their answer, so someone who doesn't turn up stays on the list. The captain moves someone across to even it out.
+
 ## Not in the MVP
 
 - **v2:** billing (Stripe Checkout with card and MB WAY, the trial actually enforced, extra places, the €10 split shown to members).

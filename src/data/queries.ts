@@ -137,9 +137,9 @@ export const useGame = (gameId: string) => {
 }
 
 /** The captain's scores, for making the sides. */
-export const useRatings = (teamId: string) => {
+export const useRatings = (teamId: string, enabled = true) => {
   const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'ratings', teamId], queryFn: () => games().getRatings(teamId) })
+  return useQuery({ ...options, enabled, queryKey: [...key, 'ratings', teamId], queryFn: () => games().getRatings(teamId) })
 }
 
 /** Runs one change to a game (not an answer, see useRsvp), then refreshes what's on screen. */

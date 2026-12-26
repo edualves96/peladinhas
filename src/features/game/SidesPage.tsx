@@ -114,7 +114,7 @@ function MakeSides({ game, teamId }: { game: GameVM; teamId: string }) {
         {shortDate(game.startsAt)}, {time(game.startsAt)} · {t('balance.summary', { count: players.length })}
         {guests > 0 && ` ${t('balance.guests', { count: guests })}`}
       </div>
-      {isConfirmed && <Notice>{t('balance.confirmed')}</Notice>}
+      {isConfirmed && none.length === 0 && <Notice>{t('balance.confirmed')}</Notice>}
       {gone.length > 0 && <Notice tone="warn">{t('game.sidesGone', { count: gone.length, names: gone.map((name) => name || t('game.formerMember')).join(', ') })}</Notice>}
 
       {players.some((p) => p.rating !== null) ? <Level players={players} sides={sides} /> : <Notice tone="warn">{t('balance.noScores')}</Notice>}

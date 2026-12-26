@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Panel, SectionLabel } from '@/components/bits'
 import { IconChevron, IconScale } from '@/components/icons'
 import { answering, tally, type GameDetailVM } from '@/data/games'
+import { useRatings } from '@/data/queries'
 import { SIDES, sidesNow, type Side } from '@/data/sides'
 
 export const sideName = (side: Side) => (side === 'bibs' ? 'game.bibs' : 'game.noBibs')
@@ -10,12 +11,14 @@ export const sideName = (side: Side) => (side === 'bibs' ? 'game.bibs' : 'game.n
 export const SideMark = ({ side }: { side: Side }) => <span className={`h-3.5 w-3.5 shrink-0 rounded-[3px] ${side === 'bibs' ? 'bg-accent' : 'bg-[#e6eaf0]'}`} aria-hidden="true" />
 
 /** Who plays with bibs and who doesn't: names only, by alphabet. The captain and admin also get here to make them. */
-export function SidesPanel({ detail: { game, role } }: { detail: GameDetailVM }) {
+export function SidesPanel({ detail: { game, team, role } }: { detail: GameDetailVM }) {
   const { t } = useTranslation()
   const sides = sidesNow(game)
   const now = answering(game)
   const over = now === 'over'
-  const canMake = role.isStaff && !over && tally(game).going >= 2
+  const canMake = role.isStaff && now !== 'cancelled' && !over && tally(game).going >= 2
+  // Already on the phone when they get to the pitch, where there may be no signal.
+  useRatings(team.id, canMake)
   if (now === 'cancelled' || (!sides && !canMake)) return null
   const outdated = !!sides && role.isStaff && !over && sides.gone.length + sides.none.length > 0
   const nameOf = (p: { name: string; isMe: boolean }) => (p.isMe ? t('common.you') : p.name || t('game.formerMember'))
