@@ -104,7 +104,7 @@ function useTabs() {
   return [
     { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || (onPoll && !fromTeam) },
     { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') || (onPoll && fromTeam) },
-    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') },
+    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') || current.startsWith('/plano') },
     { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
   ] as const
 }

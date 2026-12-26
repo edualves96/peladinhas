@@ -13,6 +13,8 @@ export interface AlertVM {
   eventId: string | null
   pollId: string | null
   expenseId: string | null
+  /** The team, when it's about its plan. */
+  planTeamId?: string
   title: string
   body: string
   path: string
@@ -24,24 +26,27 @@ export async function getAlerts(): Promise<AlertVM[]> {
   const rows = must(await supabase.from('notifications').select('id, type, event_id, poll_id, expense_id, payload, created_at, read_at').order('created_at', { ascending: false }).limit(50))
   return rows.flatMap((row) => {
     const type = row.type as AlertType
-    const text = alertText(type, row.payload as AlertPayload)
+    const payload = row.payload as AlertPayload
+    const text = alertText(type, payload)
     // An app that hasn't updated yet may not know a newer kind of alert.
     if (!text) return []
-    const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id }
-    return [{ id: row.id, type, ...about, ...text, path: alertPath(row.event_id, row.poll_id, row.expense_id), createdAt: row.created_at, unread: row.read_at === null }]
+    const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id, planTeamId: payload.team_id }
+    return [{ id: row.id, type, ...about, ...text, path: alertPath(row.event_id, row.poll_id, row.expense_id, payload.team_id), createdAt: row.created_at, unread: row.read_at === null }]
   })
 }
 
-/** What a screen shows, and so which alerts opening it marks as read: one game, poll or payment, or everything. */
-export type AlertsAbout = { gameId: string } | { pollId: string } | { paymentId: string } | 'all'
+/** What a screen shows, and so which alerts opening it marks as read: one game, poll, payment or team's plan, or everything. */
+export type AlertsAbout = { gameId: string } | { pollId: string } | { paymentId: string } | { planTeamId: string } | 'all'
 
 export const isAbout = (alert: AlertVM, about: AlertsAbout) =>
-  about === 'all' || ('gameId' in about ? alert.eventId === about.gameId : 'pollId' in about ? alert.pollId === about.pollId : alert.expenseId === about.paymentId)
+  about === 'all' ||
+  ('gameId' in about ? alert.eventId === about.gameId : 'pollId' in about ? alert.pollId === about.pollId : 'paymentId' in about ? alert.expenseId === about.paymentId : alert.planTeamId === about.planTeamId)
 
 export async function markAlertsRead(about: AlertsAbout) {
   if (about === 'all') return done(await supabase.rpc('read_notifications', {}))
   if ('gameId' in about) return done(await supabase.rpc('read_notifications', { p_event_id: about.gameId }))
   if ('pollId' in about) return done(await supabase.rpc('read_poll_notifications', { p_poll_id: about.pollId }))
+  if ('planTeamId' in about) return done(await supabase.rpc('read_plan_notifications', { p_team_id: about.planTeamId }))
   done(await supabase.rpc('read_expense_notifications', { p_expense_id: about.paymentId }))
 }
 

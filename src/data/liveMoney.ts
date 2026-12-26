@@ -2,13 +2,13 @@ import { initials } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import type { GameKind } from './games'
 import { done, me, must, pickTeam, secondsSince } from './live'
-import { byMeName, latestGameFirst, UNPAID_FOR_MS, type MoneyApi, type PaymentVM, type ShareStatus } from './money'
+import { byMeName, latestFirst, UNPAID_FOR_MS, type MoneyApi, type PaymentVM, type ShareStatus } from './money'
 import { RefusedError, roleOf } from './teams'
 
-// The pitch money from the real database.
+// The pitch money from the real database, and the plan's once it's split.
 
 const selectPayments = () =>
-  supabase.from('expenses').select(`id, team_id, total_cents, paid_by, payer_name, created_by, reminded_at,
+  supabase.from('expenses').select(`id, team_id, total_cents, paid_by, payer_name, created_by, reminded_at, plan_months, plan_packs, plan_paid_at,
     events(id, kind, starts_at, venues(name), event_guests(user_id)), expense_shares(id, user_id, name, plays, guests, amount_cents, status)`)
 type PaymentRow = NonNullable<Awaited<ReturnType<typeof selectPayments>>['data']>[number]
 
@@ -18,7 +18,8 @@ function toPayment(row: PaymentRow, members: { user_id: string }[], userId: stri
   const inTeam = (id: string | null) => members.some((m) => m.user_id === id)
   return {
     id: row.id,
-    game: { id: row.events.id, kind: row.events.kind as GameKind, startsAt: row.events.starts_at, venue: row.events.venues.name },
+    game: row.events && { id: row.events.id, kind: row.events.kind as GameKind, startsAt: row.events.starts_at, venue: row.events.venues.name },
+    plan: row.plan_paid_at === null ? null : { months: row.plan_months ?? 0, packs: row.plan_packs ?? 0, paidAt: row.plan_paid_at },
     totalCents: row.total_cents,
     payer: { id: row.paid_by, name: row.payer_name, isMe: row.paid_by === userId, inTeam: inTeam(row.paid_by) },
     recordedByMe: row.created_by === userId,
@@ -32,7 +33,7 @@ function toPayment(row: PaymentRow, members: { user_id: string }[], userId: stri
         isMe: s.user_id === userId,
         isPayer: s.user_id !== null && s.user_id === row.paid_by,
         inTeam: inTeam(s.user_id),
-        found: !inTeam(s.user_id) && row.events.event_guests.some((g) => g.user_id !== null && g.user_id === s.user_id),
+        found: !inTeam(s.user_id) && !!row.events?.event_guests.some((g) => g.user_id !== null && g.user_id === s.user_id),
         plays: s.plays,
         guests: s.guests,
         amountCents: s.amount_cents,
@@ -63,7 +64,7 @@ export const liveMoney: MoneyApi = {
     return {
       team: { id: team.id, name: team.name },
       role: roleOf(team, userId),
-      payments: must(payments).map((row) => toPayment(row, memberRows, userId)).sort(latestGameFirst),
+      payments: must(payments).map((row) => toPayment(row, memberRows, userId)).sort(latestFirst),
       unpaid: must(games)
         .filter((g) => g.expenses.length === 0)
         .map((g) => ({ id: g.id, kind: g.kind as GameKind, startsAt: g.starts_at, venue: g.venues.name, costCents: g.cost_cents })),

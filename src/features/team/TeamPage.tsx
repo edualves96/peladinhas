@@ -1,11 +1,14 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
 import { IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components/icons'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { useMyTeams, useSetRating, useTeamAction, useTeamData } from '@/data/queries'
+import { MAX_PACKS, planState } from '@/data/plan'
+import { useMyTeams, useSetRating, useTeamAction, useTeamData, useTeamPlan } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
+import { PlanNotice } from '@/features/plan/PlanNotice'
+import { planDay } from '@/features/plan/text'
 import { PollsSection } from '@/features/polls/PollsSection'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
@@ -23,6 +26,7 @@ export function TeamPage() {
   const [open, setOpen] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const teamId = team.data?.team.id ?? ''
+  const { data: plan } = useTeamPlan(teamId)
   const setRating = useSetRating(teamId)
   const makeCaptain = useTeamAction((api, id: string) => api.makeCaptain(teamId, id))
   const makeAdmin = useTeamAction((api, id: string) => api.makeAdmin(teamId, id))
@@ -42,6 +46,8 @@ export function TeamPage() {
 
   const failed = setRating.error ?? makeCaptain.error ?? makeAdmin.error ?? remove.error ?? renew.error ?? leave.error
   const alone = members.length === 1
+  const max = plan?.places ?? info.max
+  const paidDays = !!plan && planState(plan) === 'paid'
 
   /** The phone's own share menu, or WhatsApp in a browser that doesn't have one. */
   async function share() {
@@ -75,16 +81,22 @@ export function TeamPage() {
 
   return (
     <TabScreen header={header}>
+      <PlanNotice teamId={teamId} onlyPaused />
       <section aria-labelledby="lug" className="flex flex-col gap-2 rounded-[14px] border border-line bg-surface px-3.5 py-3">
         <div className="flex items-baseline justify-between">
           <SectionLabel id="lug">{t('team.seats')}</SectionLabel>
           <div>
             <span className="font-display text-[26px] font-bold">{members.length}</span>
-            <span className="text-sm text-muted"> {t('team.seatsCount', { max: info.max })}</span>
+            <span className="text-sm text-muted"> {t('team.seatsCount', { max })}</span>
           </div>
         </div>
-        <SlotsBar filled={members.length} total={info.max} />
+        <SlotsBar filled={members.length} total={max} />
         <div className="text-xs leading-snug text-muted">{t('team.seatsNote')}</div>
+        {plan?.on && plan.isAdmin && members.length >= max && plan.packsAhead < MAX_PACKS && (
+          <Link to="/plano/$teamId" params={{ teamId }} className="self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
+            {t('plan.needPlaces')}
+          </Link>
+        )}
       </section>
 
       <div className="grid grid-cols-2 gap-2">
@@ -249,7 +261,7 @@ export function TeamPage() {
             type="button"
             disabled={offline || leave.isPending}
             onClick={() => {
-              if (window.confirm(t(alone ? 'team.confirmClose' : 'team.confirmLeave', { team: info.name }))) leave.mutate([], { onSuccess: () => void navigate({ to: '/', replace: true }) })
+              if (window.confirm(alone && paidDays ? t('team.confirmClosePaid', { team: info.name, day: planDay(plan.lastDay!) }) : t(alone ? 'team.confirmClose' : 'team.confirmLeave', { team: info.name }))) leave.mutate([], { onSuccess: () => void navigate({ to: '/', replace: true }) })
             }}
             className="h-11 px-4 text-[13px] font-semibold text-danger hover:underline disabled:opacity-50"
           >

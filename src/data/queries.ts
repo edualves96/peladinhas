@@ -5,23 +5,25 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { clearCache, queryClient } from '@/lib/queryClient'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
-import { demoGames, demoMoney, demoPlayers, demoPolls, demoTeams } from './demo'
+import { demoGames, demoMoney, demoPlan, demoPlayers, demoPolls, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
 import { liveGames } from './liveGames'
 import { liveMoney } from './liveMoney'
+import { livePlan } from './livePlan'
 import { livePlayers } from './livePlayers'
 import { livePolls } from './livePolls'
 import { withMyStatus, withUnsentClaim, type MoneyApi, type PaymentDetailVM, type PaymentsVM, type PaymentVM } from './money'
 import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
+import type { PlanApi } from './plan'
 import type { GuestPaymentVM, MatchSettingsInput, MatchSettingsVM, PlayersApi } from './players'
 import { withMyVote, withUnsentVote, type PollDetailVM, type PollsApi, type PollsVM, type PollVM } from './polls'
 import { idsOn, withSides, type Sides } from './sides'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
-// Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5), finding players (M6)
-// and the sides (M7) come from the real database, or from the demo in the demo build. The rest still exists only in
+// Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5), finding players (M6),
+// the sides (M7) and the plan (M8) come from the real database, or from the demo in the demo build. The rest still exists only in
 // the demo: as each milestone lands, its hooks move up to the first part.
 
 function useUserKey() {
@@ -57,6 +59,12 @@ export const useTeamData = () => {
   const key = useUserKey()
   const current = useCurrentTeamId(key[1])
   return withoutRefused(useQuery({ ...options, queryKey: [...key, 'team', current], queryFn: () => teams().getTeam(current) }))
+}
+
+/** One team of mine, whichever is on screen. */
+export const useTeam = (teamId: string) => {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ ...options, queryKey: [...key, 'team', teamId], queryFn: () => teams().getTeam(teamId) }))
 }
 
 export const useInvite = (code: string) => {
@@ -271,6 +279,31 @@ export function useRemindPayment(paymentId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => money().remind(paymentId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
+// ---------- the plan: real and demo ----------
+
+const plans = (): PlanApi => (IS_DEMO ? demoPlan() : livePlan)
+
+/** What a team pays for the app and until when. `waiting`: a payment was just made, so it asks every few seconds until it's here. */
+export const useTeamPlan = (teamId: string, waiting = false) => {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ ...options, enabled: teamId !== '', queryKey: [...key, 'plan', teamId], queryFn: () => plans().getTeamPlan(teamId), refetchInterval: waiting ? 3_000 : false }))
+}
+
+/** Whether a new team would have free days. */
+export const useNewTeamPlan = () => {
+  const key = useUserKey()
+  return useQuery({ ...options, queryKey: [...key, 'new-team-plan'], queryFn: () => plans().getNewTeamPlan() })
+}
+
+/** Paying for the plan, or splitting it, then refreshing what's on screen. */
+export function usePlanAction<TArgs extends unknown[], TResult>(run: (api: PlanApi, ...args: TArgs) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (args: TArgs) => run(plans(), ...args),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
   })
 }
@@ -512,10 +545,6 @@ export function useDemoLiveData() {
 export const useEventDetail = (eventId: string) => {
   const key = useUserKey()
   return withoutRefused(useQuery({ ...options, queryKey: [...key, 'event', eventId], queryFn: () => demo().getEvent(eventId) }))
-}
-export const usePlan = () => {
-  const key = useUserKey()
-  return useQuery({ ...options, queryKey: [...key, 'plan'], queryFn: () => demo().getPlan() })
 }
 export const useProfileExtras = () => {
   const key = useUserKey()

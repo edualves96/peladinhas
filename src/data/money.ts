@@ -30,7 +30,10 @@ export interface ShareVM {
 
 export interface PaymentVM {
   id: string
-  game: { id: string; kind: GameKind; startsAt: string; venue: string }
+  /** Null when what was paid is the team's plan, and not a pitch. */
+  game: { id: string; kind: GameKind; startsAt: string; venue: string } | null
+  /** Missing in copies saved before M8. */
+  plan?: { months: number; packs: number; paidAt: string } | null
   totalCents: number
   /** The id is null once their account is deleted. */
   payer: { id: string | null; name: string; isMe: boolean; inTeam: boolean }
@@ -38,7 +41,7 @@ export interface PaymentVM {
   recordedByMe: boolean
   /** When "Lembrar" was last used. */
   remindedAt: string | null
-  /** Everyone the cost was split between, me first. Whoever paid is only here if they played or brought someone. */
+  /** Everyone the cost was split between, me first. Whoever paid is only here if they're one of them. */
   shares: ShareVM[]
 }
 
@@ -107,7 +110,9 @@ export function splitCents(totalCents: number, places: number[]): number[] {
 }
 
 export const byMeName = (a: ShareVM, b: ShareVM) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name, 'pt')
-export const latestGameFirst = (a: PaymentVM, b: PaymentVM) => b.game.startsAt.localeCompare(a.game.startsAt)
+/** The day of the game, or the day the plan was paid. */
+export const paymentDate = ({ game, plan }: PaymentVM) => game?.startsAt ?? plan?.paidAt ?? ''
+export const latestFirst = (a: PaymentVM, b: PaymentVM) => paymentDate(b).localeCompare(paymentDate(a))
 
 /** My part, if I owe or owed one. Not when I'm the one who paid the pitch. */
 export const myDebt = (payment: PaymentVM) => payment.shares.find((s) => s.isMe && !s.isPayer) ?? null

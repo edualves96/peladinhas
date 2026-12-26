@@ -44,6 +44,7 @@ export function rollForward(state: DemoState, now: Date): boolean {
     p.created_at = shift(p.created_at)
   }
   for (const x of db.expenses) x.created_at = shift(x.created_at)
+  for (const p of db.plan_payments ?? []) p.paid_at = shift(p.paid_at)
   for (const t of db.teams) t.trial_ends_at = shift(t.trial_ends_at)
   state.anchored_at = shift(state.anchored_at)
   return true

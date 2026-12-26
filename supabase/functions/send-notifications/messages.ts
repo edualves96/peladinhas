@@ -129,12 +129,12 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   }
   if (type === 'plan_trial_ending' || type === 'plan_ending' || type === 'plan_paused') {
     const { team, last_day = '' } = payload
-    // Noon, so that it's the same day whatever the time zone.
-    const last = when(`${last_day}T12:00:00Z`).day
-    if (type === 'plan_paused') return { title: `${team}: a equipa está em pausa`, body: `O plano acabou ${last}. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.` }
+    // "16 fev": without the weekday, because "acabam ter" reads as something else. Noon is the same day in any time zone.
+    const last = when(`${last_day}T12:00:00Z`).day.split(' ').slice(1).join(' ')
+    if (type === 'plan_paused') return { title: `${team}: a equipa está em pausa`, body: `O plano acabou a ${last}. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.` }
     const otherwise = 'Sem isso, ainda há 3 dias a funcionar e depois a equipa fica em pausa.'
-    if (type === 'plan_trial_ending') return { title: `${team}: os dias grátis acabam ${last}`, body: `Para continuar são €10 por mês, pela equipa toda. ${otherwise}` }
-    return { title: `${team}: o plano acaba ${last}`, body: `Nada é cobrado sozinho. Para continuar, paga mais meses. ${otherwise}` }
+    if (type === 'plan_trial_ending') return { title: `${team}: os dias grátis acabam a ${last}`, body: `Para continuar são €10 por mês, pela equipa toda. ${otherwise}` }
+    return { title: `${team}: o plano acaba a ${last}`, body: `Nada é cobrado sozinho. Para continuar, paga mais meses. ${otherwise}` }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'

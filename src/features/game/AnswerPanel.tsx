@@ -6,8 +6,8 @@ import { useRsvp } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { relativeDay, time } from '@/lib/format'
 
-/** How many are going, my answer, and what's up with it. The same on Início and on the game's page. */
-export function AnswerPanel({ game, countLabel, breakdown = false }: { game: GameVM; countLabel: string; breakdown?: boolean }) {
+/** How many are going, my answer, and what's up with it. The same on Início and on the game's page. `paused`: the team's plan ended before this game. */
+export function AnswerPanel({ game, countLabel, breakdown = false, paused = false }: { game: GameVM; countLabel: string; breakdown?: boolean; paused?: boolean }) {
   const { t } = useTranslation()
   const { answer, waiting, refusal } = useRsvp(game.id)
   const n = tally(game)
@@ -25,10 +25,11 @@ export function AnswerPanel({ game, countLabel, breakdown = false }: { game: Gam
         <SlotsBar filled={n.going} total={game.minPlayers} className="mt-2" />
         {breakdown && <div className="mt-2 text-xs text-muted">{t('teamHome.breakdown', { maybe: n.maybe, no: n.notGoing, pending: n.noAnswer })}</div>}
       </div>
-      <RsvpButtons value={myStatus(game)} onChange={answer} disabled={!isOpen(game)} />
+      <RsvpButtons value={myStatus(game)} onChange={answer} disabled={paused || !isOpen(game)} />
       <div role="status" className="contents">
+        {paused && isOpen(game) && <p className="m-0 text-[13px] leading-snug text-warn-ink">{t('plan.gamePaused')}</p>}
         {waiting && <p className="m-0 text-[13px] font-semibold text-warn-ink">{t('game.waiting')}</p>}
-        {state === 'late' && !waiting && <p className="m-0 text-xs leading-snug text-muted">{t('game.lateNote')}</p>}
+        {state === 'late' && !waiting && !paused && <p className="m-0 text-xs leading-snug text-muted">{t('game.lateNote')}</p>}
         {state === 'started' && <p className="m-0 text-xs text-muted">{t('game.started')}</p>}
         {state === 'over' && <p className="m-0 text-xs text-muted">{t('game.past')}</p>}
       </div>

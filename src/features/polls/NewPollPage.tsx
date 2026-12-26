@@ -7,6 +7,7 @@ import { IconPlus } from '@/components/icons'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { MAX_OPTIONS, type PollInput } from '@/data/polls'
 import { usePollAction, usePolls } from '@/data/queries'
+import { UnlessPaused } from '@/features/plan/PlanNotice'
 import { IS_DEMO } from '@/lib/demoMode'
 import { usePollsFrom } from '@/lib/pollsFrom'
 import { useOnline } from '@/lib/useOnline'
@@ -51,53 +52,55 @@ export function NewPollPage() {
   }
 
   return (
-    <DetailScreen header={header}>
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('newPoll.question')}
-          <TextInput value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t('newPoll.questionPlaceholder')} maxLength={120} autoFocus />
-        </label>
-        {options.map((o, i) => (
-          <label key={i} className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-            {t('newPoll.option', { n: i + 1 })}
-            <TextInput
-              value={o}
-              onChange={(e) => setOptions((all) => all.map((x, j) => (j === i ? e.target.value : x)))}
-              placeholder={i === 0 ? t('newPoll.yes') : i === 1 ? t('newPoll.no') : ''}
-              maxLength={60}
-            />
+    <UnlessPaused teamId={team.id} title={t('newPoll.title')} back={<PollsBackLink />}>
+      <DetailScreen header={header}>
+        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
+            {t('newPoll.question')}
+            <TextInput value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t('newPoll.questionPlaceholder')} maxLength={120} autoFocus />
           </label>
-        ))}
-        {options.length < MAX_OPTIONS && (
-          <button type="button" onClick={() => setOptions((all) => [...all, ''])} className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-accent">
-            <IconPlus size={16} />
-            {t('newPoll.addOption')}
-          </button>
-        )}
-        <div>
-          <div className="mb-1.5 text-sm font-semibold text-soft">{t('newPoll.closes')}</div>
-          <div role="group" aria-label={t('newPoll.closes')} className="flex gap-1.5">
-            {CLOSES.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={closesIn === d}
-                onClick={() => setClosesIn(d)}
-                className={`h-[38px] flex-1 rounded-full border text-[13px] font-semibold ${closesIn === d ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink'}`}
-              >
-                {t('newPoll.days', { count: d })}
-              </button>
-            ))}
+          {options.map((o, i) => (
+            <label key={i} className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
+              {t('newPoll.option', { n: i + 1 })}
+              <TextInput
+                value={o}
+                onChange={(e) => setOptions((all) => all.map((x, j) => (j === i ? e.target.value : x)))}
+                placeholder={i === 0 ? t('newPoll.yes') : i === 1 ? t('newPoll.no') : ''}
+                maxLength={60}
+              />
+            </label>
+          ))}
+          {options.length < MAX_OPTIONS && (
+            <button type="button" onClick={() => setOptions((all) => [...all, ''])} className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-accent">
+              <IconPlus size={16} />
+              {t('newPoll.addOption')}
+            </button>
+          )}
+          <div>
+            <div className="mb-1.5 text-sm font-semibold text-soft">{t('newPoll.closes')}</div>
+            <div role="group" aria-label={t('newPoll.closes')} className="flex gap-1.5">
+              {CLOSES.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={closesIn === d}
+                  onClick={() => setClosesIn(d)}
+                  className={`h-[38px] flex-1 rounded-full border text-[13px] font-semibold ${closesIn === d ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink'}`}
+                >
+                  {t('newPoll.days', { count: d })}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        {error && <ErrorText>{error}</ErrorText>}
-        <ErrorNotice error={create.error} />
-        <PrimaryButton type="submit" disabled={!online || create.isPending}>
-          {t('newPoll.publish')}
-        </PrimaryButton>
-        {!online && <p className="m-0 text-xs text-muted">{t('offline.needed')}</p>}
-        <p className="m-0 text-xs text-muted">{t(IS_DEMO ? 'newPoll.demoNote' : 'newPoll.note')}</p>
-      </form>
-    </DetailScreen>
+          {error && <ErrorText>{error}</ErrorText>}
+          <ErrorNotice error={create.error} />
+          <PrimaryButton type="submit" disabled={!online || create.isPending}>
+            {t('newPoll.publish')}
+          </PrimaryButton>
+          {!online && <p className="m-0 text-xs text-muted">{t('offline.needed')}</p>}
+          <p className="m-0 text-xs text-muted">{t(IS_DEMO ? 'newPoll.demoNote' : 'newPoll.note')}</p>
+        </form>
+      </DetailScreen>
+    </UnlessPaused>
   )
 }

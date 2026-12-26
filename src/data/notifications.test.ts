@@ -62,15 +62,15 @@ describe('alertText', () => {
   it('tells the admin when the plan ends, always with the day', () => {
     const plan: AlertPayload = { team: 'Quintas FC', team_id: 'team-1', last_day: '2027-02-16', starts_at: '2027-02-13T09:00:00+00:00' }
     expect(alertText('plan_trial_ending', plan)).toEqual({
-      title: 'Quintas FC: os dias grátis acabam ter 16 fev',
+      title: 'Quintas FC: os dias grátis acabam a 16 fev',
       body: 'Para continuar são €10 por mês, pela equipa toda. Sem isso, ainda há 3 dias a funcionar e depois a equipa fica em pausa.',
     })
-    expect(alertText('plan_ending', plan).title).toBe('Quintas FC: o plano acaba ter 16 fev')
+    expect(alertText('plan_ending', plan).title).toBe('Quintas FC: o plano acaba a 16 fev')
     expect(alertText('plan_paused', plan)).toEqual({
-      title: 'Quintas FC: a equipa está em pausa', body: 'O plano acabou ter 16 fev. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.',
+      title: 'Quintas FC: a equipa está em pausa', body: 'O plano acabou a 16 fev. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.',
     })
     // In summer Portugal is an hour ahead of UTC, and the day is still the same.
-    expect(alertText('plan_ending', { ...plan, last_day: '2027-07-31' }).title).toBe('Quintas FC: o plano acaba sáb 31 jul')
+    expect(alertText('plan_ending', { ...plan, last_day: '2027-07-31' }).title).toBe('Quintas FC: o plano acaba a 31 jul')
   })
 
   it('tells whoever paid that it was recorded for them', () => {

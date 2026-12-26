@@ -1,6 +1,7 @@
 import { getDemoApi } from '@/demo/api'
 import type { GamesApi } from './games'
 import type { MoneyApi } from './money'
+import type { PlanApi } from './plan'
 import type { PlayersApi } from './players'
 import type { PollsApi } from './polls'
 import { RefusedError, type TeamsApi } from './teams'
@@ -64,6 +65,17 @@ export const demoMoney = (): MoneyApi => {
     claim: (paymentId, paid) => demo.claimPayment(paymentId, paid),
     settle: (shareId, action) => demo.settleShare(shareId, action),
     remind: (paymentId) => demo.remindPayment(paymentId),
+  }
+}
+
+/** The plan from the demo, where nothing is charged. */
+export const demoPlan = (): PlanApi => {
+  const demo = getDemoApi()
+  return {
+    getTeamPlan: () => demo.getTeamPlan(),
+    getNewTeamPlan: () => Promise.resolve('trial'),
+    startPayment: async (_teamId, input) => ({ paid: await demo.payPlan(input) }),
+    splitPayment: (planPaymentId, userIds) => demo.splitPlan(planPaymentId, userIds),
   }
 }
 

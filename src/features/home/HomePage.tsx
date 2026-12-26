@@ -5,12 +5,14 @@ import { IconChevron, IconPlus } from '@/components/icons'
 import { InstallButton } from '@/components/InstallButton'
 import { Card, Logo } from '@/components/ui'
 import { myStatus, tally, type GameVM } from '@/data/games'
-import { useGames, useMyTeams, useTeamData } from '@/data/queries'
+import { isGamePaused } from '@/data/plan'
+import { useGames, useMyTeams, useTeamData, useTeamPlan } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
 import { GuestPayments } from '@/features/money/GuestPayments'
 import { MoneyCard } from '@/features/money/PaymentsPage'
 import { BellLink } from '@/features/notifications/BellLink'
 import { PushPrompt } from '@/features/notifications/PushSettings'
+import { PlanNotice } from '@/features/plan/PlanNotice'
 import { MyInvites } from '@/features/players/MyInvites'
 import { PollsSection } from '@/features/polls/PollsSection'
 import { NoTeamPage } from '@/features/team/NoTeamPage'
@@ -52,9 +54,10 @@ function WithTeam() {
     <TabScreen header={header}>
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="flex flex-col gap-3">
+          <PlanNotice teamId={team.id} />
           <MyInvites />
           {next ? (
-            <NextGameCard game={next} />
+            <NextGameCard game={next} teamId={team.id} />
           ) : (
             <Card className="flex flex-col gap-3">
               <p className="m-0 text-sm text-soft">{t(role.isStaff ? 'teamHome.noGames' : 'teamHome.noGamesMember')}</p>
@@ -98,8 +101,9 @@ function WithTeam() {
   )
 }
 
-function NextGameCard({ game }: { game: GameVM }) {
+function NextGameCard({ game, teamId }: { game: GameVM; teamId: string }) {
   const { t } = useTranslation()
+  const { data: plan } = useTeamPlan(teamId)
   const { costEachCents } = tally(game)
   const details = [game.venue.address, costEachCents > 0 && t('teamHome.costEach', { amount: euros(costEachCents) })].filter(Boolean).join(' · ')
   return (
@@ -121,7 +125,7 @@ function NextGameCard({ game }: { game: GameVM }) {
           {details && <div className="mt-0.5 text-[13px] text-muted">{details}</div>}
         </div>
       </div>
-      <AnswerPanel game={game} countLabel={t('teamHome.confirmedOf', { min: game.minPlayers })} breakdown />
+      <AnswerPanel game={game} countLabel={t('teamHome.confirmedOf', { min: game.minPlayers })} breakdown paused={isGamePaused(plan, game.startsAt)} />
       <Link
         to="/jogo/$eventId"
         params={{ eventId: game.id }}
@@ -163,17 +167,19 @@ function LaterGame({ game }: { game: GameVM }) {
 function FewPlayers() {
   const { t } = useTranslation()
   const team = useTeamData()
+  const { data: plan } = useTeamPlan(team.data?.team.id ?? '')
   if (!team.data || team.data.members.length >= 10) return null
   const { team: info, members } = team.data
+  const max = plan?.places ?? info.max
   return (
     <Panel aria-labelledby="my-team">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="my-team" className="m-0 min-w-0 truncate text-base font-bold">
           {info.name}
         </h2>
-        <span className="shrink-0 text-[13px] text-muted">{t('invite.members', { count: members.length, max: info.max })}</span>
+        <span className="shrink-0 text-[13px] text-muted">{t('invite.members', { count: members.length, max })}</span>
       </div>
-      <SlotsBar filled={members.length} total={info.max} />
+      <SlotsBar filled={members.length} total={max} />
       <p className="m-0 text-[13px] leading-snug text-muted">{t('liveHome.fewPlayers')}</p>
       <Link to="/equipa" className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line">
         {t('liveHome.invite')}

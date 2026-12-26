@@ -19,7 +19,6 @@ export interface DemoTeam {
   max_members: number
   created_at: string
   trial_ends_at: string
-  plan_active: boolean
   /** For invite links. The sample team's code is fixed (see inviteCodeOf). */
   invite_code?: string
 }
@@ -140,10 +139,23 @@ export interface DemoPollVote {
   option_id: string
 }
 
+/** Pretend: nothing is charged. */
+export interface DemoPlanPayment {
+  id: string
+  team_id: string
+  payer_id: string
+  months: number
+  packs: number
+  cents: number
+  paid_at: string
+}
+
 export interface DemoExpense {
   id: string
   team_id: string
-  event_id: string
+  /** Null when it's the plan's cost. */
+  event_id: string | null
+  plan_payment_id?: string
   description: string
   total_cents: number
   paid_by: string
@@ -198,6 +210,8 @@ export interface DemoDb {
   polls: DemoPoll[]
   pollOptions: DemoPollOption[]
   pollVotes: DemoPollVote[]
+  /** In the order they were made. Missing in data saved before M8. */
+  plan_payments?: DemoPlanPayment[]
   expenses: DemoExpense[]
   shares: DemoShare[]
   prefs: DemoPrefs[]
