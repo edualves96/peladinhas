@@ -1,6 +1,6 @@
 # Billing (M8, the start of v2)
 
-**Status (2026-12-26): built and tested on Claude's computer with a pretend Stripe, on the branch `m8-billing`. Not online, and never tried with the real Stripe, not even in its test mode. Still open: how refunds work.**
+**Status (2026-12-26): built, and tested with a pretend Stripe. The alert sender, the database and the two payment functions are online, switched off; the app follows when the `m8-billing` pull request is merged. Never tried with the real Stripe, not even in its test mode. Still open: how refunds work.**
 
 Decided earlier: €10/month per team, paid by the admin, a 15-day free trial, up to 15 members, extra places in packs of +5, and the app shows each member their share.
 
@@ -134,7 +134,7 @@ insert into private.team_billing (team_id, testing) values ('…', true) on conf
 ## Order of work
 
 1. ✅ Build it against a pretend Stripe on this computer (`npm run pretend-stripe`). It refuses what Stripe's docs say the real one refuses, but it isn't the real one.
-2. Put the database, the functions and the app online, switched off ([HOSTED-SETUP.md](HOSTED-SETUP.md#15-put-billing-online-switched-off), step 15).
+2. Put the database (✅), the functions (✅) and the app online, switched off ([HOSTED-SETUP.md](HOSTED-SETUP.md#15-put-billing-online-switched-off), step 15).
 3. The owner creates the Stripe account. Claude and the owner then try everything in **Stripe's own test mode**, where cards are fake (step 16).
 4. The owner finishes the list above, and pays one real month as a test.
 5. Announce the launch day in the app, and switch it on.

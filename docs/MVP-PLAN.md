@@ -154,7 +154,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a team pays a real month, and it shows in the app.
 
-**Status (2026-12-26): built, on the branch `m8-billing`. Not online.** What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
+**Status (2026-12-26): built. The database and the functions are online, switched off; the app follows when the `m8-billing` pull request is merged.** What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
 - Payments were only tried with a pretend Stripe on this computer. The real one is still to be tried, first in its test mode.
 - Tested with three people logged in at once (an admin, a captain and a plain member): the trial, its end, the 3 extra days, the pause, paying, extra places, splitting, a refund, a second team with no trial, and a team that never pays.
 - Stripe's confirmation arriving late, three times, or only later: the months are added once, and the page never claims more than it knows. Eight at the same moment also add them once.

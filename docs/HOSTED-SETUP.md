@@ -227,6 +227,8 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 In this order. Nobody pays, is paused or is told anything until the launch day is set.
 
+**Steps 1 to 4 were done on 2026-12-26.** The live database matches the tested one, and the two functions refuse everything until Stripe's keys are there.
+
 1. **Claude** updates the sender, `send-notifications`, so it knows the plan alerts before there are any.
 2. **Claude** updates the live database (migration `20261226201354_billing`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
 3. **Claude** marks your own team as free for good, and checks that the switch is off.
