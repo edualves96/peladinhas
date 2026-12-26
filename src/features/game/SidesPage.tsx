@@ -100,7 +100,7 @@ function MakeSides({ game, teamId }: { game: GameVM; teamId: string }) {
           type="button"
           disabled={!online || isConfirmed || confirm.isPending || SIDES.some((side) => on(side).length === 0)}
           onClick={() => confirm.mutate([ids('bibs'), ids('no_bibs')], { onSuccess: () => setDraft(null) })}
-          className="h-[50px] rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover disabled:opacity-60"
+          className="h-[50px] rounded-xl bg-accent px-1 text-sm leading-tight font-bold text-bg hover:bg-accent-hover disabled:opacity-60 min-[360px]:text-[15px]"
         >
           {t(isConfirmed ? 'balance.sent' : 'balance.confirm')}
         </button>
