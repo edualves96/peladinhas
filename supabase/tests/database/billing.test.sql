@@ -2,7 +2,7 @@
 -- (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(181);
+select plan(186);
 
 -- On this computer there may be teams, alerts, devices and a sender already. These tests start without any, and switched off.
 delete from public.teams;
@@ -314,6 +314,20 @@ select is(private.create_series_events(null, private.lisbon_today()), 0, 'the ni
 select is(pg_temp.pay('w1', 'weekly', 8, 1), 'paid', 'and when it pays');
 set local role postgres;
 select is((select count(*)::int from public.events where team_id = pg_temp.id('weekly')), 4, 'the missing weekly games are there at once');
+
+-- What still works in a paused team that has a weekly game.
+select pg_temp.new_team('stopped', 39);
+select public.create_event(pg_temp.id('stopped'), 'game', (now() at time zone 'Europe/Lisbon')::date + 1, '20:00', 60, 'Campo', '', 4, 0, 24, true);
+set local role postgres;
+update public.teams set trial_ends_at = now() - interval '10 days' where id = pg_temp.id('stopped');
+select is((private.plan_of(pg_temp.id('stopped'))).paused, true, '(paused)');
+update public.events set created_by = pg_temp.uid(38) where team_id = pg_temp.id('stopped');
+select lives_ok($$ delete from auth.users where id = pg_temp.uid(38) $$, 'someone who booked its games can still delete their account');
+select is((select count(*)::int from public.events where team_id = pg_temp.id('stopped') and created_by is null), 4, 'and the games stay');
+select pg_temp.act_as(39);
+select lives_ok($$ select public.stop_series((select id from public.events where team_id = pg_temp.id('stopped') order by starts_at limit 1)) $$, 'a weekly game can be stopped');
+set local role postgres;
+select is((select count(*)::int from public.events where team_id = pg_temp.id('stopped')), 1, 'and the ones after it are gone');
 
 -- ---------- extra places ----------
 select pg_temp.launch(pg_temp.at(10, '00:00'));

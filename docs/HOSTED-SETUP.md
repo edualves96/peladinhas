@@ -235,7 +235,7 @@ In this order. Nobody pays, is paused or is told anything until the launch day i
 
 ## 16. Connect Stripe
 
-Before this, finish the list in [BILLING.md](BILLING.md#what-only-the-owner-can-do). Start in Stripe's **test mode**, where cards are fake, and do it again with the real keys at the end. Never paste a key in the chat.
+Start in Stripe's **test mode**, where cards are fake, and do steps 2 and 3 again with the real keys at the end. The list in [BILLING.md](BILLING.md#what-only-the-owner-can-do) only has to be finished before the first real charge (step 6). Never paste a key in the chat.
 
 1. **You** create the Stripe account, and turn on MB WAY in its payment methods.
 2. **You** add an address for Stripe's messages (in Stripe, search for **Webhooks**):
@@ -243,5 +243,6 @@ Before this, finish the list in [BILLING.md](BILLING.md#what-only-the-owner-can-
    - events: `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`
 3. **You** put the two keys in Supabase, in **Edge Functions → Secrets**: `STRIPE_SECRET_KEY` (from Stripe's API keys) and `STRIPE_WEBHOOK_SECRET` (shown with the address you just added).
 4. **Claude** switches billing on for one test team only, and you both try it: paying by card and by MB WAY, giving the money back, and closing the page halfway.
-5. **You** swap the test keys for the real ones, and pay one real month.
-6. **You** pick the launch day, and **Claude** sets it. Until then, admins see the announcement in Início.
+5. **Claude** deletes the test payments, and the splits made from them, from the live database. Otherwise they stay as if they were paid.
+6. **You** swap the test keys for the real ones, and pay one real month with the test team. Then **Claude** takes it off early billing, if you don't want to keep it.
+7. **You** pick the launch day, and **Claude** sets it. Until then, admins see the announcement in Início.

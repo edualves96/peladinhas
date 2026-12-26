@@ -213,7 +213,9 @@ end;
 $$;
 
 create trigger event_series_not_paused before insert on public.event_series for each row execute function private.refuse_when_paused();
-create trigger events_not_paused before insert or update on public.events for each row execute function private.refuse_when_paused();
+-- Only real changes: when someone deletes their account, created_by is emptied, and that has to work.
+create trigger events_not_paused before insert or update of starts_at, venue_id, min_players, cost_cents, status, reminded_at on public.events
+  for each row execute function private.refuse_when_paused();
 create trigger polls_not_paused before insert on public.polls for each row execute function private.refuse_when_paused();
 -- Not inside another trigger: when a found player joins the team, their yes to a game moves over by itself.
 create trigger rsvps_not_paused before insert or update of status on public.rsvps

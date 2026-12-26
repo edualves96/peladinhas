@@ -57,7 +57,10 @@ The owner wants a good reason before giving money back, because the team already
 - the app tells the owner how much to give back. Example: €10 for 30 days, cancelled on day 9, gives back €7;
 - after 14 days, nothing is given back.
 
-This doesn't block building. It has to be settled before the first real charge.
+This doesn't block building. It has to be settled before the first real charge. Two things wait for the answer:
+
+- the words next to the box to tick. For now it only says "Quero que comece logo depois de pagar.";
+- what happens to a payment that was already split across the team when the money comes back. For now the split stays, so people still owe their part and get the reminder, until the admin undoes it.
 
 ### Details filled in while planning and building
 
