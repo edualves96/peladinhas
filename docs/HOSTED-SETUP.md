@@ -216,7 +216,7 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 In this order. Until the merge, the live app keeps working as it is: it ignores what it doesn't know.
 
-1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any.
-2. **Claude** updates the live database (migration `20261226162118_sides`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any. *Done on 2026-12-26.*
+2. **Claude** updates the live database (migration `20261226162118_sides`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. *Done on 2026-12-26: it matches exactly.*
 3. **You** merge the M7 pull request, once its three checks are green.
 4. **You** give your players their scores (Equipa, then ⋮ next to a name), and make the sides of a game: open it, then "Equilibrar equipas".
