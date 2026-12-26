@@ -36,6 +36,7 @@ The owner can change any of these.
 - **Alerts are kept for 60 days**, so their chart shows 8 weeks. The others show 12. A team that was closed leaves the numbers.
 - **A team that's trying Stripe out** (`testing`) isn't counted in the money.
 - **"Só lugares"** (extra places alone) shows up once the team has paid or activated months, because places last until those months end.
+- **A request reaches every Gestor by notification and by email,** like the reminders about the plan do, because a team may be waiting.
 - **Dismissing a request sends no alert.** The admin sees that they can ask again.
 - **What the database refuses is shown at the top of the team's page,** which refreshes at the same time: usually another Gestor has just changed the same team.
 - Launch day and "payments by Stripe are on" are still set in the database ([BILLING.md](BILLING.md)), not in the dashboard.

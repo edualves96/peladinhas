@@ -21,7 +21,10 @@ export function ActivateForm({ team: { plan, request, launched }, onDone }: { te
   const { t } = useTranslation()
   // One for this form, kept if it's sent again after losing the connection. The next form has another.
   const [id] = useState(() => crypto.randomUUID())
-  const [what, setWhat] = useState<What>(plan.free ? 'free' : request?.months === 0 ? 'places' : 'months')
+  const packsLeft = MAX_PACKS - plan.packsAhead
+  const canPlaces = plan.packMonths !== null && packsLeft > 0
+  // If the plan ended after they asked for more places, there's nothing left to add them to: months first.
+  const [what, setWhat] = useState<What>(plan.free ? 'free' : request?.months === 0 && canPlaces ? 'places' : 'months')
   const [months, setMonths] = useState(request?.months || 1)
   const [packs, setPacks] = useState(request?.packs ?? Math.min(MAX_PACKS, plan.packs))
   const [amount, setAmount] = useState<string | null>(null)
@@ -29,8 +32,6 @@ export function ActivateForm({ team: { plan, request, launched }, onDone }: { te
   const [badAmount, setBadAmount] = useState(false)
   const activate = useGestorAction(activatePlan)
 
-  const packsLeft = MAX_PACKS - plan.packsAhead
-  const canPlaces = plan.packMonths !== null && packsLeft > 0
   // Extra places alone are at least one pack, and no more than what's left.
   const chosenPacks = what === 'places' ? Math.min(packsLeft, Math.max(1, packs)) : packs
   const price = what === 'free' ? 0 : planCents(what === 'months' ? months : 0, chosenPacks, plan.packMonths ?? 0)

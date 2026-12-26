@@ -153,12 +153,15 @@ function Confirmed({ teamId, payment, members }: { teamId: string; payment: Plan
   )
 }
 
-/** What it covers, and what was given back. Until the launch the months wait, so there are no days to show yet. */
+/**
+ * What it covers, and what was given back. Until the launch the months wait, so there are no days to show yet. A team
+ * that's free for good isn't using them, and its days would be a guess.
+ */
 export function PaymentDays({ plan, payment: p }: { plan: TeamPlanVM; payment: PlanPaymentVM }) {
   const { t } = useTranslation()
   return (
     <>
-      {p.fromDay && p.toDay && <div className="mt-0.5 text-xs text-muted">{plan.on || plan.free ? t('plan.covers', { from: planDay(p.fromDay), to: planDay(p.toDay) }) : t('plan.waiting')}</div>}
+      {p.fromDay && p.toDay && !plan.free && <div className="mt-0.5 text-xs text-muted">{plan.on ? t('plan.covers', { from: planDay(p.fromDay), to: planDay(p.toDay) }) : t('plan.waiting')}</div>}
       {p.refundedCents !== null && <div className="mt-0.5 text-xs font-semibold text-warn">{p.refundedCents === 0 ? t('plan.undone') : t('plan.refunded', { amount: euros(p.refundedCents) })}</div>}
     </>
   )
