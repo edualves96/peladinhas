@@ -25,9 +25,9 @@ export default defineConfig(({ mode }) => {
         injectManifest: {
           // Only Latin font files: Portuguese (and later English) never need the Greek/Cyrillic ones.
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
-          // The map is bigger than the rest of the app, only two screens need it, and it's no use without a
-          // connection. It's downloaded when one of them opens.
-          globIgnores: ['assets/MapView-*', 'assets/maplibre-*'],
+          // Downloaded when they open, and no use without a connection: the map, which is bigger than the rest
+          // of the app, and the dashboard, which only the people who run it can open.
+          globIgnores: ['assets/MapView-*', 'assets/maplibre-*', 'assets/GestorArea-*'],
           // Matches nothing, so every file gets a fingerprint of its content. An update then always
           // asks the server, never the browser's own copy, which could be a wrong answer it kept.
           dontCacheBustURLsMatching: /(?!)/,

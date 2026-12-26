@@ -5,6 +5,7 @@ import { FindPlayerPage } from '@/features/game/FindPlayerPage'
 import { EditGamePage, NewGamePage } from '@/features/game/GameFormPage'
 import { GamePage } from '@/features/game/GamePage'
 import { SidesPage } from '@/features/game/SidesPage'
+import { LazyGestor } from '@/features/gestor/LazyGestor'
 import { HomePage } from '@/features/home/HomePage'
 import { AreaPage } from '@/features/map/AreaPage'
 import { PitchMapPage } from '@/features/map/PitchMapPage'
@@ -128,11 +129,27 @@ const splitPlanRoute = createRoute({
 })
 const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute, planRoute, splitPlanRoute] as const
 
-/** Alerts are real only: the demo sends none. */
-const createAlertRoutes = () => [createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage })] as const
+/** Alerts and the dashboard are real only: the demo sends none, and has nobody to run it. */
+const createRealRoutes = () => {
+  const managedTeamRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/gestor/equipas/$teamId',
+    component: function ManagedTeam() {
+      return <LazyGestor page={{ name: 'team', teamId: managedTeamRoute.useParams().teamId }} />
+    },
+  })
+  return [
+    createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor/equipas', component: () => <LazyGestor page={{ name: 'teams' }} /> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor/registo', component: () => <LazyGestor page={{ name: 'log' }} /> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor/gestores', component: () => <LazyGestor page={{ name: 'people' }} /> }),
+    managedTeamRoute,
+  ] as const
+}
 
-// IS_DEMO is fixed at build time, so the demo leaves that screen out entirely.
-const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes] : [...liveRoutes, ...createAlertRoutes()])
+// IS_DEMO is fixed at build time, so the demo leaves those screens out entirely.
+const routeTree = rootRoute.addChildren(IS_DEMO ? [...liveRoutes] : [...liveRoutes, ...createRealRoutes()])
 
 // BASE_URL is '/' normally, '/peladinhas/' in the demo build on GitHub Pages.
 export const router = createRouter({

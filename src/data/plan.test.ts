@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { addMonths, daysLeft, isGamePaused, newMonths, planCents, planState, type TeamPlanVM } from './plan'
 
 const plan = (change: Partial<TeamPlanVM> = {}): TeamPlanVM => ({
-  team: { id: 't', name: 'Quintas FC' }, isAdmin: true, on: true, free: false, launchDay: null, onTrial: false, lastDay: '2027-02-16',
-  packs: 0, places: 15, members: 12, packMonths: 1, packsAhead: 0, payments: [], ...change,
+  team: { id: 't', name: 'Quintas FC' }, isAdmin: true, on: true, free: false, online: true, launchDay: null, onTrial: false, lastDay: '2027-02-16',
+  packs: 0, places: 15, members: 12, packMonths: 1, packsAhead: 0, payments: [], request: null, ...change,
 })
 const at = (time: string) => new Date(time)
 

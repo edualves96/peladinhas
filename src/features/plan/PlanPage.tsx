@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
-import { addDays, daysLeft, EXTRA_DAYS, MAX_PACKS, planState, PLACES_PER_PACK, type PlanPaymentVM, type TeamPlanVM } from '@/data/plan'
+import { addDays, daysLeft, EXTRA_DAYS, MAX_PACKS, planState, PLACES_PER_PACK, type PlanPaymentVM, type PlanRequestVM, type TeamPlanVM } from '@/data/plan'
 import { useReadAlerts, useTeamPlan } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
 import { dateValue, euros } from '@/lib/format'
@@ -48,9 +48,12 @@ export function PlanPage({ teamId, paymentId }: { teamId: string; paymentId?: st
         </p>
       </section>
 
-      {/* Right after paying, or with plenty of time left, the forms stay closed: nobody should pay twice by mistake. */}
-      {canPay && <PayForms key={`${plan.packs} ${plan.packsAhead} ${plan.lastDay}`} plan={plan} closed={waiting || !!paid || (state === 'paid' && daysLeft(plan.lastDay!) > SOON)} />}
-      {!!plan.payments?.length && <History teamId={teamId} payments={plan.payments} members={plan.members} />}
+      {canPay && plan.request && <Asked request={plan.request} />}
+      {/* Right after paying or asking, or with plenty of time left, the forms stay closed: nobody should do it twice by mistake. */}
+      {canPay && (
+        <PayForms key={`${plan.packs} ${plan.packsAhead} ${plan.lastDay} ${plan.request?.id}`} plan={plan} closed={waiting || !!paid || !!plan.request || (state === 'paid' && daysLeft(plan.lastDay!) > SOON)} />
+      )}
+      {!!plan.payments?.length && <History plan={plan} payments={plan.payments} />}
     </DetailScreen>
   )
 }
@@ -70,7 +73,7 @@ function PayForms({ plan, closed }: { plan: TeamPlanVM; closed: boolean }) {
       {open === 'months' && <PayMonths plan={plan} />}
       {open === 'places' && forPlaces && <PayPlaces plan={forPlaces} />}
       <div className="flex gap-2 empty:hidden">
-        {button('months', t('plan.payMore'))}
+        {button('months', t(plan.request ? 'plan.changeRequest' : plan.online ? 'plan.payMore' : 'plan.askMore'))}
         {forPlaces && button('places', t('plan.morePlaces'))}
       </div>
     </>
@@ -112,7 +115,21 @@ function Confirming() {
   )
 }
 
-const canSplit = (p: PlanPaymentVM, members: number) => p.isMine && !p.expenseId && p.refundedCents === null && members > 1
+/** Sent to the Gestores, who answer by email. */
+function Asked({ request }: { request: PlanRequestVM }) {
+  const { t } = useTranslation()
+  return (
+    <Notice>
+      <strong>
+        {t('plan.asked')}: {planText(t, request)}, {euros(request.cents)}.
+      </strong>{' '}
+      {t('plan.askedText')}
+    </Notice>
+  )
+}
+
+// An offer from the Gestores cost nothing, so there's nothing to split.
+const canSplit = (p: PlanPaymentVM, members: number) => p.isMine && !p.expenseId && p.refundedCents === null && p.cents > 0 && members > 1
 
 const splitLink = 'flex h-12 items-center justify-center rounded-xl bg-accent px-4 text-[15px] font-bold text-bg hover:bg-accent-hover'
 
@@ -136,9 +153,22 @@ function Confirmed({ teamId, payment, members }: { teamId: string; payment: Plan
   )
 }
 
-/** Only for the admin. */
-function History({ teamId, payments, members }: { teamId: string; payments: PlanPaymentVM[]; members: number }) {
+/** What it covers, and what was given back. Until the launch the months wait, so there are no days to show yet. */
+export function PaymentDays({ plan, payment: p }: { plan: TeamPlanVM; payment: PlanPaymentVM }) {
   const { t } = useTranslation()
+  return (
+    <>
+      {p.fromDay && p.toDay && <div className="mt-0.5 text-xs text-muted">{plan.on || plan.free ? t('plan.covers', { from: planDay(p.fromDay), to: planDay(p.toDay) }) : t('plan.waiting')}</div>}
+      {p.refundedCents !== null && <div className="mt-0.5 text-xs font-semibold text-warn">{p.refundedCents === 0 ? t('plan.undone') : t('plan.refunded', { amount: euros(p.refundedCents) })}</div>}
+    </>
+  )
+}
+
+/** Only for the admin. */
+function History({ plan, payments }: { plan: TeamPlanVM; payments: PlanPaymentVM[] }) {
+  const { t } = useTranslation()
+  const { members } = plan
+  const teamId = plan.team.id
   const link = 'inline-flex min-h-9 items-center text-[13px] font-semibold text-accent hover:text-accent-hover'
   return (
     <Panel aria-labelledby="pagos" className="!gap-0">
@@ -150,9 +180,8 @@ function History({ teamId, payments, members }: { teamId: string; payments: Plan
           <li key={p.id} className="flex items-start justify-between gap-3 border-t border-line py-2.5">
             <div className="min-w-0">
               <div className="text-sm font-semibold">{planText(t, p)}</div>
-              <div className="mt-0.5 break-words text-xs text-muted">{t(p.isMine ? 'plan.paidByYou' : 'plan.paidOn', { day: planDay(dateValue(p.paidAt)), name: p.payer })}</div>
-              {p.fromDay && p.toDay && <div className="mt-0.5 text-xs text-muted">{t('plan.covers', { from: planDay(p.fromDay), to: planDay(p.toDay) })}</div>}
-              {p.refundedCents !== null && <div className="mt-0.5 text-xs font-semibold text-warn">{t('plan.refunded', { amount: euros(p.refundedCents) })}</div>}
+              <div className="mt-0.5 break-words text-xs text-muted">{t(p.byHand ? 'plan.activatedOn' : p.isMine ? 'plan.paidByYou' : 'plan.paidOn', { day: planDay(dateValue(p.paidAt)), name: p.payer })}</div>
+              <PaymentDays plan={plan} payment={p} />
               {p.expenseId ? (
                 <Link to="/pagamentos/$paymentId" params={{ paymentId: p.expenseId }} className={link}>
                   {t('plan.seeSplit')}
@@ -165,7 +194,7 @@ function History({ teamId, payments, members }: { teamId: string; payments: Plan
                 )
               )}
             </div>
-            <span className="shrink-0 text-sm font-semibold">{euros(p.cents)}</span>
+            <span className="shrink-0 text-sm font-semibold">{p.cents === 0 ? t('plan.offer') : euros(p.cents)}</span>
           </li>
         ))}
       </ul>

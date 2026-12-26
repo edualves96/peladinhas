@@ -75,6 +75,8 @@ export const demoPlan = (): PlanApi => {
     getTeamPlan: () => demo.getTeamPlan(),
     getNewTeamPlan: () => Promise.resolve('trial'),
     startPayment: async (_teamId, input) => ({ paid: await demo.payPlan(input) }),
+    // In the demo everything is paid at once.
+    requestPlan: () => Promise.reject(new RefusedError('plan_off')),
     splitPayment: (planPaymentId, userIds) => demo.splitPlan(planPaymentId, userIds),
   }
 }

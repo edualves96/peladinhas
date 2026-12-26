@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, SectionLabel, TabScreen } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { InstallButton } from '@/components/InstallButton'
-import { IconChevron } from '@/components/icons'
+import { IconChart, IconChevron } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, Switch, TextInput } from '@/components/ui'
 import { useCurrentProfile } from '@/app/profileContext'
-import { confirmAndResetDemo, useMyTeams, useSwitchTeam, useUnsentAnswers } from '@/data/queries'
+import { confirmAndResetDemo, useManagerRole, useMyTeams, useSwitchTeam, useUnsentAnswers } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { PushSettings } from '@/features/notifications/PushSettings'
 import { initials } from '@/lib/format'
@@ -61,6 +61,7 @@ export function ProfilePage() {
         </button>
       )}
 
+      {!IS_DEMO && <GestorLink />}
       {IS_DEMO && <DemoProfileSections />}
       <OpenForMatch />
 
@@ -128,6 +129,23 @@ export function ProfilePage() {
         )}
       </div>
     </TabScreen>
+  )
+}
+
+/** For whoever runs the app: the way into the dashboard. */
+function GestorLink() {
+  const { t } = useTranslation()
+  const { data: role } = useManagerRole()
+  if (!role) return null
+  return (
+    <Link to="/gestor" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
+      <IconChart className="text-accent" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{t('gestor.enter')}</span>
+        <span className="block text-xs text-muted">{t('gestor.enterText')}</span>
+      </span>
+      <IconChevron className="text-muted" />
+    </Link>
   )
 }
 

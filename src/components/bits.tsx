@@ -2,11 +2,12 @@ import { Link, Navigate, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
-import { IconBack, IconBell, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { IconBack, IconBell, IconChart, IconHome, IconTeam, IconUser, IconWallet } from './icons'
 import { Logo, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
 import { UnreadBadge } from '@/features/notifications/UnreadBadge'
 import { IS_DEMO } from '@/lib/demoMode'
+import { useManagerRole } from '@/data/queries'
 import { usePollsFrom } from '@/lib/pollsFrom'
 
 /** Small uppercase heading above a block, as in the mockup. */
@@ -136,7 +137,10 @@ const sideLink = (on: boolean) => `flex h-11 items-center gap-3 rounded-[10px] p
 function SideNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
-  const onAlerts = useCurrentPath().startsWith('/notificacoes')
+  const current = useCurrentPath()
+  const onAlerts = current.startsWith('/notificacoes')
+  const onGestor = current.startsWith('/gestor')
+  const role = useManagerRole().data
   return (
     <aside className={`sticky top-0 hidden w-60 shrink-0 flex-col gap-6 self-start border-r border-line py-6 pr-5 lg:flex ${IS_DEMO ? 'lg:min-h-[calc(100dvh-4rem)]' : 'lg:min-h-dvh'}`}>
       <Link to="/" aria-label={t('nav.home')} className="px-3">
@@ -161,6 +165,12 @@ function SideNav() {
             <UnreadBadge />
           </Link>
         )}
+        {!IS_DEMO && role && (
+          <Link to="/gestor" aria-current={onGestor ? 'page' : undefined} className={sideLink(onGestor)}>
+            <IconChart size={22} />
+            {t('gestor.title')}
+          </Link>
+        )}
       </nav>
       <div className="border-t border-line px-1 pt-5">
         <InstallButton />
@@ -170,7 +180,7 @@ function SideNav() {
 }
 
 /** Wraps every signed-in screen: side menu on wide screens, nothing extra on phones. */
-function AppFrame({ children }: { children: ReactNode }) {
+export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full flex-1 lg:max-w-6xl lg:gap-8 lg:px-6">
       <SideNav />

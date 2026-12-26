@@ -13,6 +13,7 @@ import { liveMoney } from './liveMoney'
 import { livePlan } from './livePlan'
 import { livePlayers } from './livePlayers'
 import { livePolls } from './livePolls'
+import { getManagerRole } from './managerRole'
 import { withMyStatus, withUnsentClaim, type MoneyApi, type PaymentDetailVM, type PaymentsVM, type PaymentVM } from './money'
 import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
@@ -26,7 +27,7 @@ import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 // the sides (M7) and the plan (M8) come from the real database, or from the demo in the demo build. The rest still exists only in
 // the demo: as each milestone lands, its hooks move up to the first part.
 
-function useUserKey() {
+export function useUserKey() {
   const { session } = useAuth()
   return ['app', session?.user.id ?? 'anon'] as const
 }
@@ -41,7 +42,7 @@ const options = IS_DEMO ? ({ staleTime: 0, retry: false } as const) : ({ retry: 
  * The query's data, unless the latest answer was a refusal. Without this, someone who left a team
  * (or was removed) would go on seeing it from this device's saved copy.
  */
-function withoutRefused<T extends { data: unknown; error: Error | null }>(query: T): T {
+export function withoutRefused<T extends { data: unknown; error: Error | null }>(query: T): T {
   return query.error instanceof RefusedError ? { ...query, data: undefined } : query
 }
 
@@ -306,6 +307,12 @@ export function usePlanAction<TArgs extends unknown[], TResult>(run: (api: PlanA
     mutationFn: (args: TArgs) => run(plans(), ...args),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
   })
+}
+
+/** Whether this person runs the app, and so sees the way into the dashboard. The demo has none. */
+export const useManagerRole = () => {
+  const key = useUserKey()
+  return useQuery({ ...options, enabled: !IS_DEMO, queryKey: [...key, 'manager-role'], queryFn: () => (IS_DEMO ? null : getManagerRole()) })
 }
 
 // ---------- finding players: real and demo ----------
