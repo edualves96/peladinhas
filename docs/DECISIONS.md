@@ -155,6 +155,16 @@ These were open questions. The mockup assumed an answer for each, and the owner 
 - **Only the captain and the admin can see the scores.** Members see the balanced sides without anyone's score.
 - The database enforces this: scores live in their own table, readable only by the captain and the admin (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
+## Balancing the sides (decided by the owner, 2026-12-26)
+
+- **Always two sides**, Coletes and Sem coletes, made by the captain or the admin. The goalkeepers are split between them.
+- **The captain can change the suggestion by hand.** Tapping a player moves them to the other side, and the captain sees right away how even the sides are.
+- **Someone without a score counts as the team's average**: guests, players found nearby and new members. The captain sees "sem pontuação" next to them.
+- **Members see the names on both sides**, with no scores and nothing about which side is stronger. A found player only sees their own side, because they don't see the other players' names.
+- **Alerts:** when the captain confirms, everyone who said "Vou" and uses the app is told their side. If the sides change later, only whoever switched is told. No emails. Nothing between 23:00 and 09:00.
+- **The app never moves anyone by itself.** Someone who drops out leaves their side, and someone new shows as "sem equipa". The captain gets an alert, and can redo the sides until the game ends.
+- **Trainings too**, not only games.
+
 ## Positions (decided by the owner, 2026-12-22)
 
 Each player picks one:
