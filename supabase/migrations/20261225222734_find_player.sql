@@ -475,7 +475,22 @@ create trigger team_members_guest_becomes_member after insert on public.team_mem
 
 -- ---------- alerts: taking some back, and who hears about a game ----------
 
-/* As in M3, for these people only. Returns who won't get one after all. */
+/* Takes back alerts about a game that haven't gone out yet. Returns who never heard: not whoever had already
+   seen it in the app, which shows an alert at once even when the phone waits for the morning. */
+create or replace function private.take_back(p_event_id uuid, p_type text)
+returns uuid[]
+language sql security definer set search_path = ''
+as $$
+  with gone as (
+    delete from public.notifications n using private.notification_queue q
+      where q.notification_id = n.id and n.event_id = p_event_id and n.type = p_type
+        and q.done_at is null and q.leased_until is null
+      returning n.user_id, n.read_at
+  )
+  select coalesce(array_agg(user_id) filter (where read_at is null), '{}') from gone;
+$$;
+
+/* The same, for these people only. */
 create function private.take_back(p_event_id uuid, p_type text, p_users uuid[])
 returns uuid[]
 language sql security definer set search_path = ''
@@ -484,9 +499,9 @@ as $$
     delete from public.notifications n using private.notification_queue q
       where q.notification_id = n.id and n.event_id = p_event_id and n.type = p_type and n.user_id = any (p_users)
         and q.done_at is null and q.leased_until is null
-      returning n.user_id
+      returning n.user_id, n.read_at
   )
-  select coalesce(array_agg(user_id), '{}') from gone;
+  select coalesce(array_agg(user_id) filter (where read_at is null), '{}') from gone;
 $$;
 
 /* The same, for what one found player answered. */
@@ -499,9 +514,9 @@ as $$
       where q.notification_id = n.id and i.id = p_invite_id and n.event_id = i.event_id and n.type = p_type
         and n.payload ->> 'invite' = p_invite_id::text
         and q.done_at is null and q.leased_until is null
-      returning n.user_id
+      returning n.user_id, n.read_at
   )
-  select coalesce(array_agg(user_id), '{}') from gone;
+  select coalesce(array_agg(user_id) filter (where read_at is null), '{}') from gone;
 $$;
 
 /* Everyone who should hear when a game changes: the team, with their answers, and the players found for it. */

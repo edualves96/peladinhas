@@ -1,7 +1,7 @@
 -- Finding a player: what nobody can see, who can be found, invites, answers, alerts and their part of the pitch (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(156);
+select plan(158);
 
 -- On this computer there may be teams, players, alerts, devices and a sender already. These tests start without any.
 delete from public.teams;
@@ -266,6 +266,13 @@ select is(pg_temp.answer('g3', true), 'accepted', 'at night, back in');
 select is(pg_temp.goes_out('g3', 'invite_accepted'), pg_temp.at(3, '09:00'), 'the news waits for the morning');
 select is(pg_temp.answer('g3', false), 'left', 'and out again');
 select is(pg_temp.told('g3', 'invite_accepted') || pg_temp.told('g3', 'invite_left'), '', 'then there''s nothing to tell');
+select pg_temp.answer('g3', true);
+select pg_temp.act_as('Carla');
+select public.read_notifications(pg_temp.id('g3'));
+select pg_temp.act_as('Nuno');
+select pg_temp.answer('g3', false);
+select is(pg_temp.told('g3', 'invite_left'), 'Carla', 'except to who had already seen it in the app');
+select pg_temp.clear();
 select pg_temp.time_is(0, '12:00');
 
 -- ---------- when whoever invited them changes their mind ----------
@@ -340,6 +347,16 @@ select pg_temp.time_is(0, '23:30');
 select pg_temp.invite('g6', 'Paulo');
 select public.add_guest(pg_temp.id('g6'), 'G' || n) from generate_series(10, 13) n;
 select is(pg_temp.told('g6', 'player_invited') || pg_temp.told('g6', 'invite_full'), '', 'an invite that closes before the morning never goes out, nor the news that it closed');
+select pg_temp.invite('g7', 'Paulo');
+select pg_temp.act_as('Paulo');
+select public.read_notifications(pg_temp.id('g7'));
+select pg_temp.act_as('Carla');
+select public.add_guest(pg_temp.id('g7'), 'H' || n) from generate_series(1, 10) n where pg_temp.going('g7') < 10;
+select is(pg_temp.told('g7', 'invite_full'), 'Paulo', 'unless they had already seen the invite in the app');
+reset role;
+delete from public.event_guests where event_id = pg_temp.id('g7');
+delete from public.player_invites where event_id = pg_temp.id('g7');
+delete from public.notifications where event_id = pg_temp.id('g7');
 select pg_temp.time_is(0, '12:00');
 
 -- ---------- a pitch that moves ----------

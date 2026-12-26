@@ -1,7 +1,7 @@
 -- Alerts: who gets told what, when, and by which way (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(130);
+select plan(131);
 
 -- On this computer there may be teams, alerts, devices and a sender already (seed.sql). These tests start without any.
 delete from public.teams;
@@ -158,6 +158,13 @@ select public.set_event_cancelled(pg_temp.id('game'), true);
 select is(pg_temp.goes_out('game', 'event_cancelled'), pg_temp.at(5, '09:00'), 'at night, a game for the next evening waits for 09:00');
 select public.set_event_cancelled(pg_temp.id('game'), false);
 select is(pg_temp.told('game', 'event_cancelled') || pg_temp.told('game', 'event_restored'), '', 'and undoing it before then leaves nothing to say');
+select public.set_event_cancelled(pg_temp.id('game'), true);
+select pg_temp.act_as(4);
+select public.read_notifications(pg_temp.id('game'));
+select pg_temp.act_as(2);
+select public.set_event_cancelled(pg_temp.id('game'), false);
+select is(pg_temp.told('game', 'event_restored'), 'Diogo', 'except to who had already seen it in the app');
+select pg_temp.clear();
 select pg_temp.keep('early', pg_temp.new_game(5, '10:30'));
 select pg_temp.clear();
 select public.set_event_cancelled(pg_temp.id('early'), true);
