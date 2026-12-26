@@ -149,7 +149,7 @@ Each milestone ends with something you can install and use. The real group start
 
 ## Not in the MVP
 
-- **v2:** billing (Stripe Checkout with card and MB WAY, the trial actually enforced, extra places, the €10 split shown to members).
+- **v2:** billing (Stripe Checkout with card and MB WAY, the trial actually enforced, extra places, the €10 split shown to members). Proposal and open questions: [BILLING.md](BILLING.md).
 - **v3:** matches against other teams, results, scorers and player stats.
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).
