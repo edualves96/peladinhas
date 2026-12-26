@@ -16,7 +16,7 @@ How the MVP is built. The product decisions are in [DECISIONS.md](DECISIONS.md) 
 | Backend | Supabase: Postgres, Auth, Row Level Security, Edge Functions, pg_cron, pg_net | One managed backend. "Near me" is one formula over a few hundred rows, so PostGIS isn't needed |
 | Map | MapLibre with OpenFreeMap tiles; address search with Photon | Free, with no account and no key. The map's code is bigger than the rest of the app, so it's only downloaded on the two screens that use it |
 | Hosting | Cloudflare (static assets and one tiny script for missing files), over HTTPS | Free for a static app; iPhone install and push both need HTTPS |
-| Payments (v2) | Stripe Checkout (card + MB WAY) | Not in the MVP |
+| Payments (v2) | Stripe Checkout (card + MB WAY), one payment at a time | Not in the MVP. MB WAY can't renew by itself. See [BILLING.md](BILLING.md) |
 
 ## Repository layout
 
