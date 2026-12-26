@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
-import { addDays, EXTRA_DAYS, MAX_PACKS, planState, PLACES_PER_PACK, type PlanPaymentVM, type TeamPlanVM } from '@/data/plan'
+import { addDays, daysLeft, EXTRA_DAYS, MAX_PACKS, planState, PLACES_PER_PACK, type PlanPaymentVM, type TeamPlanVM } from '@/data/plan'
 import { useReadAlerts, useTeamPlan } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
 import { dateValue, euros } from '@/lib/format'
@@ -16,6 +16,9 @@ export function PlanBackLink({ teamId }: { teamId?: string }) {
   const props = { 'aria-label': t('common.back'), className: backLinkClass, children: <BackIcon /> }
   return teamId ? <Link to="/plano/$teamId" params={{ teamId }} {...props} /> : <Link to="/pagamentos" {...props} />
 }
+
+/** With this many days left or fewer, the form to pay is already open. */
+const SOON = 14
 
 /** What the team pays for the app: until when, paying for more, and what was paid. `paymentId`: just back from paying that. */
 export function PlanPage({ teamId, paymentId }: { teamId: string; paymentId?: string }) {
@@ -30,10 +33,11 @@ export function PlanPage({ teamId, paymentId }: { teamId: string; paymentId?: st
   if (!plan) return <LoadingScreen query={query} />
   const state = planState(plan)
   const canPay = plan.isAdmin && plan.on
+  const waiting = plan.isAdmin && !!paymentId && !paid
   return (
     <DetailScreen header={<PageHeader title={t('plan.of', { team: plan.team.name })} back={<PlanBackLink />} />}>
       {plan.isAdmin && paid && <Confirmed teamId={teamId} payment={paid} members={plan.members} />}
-      {plan.isAdmin && paymentId && !paid && <Confirming />}
+      {waiting && <Confirming />}
 
       <section>
         <h2 className={`m-0 font-display text-[34px] font-bold leading-none ${state === 'paused' || state === 'ended' ? 'text-warn' : ''}`}>{planTitle(t, plan)}</h2>
@@ -44,10 +48,32 @@ export function PlanPage({ teamId, paymentId }: { teamId: string; paymentId?: st
         </p>
       </section>
 
-      {canPay && <PayMonths key={plan.packs} plan={plan} />}
-      {canPay && hasPaidTime(plan) && plan.packsAhead < MAX_PACKS && <PayPlaces key={plan.packsAhead} plan={plan} />}
+      {/* Right after paying, or with plenty of time left, the forms stay closed: nobody should pay twice by mistake. */}
+      {canPay && <PayForms key={`${plan.packs} ${plan.packsAhead} ${plan.lastDay}`} plan={plan} closed={waiting || !!paid || (state === 'paid' && daysLeft(plan.lastDay!) > SOON)} />}
       {!!plan.payments?.length && <History teamId={teamId} payments={plan.payments} members={plan.members} />}
     </DetailScreen>
+  )
+}
+
+function PayForms({ plan, closed }: { plan: TeamPlanVM; closed: boolean }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState<'months' | 'places' | null>(closed ? null : 'months')
+  const forPlaces = hasPaidTime(plan) && plan.packsAhead < MAX_PACKS ? plan : null
+  const button = (form: 'months' | 'places', text: string) =>
+    open !== form && (
+      <button type="button" onClick={() => setOpen(form)} className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[15px] font-semibold hover:border-muted">
+        {text}
+      </button>
+    )
+  return (
+    <>
+      {open === 'months' && <PayMonths plan={plan} />}
+      {open === 'places' && forPlaces && <PayPlaces plan={forPlaces} />}
+      <div className="flex gap-2 empty:hidden">
+        {button('months', t('plan.payMore'))}
+        {forPlaces && button('places', t('plan.morePlaces'))}
+      </div>
+    </>
   )
 }
 

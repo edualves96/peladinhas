@@ -72,7 +72,7 @@ export function PayPlaces({ plan }: { plan: TeamPlanVM & { packMonths: number; l
   return (
     <Panel aria-labelledby="lugares">
       <SectionLabel id="lugares">{t('plan.morePlaces')}</SectionLabel>
-      {left > 1 && <Choice label={t('plan.morePlaces')} value={packs} onChange={setPacks} options={Array.from({ length: left }, (_, i) => ({ value: i + 1, label: `+${(i + 1) * PLACES_PER_PACK}` }))} />}
+      {left > 1 && <Choice label={t('plan.howMany')} value={packs} onChange={setPacks} options={Array.from({ length: left }, (_, i) => ({ value: i + 1, label: `+${(i + 1) * PLACES_PER_PACK}` }))} />}
       <Pay teamId={plan.team.id} months={0} packs={packs} cents={planCents(0, packs, plan.packMonths)}>
         {t('plan.morePlacesText', { day: planDay(plan.lastDay), months: t('plan.months', { count: plan.packMonths }) })}
       </Pay>
