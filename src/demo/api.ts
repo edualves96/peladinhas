@@ -5,10 +5,10 @@ import {
 } from '@/data/money'
 import type { Band, FoundPlayerVM, MatchSettingsInput, MatchSettingsVM, Point } from '@/data/players'
 import { byClosing, byMeName, SHOW_CLOSED_MS, type PollDetailVM, type PollInput, type PollsVM, type PollVM, type Reminder } from '@/data/polls'
+import { peopleGoing, type ConfirmedSideVM, type Side } from '@/data/sides'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
 import { everyWeekday, initials } from '@/lib/format'
 import { toPosition } from '@/lib/positions'
-import { balanceSides } from './balance'
 import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
 import type { DemoDb, DemoEvent, DemoExpense, DemoPoll, DemoPrefs, DemoState, DemoTeam, Position, RsvpStatus } from './types'
@@ -182,7 +182,21 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
           const p = db.openPlayers.find((o) => o.id === i.invited_user_id)
           return p ? [{ id: p.id, name: p.display_name, initials: initials(p.display_name), position: p.position, status: i.status }] : []
         }),
+      sides: sidesOf(db, e.id),
     }
+  }
+
+  function sidesOf(db: DemoDb, eventId: string): ConfirmedSideVM[] {
+    const lineup = db.lineups.find((l) => l.event_id === eventId)
+    if (!lineup) return []
+    const entry = (side: Side) => (key: string) => {
+      // Saved before M7: "u:<user id>" or "g:<guest id>".
+      const id = key.replace(/^[ug]:/, '')
+      const guest = db.guests.find((g) => g.id === id)
+      const guestName = lineup.guests?.[id] ?? (guest && !guest.user_id ? guest.name : null)
+      return { id: guest?.user_id ?? (guestName && !guest ? null : id), guestName, side }
+    }
+    return [...lineup.bibs.map(entry('bibs')), ...lineup.no_bibs.map(entry('no_bibs'))]
   }
 
   /** A game that can still be answered or changed. */
@@ -270,11 +284,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
 
   const ratingsVisible = (role: Role) => role.isStaff
 
-  function teamAverage(db: DemoDb, teamId: string): number {
-    const scores = db.ratings.filter((r) => r.team_id === teamId).map((r) => r.score)
-    return scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : 5
-  }
-
   const wait = () => Promise.resolve()
 
   // ---------- reads ----------
@@ -311,8 +320,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     const guests: PersonVM[] = db.guests
       .filter((g) => g.event_id === e.id)
       .map((g) => ({ id: g.id, name: g.name, initials: initials(g.name), position: g.position, isMe: false, isCaptain: false, isGuest: true }))
-    const lineup = db.lineups.find((l) => l.event_id === e.id)
-    const label = (key: string) => (key.startsWith('g:') ? (db.guests.find((g) => g.id === key.slice(2))?.name ?? 'Convidado') : name(db, key.slice(2)))
     return {
       team: { name: team.name },
       role,
@@ -322,13 +329,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       notGoing: group('not_going'),
       noAnswer: group(null),
       reminded: db.reminders.includes(`event:${e.id}`),
-      lineup: lineup
-        ? {
-            bibs: lineup.bibs.map(label),
-            noBibs: lineup.no_bibs.map(label),
-            mySide: lineup.bibs.includes(`u:${userId}`) ? ('bibs' as const) : lineup.no_bibs.includes(`u:${userId}`) ? ('noBibs' as const) : null,
-          }
-        : null,
       isPast: new Date(e.ends_at).getTime() < now().getTime(),
     }
   }
@@ -361,35 +361,10 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       .sort((a, b) => a.upToKm - b.upToKm || b.games - a.games)
   }
 
-  async function getBalance(eventId: string, seed: number) {
+  async function getRatings(): Promise<Record<string, number>> {
     await wait()
-    const state = read()
-    const { team, role, db, userId } = requireTeam(state)
-    if (!role.isStaff) throw new DemoForbiddenError('Only the captain or admin can balance sides')
-    const e = findEvent(db, team.id, eventId)
-    const avg = teamAverage(db, team.id)
-    const scoreOf = (id: string) => db.ratings.find((r) => r.team_id === team.id && r.user_id === id)?.score ?? avg
-    const goingMembers = memberIds(db, team.id).filter((id) => db.rsvps.some((r) => r.event_id === e.id && r.user_id === id && r.status === 'going'))
-    const guests = db.guests.filter((g) => g.event_id === e.id)
-    type Row = { key: string; name: string; position: Position | null; score: number; isGuest: boolean; isCaptain: boolean; isMe: boolean }
-    const rows: Row[] = [
-      ...goingMembers.map((id) => ({ key: `u:${id}`, name: name(db, id), position: toPosition(db.profiles[id]?.position), score: scoreOf(id), isGuest: false, isCaptain: team.captain_id === id, isMe: id === userId })),
-      ...guests.map((g) => ({ key: `g:${g.id}`, name: g.name, position: g.position, score: avg, isGuest: true, isCaptain: false, isMe: false })),
-    ]
-    const result = balanceSides(rows.map((r) => ({ key: r.key, score: r.score, isGoalkeeper: r.position === 'gk' })), seed)
-    const byKey = new Map(rows.map((r) => [r.key, r]))
-    const side = (keys: string[]) => keys.map((k) => byKey.get(k)!).sort((a, b) => b.score - a.score)
-    const lineup = db.lineups.find((l) => l.event_id === e.id)
-    return {
-      card: eventCard(db, team, e, userId),
-      guestCount: guests.length,
-      bibs: side(result.bibs),
-      noBibs: side(result.noBibs),
-      totalBibs: result.totalBibs,
-      totalNoBibs: result.totalNoBibs,
-      confirmed: !!lineup && lineup.bibs.join() === result.bibs.join() && lineup.no_bibs.join() === result.noBibs.join(),
-      keys: result,
-    }
+    const { team, role, db } = requireTeam(read())
+    return role.isStaff ? Object.fromEntries(db.ratings.filter((r) => r.team_id === team.id).map((r) => [r.user_id, r.score])) : {}
   }
 
   /** What an invite link shows before joining. The team isn't found if it was made in another browser. */
@@ -745,14 +720,20 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function confirmLineup(eventId: string, bibs: string[], noBibs: string[]) {
+  async function setSides(eventId: string, bibs: string[], noBibs: string[]) {
     await wait()
     store.write((state) => {
-      const { team, role, db } = requireTeam(state)
-      if (!role.isStaff) throw new DemoForbiddenError('Only the captain or admin can confirm sides')
-      findEvent(db, team.id, eventId)
+      const { userId, team, role, db } = requireTeam(state)
+      if (!role.isStaff) throw new DemoForbiddenError('not_staff')
+      const e = findEvent(db, team.id, eventId)
+      if (e.cancelled) throw new DemoForbiddenError('game_cancelled')
+      if (new Date(e.ends_at).getTime() <= now().getTime()) throw new DemoForbiddenError('game_over')
+      const going = new Map(peopleGoing(gameVM(db, team, e, userId)).map((p) => [p.id, p]))
+      const on = (ids: string[]) => ids.filter((id) => going.has(id))
+      if (on(bibs).length === 0 || on(noBibs).length === 0) throw new DemoForbiddenError('side_empty')
+      const guests = Object.fromEntries([...going.values()].filter((p) => db.guests.some((g) => g.id === p.id)).map((p) => [p.id, p.name]))
       db.lineups = db.lineups.filter((l) => l.event_id !== eventId)
-      db.lineups.push({ event_id: eventId, bibs, no_bibs: noBibs, confirmed_at: now().toISOString() })
+      db.lineups.push({ event_id: eventId, bibs: on(bibs), no_bibs: on(noBibs), guests, confirmed_at: now().toISOString() })
     })
   }
 
@@ -1090,7 +1071,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     removeGuest,
     getEvent,
     findPlayers,
-    getBalance,
+    getRatings,
     getTeam,
     getPolls,
     getPoll,
@@ -1101,7 +1082,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     setRsvp,
     remindGame,
     invitePlayers,
-    confirmLineup,
+    setSides,
     setRating,
     makeCaptain,
     makeAdmin,

@@ -6,6 +6,7 @@ import type { GameKind } from './games'
 import { done, must } from './live'
 import type { ShareStatus } from './money'
 import { roundArea, type Band, type InviteStatus, type PlayersApi } from './players'
+import type { Side } from './sides'
 
 // Finding players, from the real database. Someone invited isn't in the team, so everything about the
 // game reaches them through one function that decides what they see.
@@ -60,6 +61,7 @@ export const livePlayers: PlayersApi = {
       startsAt: r.starts_at!,
       endsAt: r.ends_at!,
       cancelled: r.cancelled!,
+      side: r.side as Side | null,
       details:
         r.venue === null
           ? null

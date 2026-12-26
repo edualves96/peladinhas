@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { answering, myStatus, tally } from '@/data/games'
 import { myDebt, mySummary, paymentTally } from '@/data/money'
 import { isClosed, pollTally } from '@/data/polls'
+import { peopleGoing, sidesNow } from '@/data/sides'
 import { createDemoApi } from './api'
-import { balanceSides } from './balance'
 import { createDemoClient } from './client'
 import { addNewPlayer, SAMPLE_USER_ID } from './seed'
 import { createDemoStore, rollForward } from './store'
@@ -223,7 +223,8 @@ describe("captain's score", () => {
     expect(memberView.canSeeScores).toBe(false)
     expect(memberView.members.every((m) => m.score === undefined)).toBe(true)
     await expect(api.setRating('u-tr', 9)).rejects.toThrow()
-    await expect(api.getBalance('e-next', 0)).rejects.toThrow()
+    expect(await api.getRatings()).toEqual({})
+    await expect(api.setSides('e-next', ['a'], ['b'])).rejects.toThrow('not_staff')
     expect(store.read().db.ratings.find((r) => r.user_id === 'u-tr')!.score).toBe(8)
   })
 
@@ -327,31 +328,40 @@ describe('payments', () => {
   })
 })
 
-describe('balance sides', () => {
-  const players = [9, 8, 8, 7, 7, 6, 6, 5, 5, 4].map((score, i) => ({ key: `p${i}`, score, isGoalkeeper: i === 3 || i === 8 }))
+describe('the sides', () => {
+  it('keeps them for whoever is going, and gives a saved copy from before M7 the same shape', async () => {
+    const { api, store } = setup()
+    const before = await api.getGame('e-next')
+    expect(before.game.sides).toEqual([])
+    const people = peopleGoing(before.game).map((p) => p.id)
+    await expect(api.setSides('e-next', people, ['nobody'])).rejects.toThrow('side_empty')
+    await api.setSides('e-next', people.slice(0, 4), [...people.slice(4), 'nobody'])
+    const now = sidesNow((await api.getGame('e-next')).game)!
+    expect(now.bibs.map((p) => p.id)).toEqual(people.slice(0, 4))
+    expect(now.no_bibs.map((p) => p.id)).toEqual(people.slice(4))
+    expect(now.none.length + now.gone.length).toBe(0)
 
-  it('makes two even sides, one goalkeeper each, within a point of each other', () => {
-    const r = balanceSides(players, 0)
-    expect(r.bibs).toHaveLength(5)
-    expect(r.noBibs).toHaveLength(5)
-    expect(Math.abs(r.totalBibs - r.totalNoBibs)).toBeLessThanOrEqual(1)
-    expect(r.bibs.filter((k) => k === 'p3' || k === 'p8')).toHaveLength(1)
+    const saved = (await api.getGame('e-next')).game.sides
+    store.write(({ db }) => {
+      const old = (ids: string[]) => ids.map((id) => (db.guests.some((g) => g.id === id) ? `g:${id}` : `u:${id}`))
+      db.lineups = db.lineups.map((l) => ({ event_id: l.event_id, bibs: old(l.bibs), no_bibs: old(l.no_bibs), confirmed_at: l.confirmed_at }))
+    })
+    expect((await api.getGame('e-next')).game.sides).toEqual(saved)
   })
 
-  it('with an odd number, balances the average level, not the total', () => {
-    const eleven = [...players, { key: 'p10', score: 6.4, isGoalkeeper: false }]
-    const r = balanceSides(eleven, 0)
-    expect([r.bibs.length, r.noBibs.length].sort()).toEqual([5, 6])
-    const avg = (total: number, n: number) => total / n
-    expect(Math.abs(avg(r.totalBibs, r.bibs.length) - avg(r.totalNoBibs, r.noBibs.length))).toBeLessThan(0.5)
-  })
-
-  it('"Baralhar" gives other, still balanced, sides', () => {
-    const splits = new Set(Array.from({ length: 6 }, (_, seed) => balanceSides(players, seed).bibs.slice().sort().join()))
-    expect(splits.size).toBeGreaterThan(1)
-    for (let seed = 0; seed < 6; seed++) {
-      const r = balanceSides(players, seed)
-      expect(Math.abs(r.totalBibs - r.totalNoBibs)).toBeLessThanOrEqual(1)
-    }
+  it('says when someone drops out, a friend by name', async () => {
+    const { api } = setup()
+    await api.setRsvp('e-next', 'going')
+    const guest = await api.addGuest('e-next', 'Zé Teste')
+    const { game } = await api.getGame('e-next')
+    const people = peopleGoing(game).map((p) => p.id)
+    const others = people.filter((id) => id !== guest)
+    await api.setSides('e-next', [guest, others[0]!], others.slice(1))
+    await api.removeGuest(guest)
+    await api.setRsvp('e-next', 'not_going')
+    const now = sidesNow((await api.getGame('e-next')).game)!
+    expect(now.gone).toContain('Zé Teste')
+    expect(now.gone).toHaveLength(2)
+    expect(now.mine).toBeUndefined()
   })
 })

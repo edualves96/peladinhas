@@ -4,13 +4,14 @@ import { supabase } from '@/lib/supabase'
 import { byMeCaptainName, type GameInput, type GamesApi, type GameVM, type PlayerVM, type RsvpStatus } from './games'
 import { done, me, must, pickTeam, secondsSince } from './live'
 import type { InviteStatus } from './players'
+import type { Side } from './sides'
 import { RefusedError, roleOf } from './teams'
 
 // Games from the real database.
 
 const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players, reminded_at,
   venues(id, name, address, lat, lon), event_series(active), rsvps(user_id, status, late), event_guests(id, name, added_by, user_id, created_at),
-  player_invites(user_id, name, position, status, created_at), expenses(id)` as const
+  player_invites(user_id, name, position, status, created_at), expenses(id), event_sides(user_id, guest_id, guest_name, side)` as const
 
 const selectGames = () => supabase.from('events').select(GAME)
 type GameRow = NonNullable<Awaited<ReturnType<typeof selectGames>>['data']>[number]
@@ -78,6 +79,7 @@ function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: strin
     invites: row.player_invites
       .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.name.localeCompare(b.name, 'pt'))
       .map((i) => ({ id: i.user_id, name: i.name, initials: initials(i.name), position: toPosition(i.position), status: i.status as InviteStatus })),
+    sides: row.event_sides.map((s) => ({ id: s.user_id ?? s.guest_id, guestName: s.guest_name, side: s.side as Side })),
   }
 }
 
@@ -140,4 +142,7 @@ export const liveGames: GamesApi = {
 
   addGuest: async (gameId, name) => must(await supabase.rpc('add_guest', { p_event_id: gameId, p_name: name })),
   removeGuest: async (guestId) => done(await supabase.rpc('remove_guest', { p_guest_id: guestId })),
+
+  getRatings: async (teamId) => Object.fromEntries(must(await supabase.from('member_ratings').select('user_id, score').eq('team_id', teamId)).map((r) => [r.user_id, r.score])),
+  setSides: async (gameId, bibs, noBibs) => done(await supabase.rpc('set_sides', { p_event_id: gameId, p_bibs: bibs, p_no_bibs: noBibs })),
 }

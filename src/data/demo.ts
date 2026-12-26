@@ -36,6 +36,8 @@ export const demoGames = (): GamesApi => {
     setRsvp: (gameId, status) => demo.setRsvp(gameId, status),
     addGuest: (gameId, name) => demo.addGuest(gameId, name),
     removeGuest: (guestId) => demo.removeGuest(guestId),
+    getRatings: () => demo.getRatings(),
+    setSides: (gameId, bibs, noBibs) => demo.setSides(gameId, bibs, noBibs),
   }
 }
 

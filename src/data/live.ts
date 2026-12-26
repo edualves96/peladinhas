@@ -15,6 +15,7 @@ const REFUSALS = [
   'poll_not_found', 'poll_closed', 'too_many_polls',
   'game_not_started', 'already_recorded', 'bad_expense', 'nobody_to_split', 'expense_not_found', 'not_payer', 'bad_action', 'nobody_owes',
   'no_area', 'adults_only', 'pitch_not_marked', 'game_complete', 'too_many_searches', 'too_many_invites', 'player_unavailable', 'no_invite',
+  'game_over', 'side_empty',
 ]
 
 export function toError(error: { code?: string; message: string }): Error {
