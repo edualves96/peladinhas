@@ -87,6 +87,38 @@ isOneToOne: false
       referencedColumns: ["team_id","id"]
     }
                   ]
+                },"event_sides": {
+                  Row: {
+                    "confirmed_at": string,"event_id": string,"guest_id": string | null,"guest_name": string | null,"id": string,"side": string,"team_id": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_at": string,"event_id": string,"guest_id"?: string | null,"guest_name"?: string | null,"id"?: string,"side": string,"team_id": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "confirmed_at"?: string,"event_id"?: string,"guest_id"?: string | null,"guest_name"?: string | null,"id"?: string,"side"?: string,"team_id"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_sides_event_id_team_id_fkey"
+      columns: ["event_id","team_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "event_sides_guest_id_fkey"
+      columns: ["guest_id"]
+isOneToOne: true
+      referencedRelation: "event_guests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_sides_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"min_players": number,"reminded_at": string | null,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
@@ -587,7 +619,7 @@ isOneToOne: false
                            },
 "my_game_invites":
 { Args: Record<PropertyKey, never>; Returns: {
-              "address": string,"cancelled": boolean,"each_cents": number,"ends_at": string,"event_id": string,"going": number,"invited_by": string,"kind": string,"lat": number,"lon": number,"min_players": number,"starts_at": string,"status": string,"team": string,"venue": string
+              "address": string,"cancelled": boolean,"each_cents": number,"ends_at": string,"event_id": string,"going": number,"invited_by": string,"kind": string,"lat": number,"lon": number,"min_players": number,"side": string,"starts_at": string,"status": string,"team": string,"venue": string
             }[]
                            },
 "my_guest_payments":
@@ -662,6 +694,9 @@ isOneToOne: false
 { Args: { "p_age_seconds"?: number,"p_event_id": string,"p_status": string }; Returns: {
               "answered_at": string,"late": boolean,"status": string
             }[]
+                           },
+"set_sides":
+{ Args: { "p_bibs": (string)[],"p_event_id": string,"p_no_bibs": (string)[] }; Returns: undefined
                            },
 "settle_share":
 { Args: { "p_action": string,"p_share_id": string }; Returns: string
