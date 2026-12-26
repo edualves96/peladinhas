@@ -17,6 +17,7 @@ import { LISBON } from './places'
 export function PitchMapPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
+  const online = useOnline() || IS_DEMO
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, role } = detail.data
   if (!role.isStaff) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
@@ -31,7 +32,7 @@ export function PitchMapPage({ eventId }: { eventId: string }) {
     />
   )
   // A copy saved before pitches could be marked doesn't say which pitch it is: wait for a fresh one.
-  if (!game.venue.id) return <DetailScreen header={header}>{t(detail.isError ? 'offline.needed' : 'app.loading')}</DetailScreen>
+  if (!game.venue.id) return <DetailScreen header={header}>{t(online && !detail.isError ? 'app.loading' : 'offline.needed')}</DetailScreen>
   return <Mark key={game.venue.id} game={game} venueId={game.venue.id} header={header} />
 }
 

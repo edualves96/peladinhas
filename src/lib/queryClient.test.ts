@@ -20,8 +20,8 @@ describe('what stays on the device', () => {
     const state = await reopen(() => Promise.reject(new Error('Failed to fetch')))
     expect(state).toMatchObject({ data: 'saved', status: 'success', error: null })
   })
-  it('keeps the newest answer', async () => {
-    expect(await reopen(() => 'newer')).toMatchObject({ data: 'newer', status: 'success' })
+  it('keeps the newest answer, and asks again when the app opens', async () => {
+    expect(await reopen(() => 'newer')).toMatchObject({ data: 'newer', status: 'success', isInvalidated: true })
   })
   it('forgets what the server now refuses', async () => {
     expect(await reopen(() => Promise.reject(new RefusedError('not_found')))).toBeUndefined()

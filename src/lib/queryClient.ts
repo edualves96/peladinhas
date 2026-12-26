@@ -28,13 +28,16 @@ export const queryClient = new QueryClient({
  */
 export const isKept = ({ state, meta }: Query) => state.data !== undefined && !(state.error instanceof RefusedError) && meta?.saved !== false
 
-/** The last good answer, without the failed refresh that may have come after it. */
+/**
+ * The last good answer, without the failed refresh that may have come after it. Marked as out of date, so
+ * opening the app always asks again: it may have been saved a moment before the last change.
+ */
 export const toSaved = (saved: PersistedClient) =>
   JSON.stringify({
     ...saved,
     clientState: {
       ...saved.clientState,
-      queries: saved.clientState.queries.map((query) => ({ ...query, state: { ...query.state, status: 'success', error: null, fetchFailureCount: 0, fetchFailureReason: null } })),
+      queries: saved.clientState.queries.map((query) => ({ ...query, state: { ...query.state, status: 'success', error: null, isInvalidated: true, fetchFailureCount: 0, fetchFailureReason: null } })),
     },
   })
 

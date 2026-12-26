@@ -123,10 +123,11 @@ Each milestone ends with something you can install and use. The real group start
 **Done when:** a short game gets filled by someone from outside the group.
 
 **Status (2026-12-26): built and tested on this computer, not live yet.**
-- Tested with four people logged in at once on the local database, three of them without a team: marking the pitch, choosing an area, searching, inviting, accepting, arriving too late, dropping out, coming back, being removed, and paying their own part.
+- Tested with four people logged in at once on the local database, three of them without a team: marking the pitch, choosing an area, searching, inviting, accepting, arriving too late, dropping out, coming back, being removed, and paying their own part. Then with someone who has a team of their own.
 - Tested without signal, with the map or the address search down, and with the location refused.
 - The alerts were delivered to simulated phones.
-- The current live app was tried against the new database, which is how it will be between the two steps of going live.
+- The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
+- A page left open from before the update charges a found player's part to whoever invited them. The payment can be deleted and recorded again, and opening the app again is enough to avoid it.
 - Found on the way, and also in the live app: opening it without signal, waiting about 10 seconds and opening it again showed it empty. Fixed here.
 - It will be empty at first: it only finds people who switched on "Aberto para jogo".
 
