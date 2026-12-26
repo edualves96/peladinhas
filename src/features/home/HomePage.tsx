@@ -7,9 +7,11 @@ import { Card, Logo } from '@/components/ui'
 import { myStatus, tally, type GameVM } from '@/data/games'
 import { useGames, useMyTeams, useTeamData } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
+import { GuestPayments } from '@/features/money/GuestPayments'
 import { MoneyCard } from '@/features/money/PaymentsPage'
 import { BellLink } from '@/features/notifications/BellLink'
 import { PushPrompt } from '@/features/notifications/PushSettings'
+import { MyInvites } from '@/features/players/MyInvites'
 import { PollsSection } from '@/features/polls/PollsSection'
 import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { TeamSwitcher } from '@/features/team/TeamSwitcher'
@@ -50,6 +52,7 @@ function WithTeam() {
     <TabScreen header={header}>
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="flex flex-col gap-3">
+          <MyInvites />
           {next ? (
             <NextGameCard game={next} />
           ) : (
@@ -84,6 +87,7 @@ function WithTeam() {
             </section>
           )}
           <MoneyCard />
+          <GuestPayments onlyOwed />
           <PollsSection />
         </div>
       </div>

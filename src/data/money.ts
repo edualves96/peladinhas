@@ -19,6 +19,8 @@ export interface ShareVM {
   /** Whoever paid the pitch. Their own part was never owed. */
   isPayer: boolean
   inTeam: boolean
+  /** Not in the team, but found for this game. Missing in copies saved before M6. */
+  found?: boolean
   plays: boolean
   /** Guests they brought, and so pay for. */
   guests: number
@@ -125,6 +127,9 @@ export function paymentTally(payment: PaymentVM) {
   }
 }
 
+/** Whoever still owes and can get a reminder: people in the team, and players found for this game. */
+export const canBeReminded = (share: ShareVM) => share.status === 'owed' && !share.isMe && !!share.userId && (share.inTeam || !!share.found)
+
 /** The same rules as the database, so the screen only offers what will work. */
 export const canSettle = (payment: PaymentVM, role: Role, share: ShareVM) =>
   !share.isPayer && (payment.payer.isMe || (role.isAdmin && !(share.isMe && payment.payer.inTeam)))
@@ -150,6 +155,7 @@ export interface BalanceVM {
   name: string
   isMe: boolean
   inTeam: boolean
+  found: boolean
   owesCents: number
   owedCents: number
 }
@@ -157,9 +163,9 @@ export interface BalanceVM {
 /** What each person still owes and is still owed. Kept apart: if two people owe each other, both show. */
 export function balances(payments: PaymentVM[]): BalanceVM[] {
   const all = new Map<string, BalanceVM>()
-  const of = (id: string | null, { name, isMe, inTeam }: { name: string; isMe: boolean; inTeam: boolean }) => {
+  const of = (id: string | null, { name, isMe, inTeam, found = false }: { name: string; isMe: boolean; inTeam: boolean; found?: boolean }) => {
     const key = id ?? `name:${name}`
-    const known = all.get(key) ?? { key, name, isMe, inTeam, owesCents: 0, owedCents: 0 }
+    const known = all.get(key) ?? { key, name, isMe, inTeam, found, owesCents: 0, owedCents: 0 }
     all.set(key, known)
     return known
   }

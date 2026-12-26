@@ -9,7 +9,7 @@ import { RefusedError, roleOf } from './teams'
 
 const selectPayments = () =>
   supabase.from('expenses').select(`id, team_id, total_cents, paid_by, payer_name, created_by, reminded_at,
-    events(id, kind, starts_at, venues(name)), expense_shares(id, user_id, name, plays, guests, amount_cents, status)`)
+    events(id, kind, starts_at, venues(name), event_guests(user_id)), expense_shares(id, user_id, name, plays, guests, amount_cents, status)`)
 type PaymentRow = NonNullable<Awaited<ReturnType<typeof selectPayments>>['data']>[number]
 
 const selectMemberIds = (teamId: string) => supabase.from('team_members').select('user_id').eq('team_id', teamId)
@@ -32,6 +32,7 @@ function toPayment(row: PaymentRow, members: { user_id: string }[], userId: stri
         isMe: s.user_id === userId,
         isPayer: s.user_id !== null && s.user_id === row.paid_by,
         inTeam: inTeam(s.user_id),
+        found: !inTeam(s.user_id) && row.events.event_guests.some((g) => g.user_id !== null && g.user_id === s.user_id),
         plays: s.plays,
         guests: s.guests,
         amountCents: s.amount_cents,

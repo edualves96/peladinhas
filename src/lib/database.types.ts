@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "event_guests": {
                   Row: {
-                    "added_by": string | null,"created_at": string,"event_id": string,"id": string,"name": string,"team_id": string
+                    "added_by": string | null,"created_at": string,"event_id": string,"id": string,"name": string,"team_id": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"name": string,"team_id": string
+                    "added_by"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"name": string,"team_id": string,"user_id"?: string | null
                   }
                   Update: {
-                    "added_by"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"team_id"?: string
+                    "added_by"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"team_id"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -47,6 +47,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "events"
       referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "event_guests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"event_series": {
@@ -253,6 +259,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"player_invites": {
+                  Row: {
+                    "answered_at": string | null,"created_at": string,"event_id": string,"id": string,"invited_by": string | null,"name": string,"position": string | null,"status": string,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"created_at": string,"event_id": string,"id"?: string,"invited_by"?: string | null,"name": string,"position"?: string | null,"status"?: string,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"invited_by"?: string | null,"name"?: string,"position"?: string | null,"status"?: string,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_invites_event_id_team_id_fkey"
+      columns: ["event_id","team_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id","team_id"]
+    },{
+      foreignKeyName: "player_invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_invites_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_locations": {
+                  Row: {
+                    "adult_at": string | null,"area_label": string,"available_days": (number)[],"lat": number,"lon": number,"max_distance_km": number,"open_for_match": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "adult_at"?: string | null,"area_label": string,"available_days"?: (number)[],"lat": number,"lon": number,"max_distance_km"?: number,"open_for_match"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "adult_at"?: string | null,"area_label"?: string,"available_days"?: (number)[],"lat"?: number,"lon"?: number,"max_distance_km"?: number,"open_for_match"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_locations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"poll_options": {
                   Row: {
                     "id": string,"label": string,"poll_id": string,"position": number,"team_id": string
@@ -451,14 +509,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "address": string,"created_at": string,"id": string,"name": string,"team_id": string,"updated_at": string
+                    "address": string,"created_at": string,"id": string,"lat": number | null,"lon": number | null,"name": string,"team_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"created_at"?: string,"id"?: string,"name": string,"team_id": string,"updated_at"?: string
+                    "address"?: string,"created_at"?: string,"id"?: string,"lat"?: number | null,"lon"?: number | null,"name": string,"team_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"created_at"?: string,"id"?: string,"name"?: string,"team_id"?: string,"updated_at"?: string
+                    "address"?: string,"created_at"?: string,"id"?: string,"lat"?: number | null,"lon"?: number | null,"name"?: string,"team_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -478,6 +536,9 @@ isOneToOne: false
             "add_guest":
 { Args: { "p_event_id": string,"p_name": string }; Returns: string
                            },
+"answer_player_invite":
+{ Args: { "p_accept": boolean,"p_event_id": string }; Returns: string
+                           },
 "claim_notifications":
 { Args: { "p_key": string }; Returns: Json
                            },
@@ -496,11 +557,22 @@ isOneToOne: false
 "delete_expense":
 { Args: { "p_expense_id": string }; Returns: undefined
                            },
+"find_players":
+{ Args: { "p_event_id": string,"p_radius_km": number }; Returns: {
+              "games": number,"name": string,"position": string,"up_to_km": number,"user_id": string
+            }[]
+                           },
 "finish_notifications":
 { Args: { "p_key": string,"p_results": Json }; Returns: undefined
                            },
+"forget_match_area":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "forget_push_device":
 { Args: { "p_endpoint": string }; Returns: undefined
+                           },
+"invite_players":
+{ Args: { "p_event_id": string,"p_user_ids": (string)[] }; Returns: number
                            },
 "invite_preview":
 { Args: { "p_code": string }; Returns: {
@@ -512,6 +584,16 @@ isOneToOne: false
                            },
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
+                           },
+"my_game_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address": string,"cancelled": boolean,"each_cents": number,"ends_at": string,"event_id": string,"going": number,"invited_by": string,"kind": string,"lat": number,"lon": number,"min_players": number,"starts_at": string,"status": string,"team": string,"venue": string
+            }[]
+                           },
+"my_guest_payments":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"event_id": string,"expense_id": string,"kind": string,"payer": string,"starts_at": string,"status": string,"team": string,"venue": string
+            }[]
                            },
 "push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -552,6 +634,12 @@ isOneToOne: false
 "renew_invite":
 { Args: { "p_team_id": string }; Returns: string
                            },
+"save_match_area":
+{ Args: { "p_area": string,"p_lat": number,"p_lon": number }; Returns: undefined
+                           },
+"save_match_settings":
+{ Args: { "p_adult"?: boolean,"p_days": (number)[],"p_max_distance_km": number,"p_open": boolean }; Returns: undefined
+                           },
 "save_push_device":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_welcome"?: boolean }; Returns: boolean
                            },
@@ -563,6 +651,9 @@ isOneToOne: false
                            },
 "set_event_cancelled":
 { Args: { "p_cancelled": boolean,"p_event_id": string }; Returns: undefined
+                           },
+"set_pitch_location":
+{ Args: { "p_lat": number,"p_lon": number,"p_venue_id": string }; Returns: undefined
                            },
 "set_rating":
 { Args: { "p_score": number,"p_team_id": string,"p_user_id": string }; Returns: undefined

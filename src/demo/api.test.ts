@@ -102,6 +102,47 @@ describe('attendance', () => {
     const detail = await api.getEvent('e-next')
     expect(detail.going.filter((p) => p.isGuest).map((p) => p.name)).toEqual(['Carlos N.', 'Rafael M.'])
     expect(detail.card.going).toBe(8)
+    const { game } = await api.getGame('e-next')
+    expect(game.invites?.map((i) => i.status)).toEqual(['accepted', 'accepted'])
+    expect(game.guests.map((g) => [g.playerId, g.addedBy?.isMe])).toEqual([['o-cn', true], ['o-rm', true]])
+  })
+
+  it('finds players by band, and stops when the game has enough', async () => {
+    let now = SAT
+    const { api } = setup(() => now)
+    const all = await api.findPlayers('e-next')
+    expect(all.map((p) => [p.name, p.upToKm])).toEqual([['Carlos N.', 2], ['Rafael M.', 2], ['Sérgio P.', 5], ['Daniel F.', 5], ['Gonçalo R.', 10], ['Vasco L.', 10]])
+    // Four places left, six invited: the last two are told it's full.
+    expect(await api.invitePlayers('e-next', all.map((p) => p.id))).toBe(6)
+    now = new Date(SAT.getTime() + 20_000)
+    const { game } = await api.getGame('e-next')
+    expect(game.invites?.map((i) => i.status)).toEqual(['accepted', 'accepted', 'accepted', 'accepted', 'full', 'full'])
+    await expect(api.findPlayers('e-next')).rejects.toThrow('game_complete')
+    // Taken off the list: the place opens, but they aren't found again. The ones who came too late are.
+    await api.removeGuest(game.guests[0]!.id)
+    expect((await api.findPlayers('e-next')).map((p) => p.name)).toEqual(['Gonçalo R.', 'Vasco L.'])
+  })
+
+  it('needs the pitch on the map first', async () => {
+    const { api } = setup()
+    const { game } = await api.getGame('e-training')
+    await expect(api.findPlayers(game.id)).rejects.toThrow('pitch_not_marked')
+    await api.markPitch(game.venue.id!, { lat: 38.72, lon: -9.16 })
+    expect((await api.getGame('e-training')).game.venue.pin).toEqual({ lat: 38.72, lon: -9.16 })
+    expect(await api.findPlayers(game.id)).toHaveLength(6)
+  })
+
+  it('a found player pays their own part', async () => {
+    let now = SAT
+    const { api } = setup(() => now)
+    await api.invitePlayers('e-next', ['o-cn'])
+    now = new Date(SAT.getTime() + 10_000)
+    const { game } = await api.getGame('e-next')
+    now = new Date(new Date(game.startsAt).getTime() + 60_000)
+    const me = game.players.find((p) => p.isMe)!.id
+    const id = await api.recordPayment('e-next', { payerId: me, totalCents: 4000, people: [me, 'o-cn'].map((userId) => ({ userId, plays: true, guests: 0 })) })
+    expect((await api.getPayment(id)).payment.shares.find((s) => s.userId === 'o-cn')).toMatchObject({ name: 'Carlos N.', inTeam: false, found: true, amountCents: 2000 })
+    expect((await api.remindPayment(id)).people).toBe(1)
   })
 })
 

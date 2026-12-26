@@ -106,12 +106,12 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the person who paid the pitch stops chasing people by hand.
 
-**Status (2026-12-25): built and tested, and the live database and alert sender are ready. The app itself isn't live yet.** Going live is step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md).
+**Status (2026-12-25): live.** Pull request 9 is merged and https://5aside.site runs it. Still to check on a real phone: a payment alert, and "Já paguei" without signal (step 12 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
 - Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: recording with guests, "Já paguei", "Recebi", "Não recebi", undoing, reminding and deleting.
 - Tested without signal: a "Já paguei" that arrived later, one that arrived after the payment was already confirmed, and one for a payment deleted meanwhile.
 - The three alerts were delivered to simulated phones.
 - The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
-- Still to do: a real payment with the team, and a payment alert on a real phone.
+- Still to do: a real payment with the team.
 
 ## M6 — Find a player
 
@@ -121,6 +121,15 @@ Each milestone ends with something you can install and use. The real group start
 - Privacy tests: nobody can read another person's location, and the search returns only a distance range.
 
 **Done when:** a short game gets filled by someone from outside the group.
+
+**Status (2026-12-26): the live alert sender and database are ready. The app itself goes live when the M6 pull request is merged** (step 13 of [HOSTED-SETUP.md](HOSTED-SETUP.md)). Still to check on a real phone: marking a pitch on the map, and an invite alert.
+- Tested with four people logged in at once on the local database, three of them without a team: marking the pitch, choosing an area, searching, inviting, accepting, arriving too late, dropping out, coming back, being removed, and paying their own part. Then with someone who has a team of their own.
+- Tested without signal, with the map or the address search down, and with the location refused.
+- The alerts were delivered to simulated phones.
+- The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
+- A page left open from before the update charges a found player's part to whoever invited them. The payment can be deleted and recorded again, and opening the app again is enough to avoid it.
+- Found on the way, and also in the live app: opening it without signal, waiting about 10 seconds and opening it again showed it empty. Fixed here.
+- It will be empty at first: it only finds people who switched on "Aberto para jogo".
 
 ## M7 — Balance sides
 
@@ -144,6 +153,6 @@ Each milestone ends with something you can install and use. The real group start
 | M0 | Who creates the Supabase project (free plan) | **Decided:** Claude, in your second Supabase account, through a connection set up only for this project folder. Steps in [HOSTED-SETUP.md](HOSTED-SETUP.md) |
 | M0 | Email sender (SMTP) for login codes and notifications | Resend, sending from 5aside.site (HOSTED-SETUP step 7) |
 | M0 | Database default for rows the server creates (events from pg_cron, notifications, guests) | Native `uuidv7()` if Supabase's Postgres has it, otherwise the `pg_uuidv7` extension, otherwise `gen_random_uuid()` |
-| M6 | Map and address search provider | An OpenStreetMap-based provider with a free tier, checked when we get there |
+| M6 | Map and address search provider | **Decided:** OpenFreeMap for the map and Photon for the address search. No account or key. Neither promises to stay available, so the pitch can also be marked by tapping the map |
 | M3 | Web Push library for the Edge Function | **Decided:** `@block65/webcrypto-web-push` for the encryption, with our own signature |
 | M4 | Who can create polls | **Decided:** admin and captain |

@@ -1,8 +1,9 @@
 import { byMeCaptainName, nextReminder, type Answer, type GameDetailVM, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
 import {
-  byMeName as byMeShare, canRemind, canRemove, canSettle, latestGameFirst, splitCents, UNPAID_FOR_MS,
+  byMeName as byMeShare, canBeReminded, canRemind, canRemove, canSettle, latestGameFirst, splitCents, UNPAID_FOR_MS,
   type PaymentDetailVM, type PaymentInput, type PaymentsVM, type PaymentVM, type SettleAction, type ShareStatus,
 } from '@/data/money'
+import type { Band, FoundPlayerVM, MatchSettingsInput, MatchSettingsVM, Point } from '@/data/players'
 import { byClosing, byMeName, SHOW_CLOSED_MS, type PollDetailVM, type PollInput, type PollsVM, type PollVM, type Reminder } from '@/data/polls'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
 import { everyWeekday, initials } from '@/lib/format'
@@ -10,7 +11,7 @@ import { toPosition } from '@/lib/positions'
 import { balanceSides } from './balance'
 import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
-import type { DemoDb, DemoEvent, DemoExpense, DemoPoll, DemoState, DemoTeam, Position, RsvpStatus } from './types'
+import type { DemoDb, DemoEvent, DemoExpense, DemoPoll, DemoPrefs, DemoState, DemoTeam, Position, RsvpStatus } from './types'
 
 // Demo build only: what each screen reads and does, worked out from the in-browser database.
 // The same rules as the real app apply here, not just in the screens:
@@ -79,7 +80,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
   }
 
   function name(db: DemoDb, userId: string): string {
-    return db.profiles[userId]?.display_name ?? 'Jogador'
+    return db.profiles[userId]?.display_name ?? db.openPlayers.find((p) => p.id === userId)?.display_name ?? 'Jogador'
   }
 
   function person(db: DemoDb, team: DemoTeam, userId: string, viewer: string): PersonVM {
@@ -154,7 +155,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       deadlineHours: e.deadline_hours ?? Math.round((new Date(e.starts_at).getTime() - new Date(e.rsvp_deadline).getTime()) / HOUR),
       repeats: !!e.repeats,
       cancelled: !!e.cancelled,
-      venue: { name: venue?.name ?? '', address: venue?.address ?? venue?.area ?? '' },
+      venue: { id: e.venue_id, name: venue?.name ?? '', address: venue?.address ?? venue?.area ?? '', pin: venue?.pin ?? null },
       costCents: e.cost_cents,
       minPlayers: e.min_players,
       paymentId: db.expenses.find((x) => x.event_id === e.id)?.id ?? null,
@@ -171,10 +172,16 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
           id: g.id,
           name: g.name,
           initials: initials(g.name),
-          // Found with "find a player": nobody brought them.
-          addedBy: !g.user_id && members.includes(g.added_by) ? { id: g.added_by, name: name(db, g.added_by), isMe: g.added_by === viewer } : null,
+          playerId: g.user_id,
+          addedBy: members.includes(g.added_by) ? { id: g.added_by, name: name(db, g.added_by), isMe: g.added_by === viewer } : null,
           canRemove: isStaff || g.added_by === viewer,
         })),
+      invites: db.invites
+        .filter((i) => i.event_id === e.id)
+        .flatMap((i) => {
+          const p = db.openPlayers.find((o) => o.id === i.invited_user_id)
+          return p ? [{ id: p.id, name: p.display_name, initials: initials(p.display_name), position: p.position, status: i.status }] : []
+        }),
     }
   }
 
@@ -222,6 +229,8 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     return e
   }
 
+  const goingTo = (db: DemoDb, eventId: string) => db.rsvps.filter((r) => r.event_id === eventId && r.status === 'going').length + db.guests.filter((g) => g.event_id === eventId).length
+
   /** Accepts invites that have been pending for a couple of seconds, as if the players said yes. */
   function acceptDueInvites(state: DemoState): boolean {
     const t = now().getTime()
@@ -229,7 +238,14 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     for (const inv of state.db.invites) {
       if (inv.status !== 'pending' || t - new Date(inv.created_at).getTime() < 2500) continue
       const player = state.db.openPlayers.find((p) => p.id === inv.invited_user_id)
-      if (!player) continue
+      const game = state.db.events.find((e) => e.id === inv.event_id)
+      if (!player || !game) continue
+      changed = true
+      // The first ones to accept get the places that are left.
+      if (goingTo(state.db, game.id) >= game.min_players) {
+        inv.status = 'full'
+        continue
+      }
       inv.status = 'accepted'
       state.db.guests.push({
         id: `g-${inv.id}`,
@@ -239,7 +255,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
         user_id: player.id,
         added_by: state.signedInAs ?? '',
       })
-      changed = true
     }
     return changed
   }
@@ -307,7 +322,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       notGoing: group('not_going'),
       noAnswer: group(null),
       reminded: db.reminders.includes(`event:${e.id}`),
-      pendingInvites: db.invites.filter((i) => i.event_id === e.id && i.status === 'pending').length,
       lineup: lineup
         ? {
             bibs: lineup.bibs.map(label),
@@ -319,26 +333,32 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     }
   }
 
-  async function getFindPlayers(eventId: string, radiusKm: number) {
+  /** A game that needs players, at a pitch that's on the map. */
+  function gameToFill(db: DemoDb, teamId: string, gameId: string): DemoEvent {
+    const e = comingEvent(db, teamId, gameId)
+    if (e.cancelled) throw new DemoForbiddenError('game_cancelled')
+    if (goingTo(db, e.id) >= e.min_players) throw new DemoForbiddenError('game_complete')
+    if (!db.venues.find((v) => v.id === e.venue_id)?.pin) throw new DemoForbiddenError('pitch_not_marked')
+    return e
+  }
+
+  /** Whoever was invited isn't found again, unless the game filled up before they answered. */
+  const openTo = (db: DemoDb, gameId: string) => db.openPlayers.filter((p) => !db.invites.some((i) => i.event_id === gameId && i.invited_user_id === p.id && i.status !== 'full'))
+
+  async function findPlayers(gameId: string): Promise<FoundPlayerVM[]> {
     await wait()
-    const state = read()
-    const { team, db, userId } = requireTeam(state)
-    const e = findEvent(db, team.id, eventId)
-    const card = eventCard(db, team, e, userId)
-    const inviteOf = (playerId: string) => db.invites.find((i) => i.event_id === e.id && i.invited_user_id === playerId)?.status ?? 'none'
-    const players = db.openPlayers
-      .filter((p) => p.distance_km <= radiusKm)
-      .sort((a, b) => a.distance_km - b.distance_km)
+    const { team, db } = requireTeam(read())
+    const e = gameToFill(db, team.id, gameId)
+    return openTo(db, e.id)
       .map((p) => ({
         id: p.id,
         name: p.display_name,
         initials: initials(p.display_name),
         position: p.position,
-        distanceKm: Math.max(1, Math.round(p.distance_km)),
-        attendancePct: p.attendance_pct,
-        invite: inviteOf(p.id) as 'none' | 'pending' | 'accepted',
+        games: p.games ?? 0,
+        upToKm: (p.distance_km < 2 ? 2 : p.distance_km < 5 ? 5 : 10) as Band,
       }))
-    return { card, players, invitedTotal: db.invites.filter((i) => i.event_id === e.id).length, accepted: db.invites.filter((i) => i.event_id === e.id && i.status === 'accepted').length }
+      .sort((a, b) => a.upToKm - b.upToKm || b.games - a.games)
   }
 
   async function getBalance(eventId: string, seed: number) {
@@ -506,6 +526,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
             isMe: s.user_id === viewer,
             isPayer: s.user_id === x.paid_by,
             inTeam: !s.user_id || members.includes(s.user_id),
+            found: db.guests.some((g) => g.event_id === e.id && g.user_id !== null && g.user_id === s.user_id),
             plays: s.plays ?? true,
             guests: s.guests ?? 0,
             amountCents: s.amount_cents,
@@ -681,6 +702,8 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       comingEvent(db, team.id, guest.event_id)
       if (!role.isStaff && guest.added_by !== userId) throw new DemoForbiddenError('not_your_guest')
       db.guests = db.guests.filter((g) => g.id !== guestId)
+      const invite = db.invites.find((i) => i.event_id === guest.event_id && i.invited_user_id === guest.user_id)
+      if (invite) invite.status = 'removed'
     })
   }
 
@@ -692,20 +715,34 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function invitePlayers(eventId: string, playerIds: string[]) {
+  async function invitePlayers(eventId: string, playerIds: string[]): Promise<number> {
     await wait()
-    store.write((state) => {
+    const invited = store.write((state) => {
       const { team, db } = requireTeam(state)
-      findEvent(db, team.id, eventId)
-      playerIds.forEach((pid, i) => {
-        if (db.invites.some((x) => x.event_id === eventId && x.invited_user_id === pid)) return
+      const e = gameToFill(db, team.id, eventId)
+      const chosen = openTo(db, e.id).filter((p) => playerIds.includes(p.id))
+      if (chosen.length === 0) throw new DemoForbiddenError('player_unavailable')
+      db.invites = db.invites.filter((i) => i.event_id !== e.id || !chosen.some((p) => p.id === i.invited_user_id))
+      chosen.forEach((p, i) =>
         // Staggered, so the answers come in one by one.
-        db.invites.push({ id: `${eventId}-${pid}`, event_id: eventId, invited_user_id: pid, status: 'pending', created_at: new Date(now().getTime() + i * 1200).toISOString() })
-      })
+        db.invites.push({ id: `${e.id}-${p.id}-${crypto.randomUUID().slice(0, 4)}`, event_id: e.id, invited_user_id: p.id, status: 'pending', created_at: new Date(now().getTime() + i * 1200).toISOString() }),
+      )
+      return chosen.length
     })
     // Nudge the screens when the "answers" are due.
-    const last = playerIds.length * 1200 + 2600
+    const last = invited * 1200 + 2600
     for (let t = 2600; t <= last; t += 1200) setTimeout(() => (acceptDueInvites(store.read()) ? store.write(() => undefined) : undefined), t)
+    return invited
+  }
+
+  async function markPitch(venueId: string, pin: Point) {
+    await wait()
+    store.write((state) => {
+      const { team, role, db } = requireTeam(state)
+      const venue = db.venues.find((v) => v.id === venueId && v.team_id === team.id)
+      if (!role.isStaff || !venue) throw new DemoForbiddenError('not_staff')
+      venue.pin = pin
+    })
   }
 
   async function confirmLineup(eventId: string, bibs: string[], noBibs: string[]) {
@@ -813,7 +850,8 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       if (input.payerId !== userId && !role.isStaff) throw new DemoForbiddenError('not_staff')
       const members = memberIds(db, team.id)
       const { people, totalCents } = input
-      if (![input.payerId, ...people.map((p) => p.userId)].every((id) => members.includes(id))) throw new DemoForbiddenError('not_member')
+      const found = db.guests.filter((g) => g.event_id === e.id && g.user_id).map((g) => g.user_id)
+      if (!members.includes(input.payerId) || !people.every((p) => members.includes(p.userId) || found.includes(p.userId))) throw new DemoForbiddenError('not_member')
       const places = people.map((p) => Number(p.plays) + p.guests)
       if (!people.length || places.some((n) => n < 1) || totalCents > 100_000 || totalCents < places.reduce((a, b) => a + b, 0)) throw new DemoForbiddenError('bad_expense')
       if (!people.some((p) => p.userId !== input.payerId)) throw new DemoForbiddenError('nobody_to_split')
@@ -882,7 +920,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       const payment = paymentVM(db, team, x, userId)
       if (!canRemind(payment, role)) throw new DemoForbiddenError('not_payer')
       if (nextReminder({ remindedAt: x.reminded_at }, now().getTime())) throw new DemoForbiddenError('reminded_recently')
-      const people = payment.shares.filter((s) => s.userId && !s.isMe && s.inTeam && s.status === 'owed').length
+      const people = payment.shares.filter(canBeReminded).length
       if (people === 0) throw new DemoForbiddenError('nobody_owes')
       x.reminded_at = now().toISOString()
       return { people, withoutPush: 0, sendsAt: x.reminded_at }
@@ -898,13 +936,34 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function savePrefs(change: Partial<{ open_for_match: boolean; max_distance_km: 2 | 5 | 10; available_days: number[] }>) {
+  async function getMatchSettings(): Promise<MatchSettingsVM | null> {
     await wait()
+    const state = read()
+    const userId = me(state)
+    const p = state.db.prefs.find((x) => x.user_id === userId)
+    if (!p) return null
+    // New accounts start without days chosen: that means any day.
+    const days = p.available_days.length > 0 ? p.available_days : [0, 1, 2, 3, 4, 5, 6]
+    return { area: p.area_label, point: p.point ?? null, open: p.open_for_match, adult: p.adult ?? p.open_for_match, maxKm: p.max_distance_km, days }
+  }
+
+  function changePrefs(change: Partial<DemoPrefs>) {
     store.write((state) => {
       const userId = me(state)
       const prefs = state.db.prefs.find((p) => p.user_id === userId)
       if (prefs) Object.assign(prefs, change)
     })
+  }
+
+  async function saveMatchSettings({ open, maxKm, days, adult }: MatchSettingsInput) {
+    const known = (await getMatchSettings())?.adult ?? false
+    if (open && !known && !adult) throw new DemoForbiddenError('adults_only')
+    changePrefs({ open_for_match: open, max_distance_km: maxKm, available_days: days, adult: known || adult })
+  }
+
+  async function saveMatchArea(area: string, point: Point) {
+    await wait()
+    changePrefs({ area_label: area, point })
   }
 
   /** A new team with its first weekly game. Whoever creates it is admin and captain, on a 15-day free trial. */
@@ -1030,7 +1089,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     addGuest,
     removeGuest,
     getEvent,
-    getFindPlayers,
+    findPlayers,
     getBalance,
     getTeam,
     getPolls,
@@ -1056,7 +1115,10 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     settleShare,
     remindPayment,
     activatePlan,
-    savePrefs,
+    getMatchSettings,
+    saveMatchSettings,
+    saveMatchArea,
+    markPitch,
     getMyTeams,
     getInvite,
     createTeam,

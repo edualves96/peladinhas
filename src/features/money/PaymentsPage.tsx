@@ -10,6 +10,7 @@ import { TeamSwitcher } from '@/features/team/TeamSwitcher'
 import { IS_DEMO } from '@/lib/demoMode'
 import { euros, shortDate } from '@/lib/format'
 import { DemoPlan } from './DemoPlan'
+import { GuestPayments } from './GuestPayments'
 import { PaymentLink } from './PaymentLink'
 
 /** Pagamentos: what I owe, games nobody has written down yet, who still owes, and how the others ended. */
@@ -50,6 +51,8 @@ function WithTeam() {
           ))}
         </section>
       )}
+
+      <GuestPayments />
 
       {people.length > 0 && <Balances people={people} />}
 
@@ -132,7 +135,7 @@ function Balances({ people }: { people: BalanceVM[] }) {
           <li key={p.key} className="flex items-baseline justify-between gap-3 border-t border-line py-2 text-sm">
             <span className="min-w-0 break-words font-semibold">
               {p.isMe ? t('common.you') : p.name}
-              {!p.inTeam && <span className="font-normal text-muted"> · {t('money.left')}</span>}
+              {!p.inTeam && <span className="font-normal text-muted"> · {t(p.found ? 'money.found' : 'money.left')}</span>}
             </span>
             <span className="shrink-0 text-right text-[13px]">
               {p.owesCents > 0 && <span className="block text-warn">{t(p.isMe ? 'money.owesMe' : 'money.owes', { amount: euros(p.owesCents) })}</span>}

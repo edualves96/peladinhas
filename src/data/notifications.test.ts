@@ -75,6 +75,20 @@ describe('alertText', () => {
     expect(alertText('players_missing', { ...game, going: 1, min: 2 })).toEqual({ title: 'Falta 1 para o jogo de qui 24 dez', body: 'Quintas FC · 21:00. 1 confirmado, mínimo 2.' })
   })
 
+  it('invites a player from outside, with who asks and the price', () => {
+    expect(alertText('player_invited', { ...game, by: 'Carla', each_cents: 500 })).toEqual({
+      title: 'Quintas FC: falta gente para um jogo. Vais?', body: 'Qui 24 dez, 21:00 · Campo do Bairro · €5. Convite de Carla.',
+    })
+    expect(alertText('player_invited', { ...game, each_cents: 0 }).body).toBe('Qui 24 dez, 21:00 · Campo do Bairro.')
+  })
+
+  it('tells the team what the player answered, and the player when there is no place', () => {
+    expect(alertText('invite_accepted', { ...game, player: 'Nuno' })).toEqual({ title: 'Nuno vai ao jogo de qui 24 dez', body: 'Quintas FC · 21:00. Aceitou o convite. 7 confirmados, mínimo 10.' })
+    expect(alertText('invite_left', { ...game, going: 1, player: 'Nuno' })).toEqual({ title: 'Nuno já não vai ao jogo de qui 24 dez', body: 'Quintas FC · 21:00. 1 confirmado, mínimo 10.' })
+    expect(alertText('invite_full', game)).toEqual({ title: 'Quintas FC: o jogo já está completo', body: 'Qui 24 dez, 21:00. Já não precisas de responder. Fica para a próxima.' })
+    expect(alertText('invite_removed', game)).toEqual({ title: 'Quintas FC: já não estás na lista do jogo', body: 'Era qui 24 dez, 21:00. A equipa tirou-te da lista.' })
+  })
+
   it('uses the time in Portugal, summer time included', () => {
     expect(alertText('event_created', { ...game, starts_at: '2026-07-10T23:30:00+00:00' }).body).toContain('Sáb 11 jul, 00:30')
   })

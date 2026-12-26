@@ -1,43 +1,18 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Panel, SectionLabel } from '@/components/bits'
-import { IconChevron, IconScale, IconSearch } from '@/components/icons'
-import { tally, type GameDetailVM } from '@/data/games'
+import { IconChevron, IconScale } from '@/components/icons'
+import type { GameDetailVM } from '@/data/games'
 import { useAction, useEventDetail } from '@/data/queries'
-import { useOnline } from '@/lib/useOnline'
 
-/** Demo only, until their milestones land: find a player (M6) and even sides (M7). */
+/** Demo only, until its milestone lands: even sides (M7). */
 export function DemoGameExtras({ detail: { game, role } }: { detail: GameDetailVM }) {
   const { t } = useTranslation()
-  const online = useOnline()
   const { data } = useEventDetail(game.id)
-  const { missing } = tally(game)
   if (!data || game.kind !== 'game' || game.cancelled) return null
-  const { lineup, pendingInvites, isPast } = data
+  const { lineup } = data
   return (
     <>
-      {missing > 0 && !isPast && (
-        <section aria-labelledby="falta" className="flex flex-col gap-2.5 rounded-[14px] border border-[#4d4020] bg-[#1d1a10] p-3.5">
-          <h2 id="falta" className="m-0 text-[15px] font-bold text-warn-ink">
-            {t('game.missingTitle', { count: missing })}
-          </h2>
-          {online ? (
-            <Link
-              to="/jogo/$eventId/encontrar"
-              params={{ eventId: game.id }}
-              className="flex h-12 items-center justify-center gap-2 rounded-[10px] bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover"
-            >
-              <IconSearch />
-              {t('game.findPlayer')}
-            </Link>
-          ) : (
-            <div className="flex h-12 items-center justify-center rounded-[10px] bg-line text-sm font-semibold text-soft">{t('game.findNeedsOnline')}</div>
-          )}
-          <div className="text-xs leading-snug text-[#c9b98e]">{t('game.findHint', { venue: game.venue.name })}</div>
-          {pendingInvites > 0 && <div className="text-xs font-semibold text-warn-ink">{t('game.invitesPending', { count: pendingInvites })}</div>}
-        </section>
-      )}
-
       {role.isStaff && (
         <Link
           to="/jogo/$eventId/equilibrar"

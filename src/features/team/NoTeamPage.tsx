@@ -3,8 +3,14 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentProfile } from '@/app/profileContext'
 import { Panel, TabScreen } from '@/components/bits'
+import { IconChevron } from '@/components/icons'
 import { ErrorText, Logo, SecondaryButton, TextInput } from '@/components/ui'
 import { normaliseCode } from '@/data/teams'
+import { useMatchSettings } from '@/data/queries'
+import { GuestPayments } from '@/features/money/GuestPayments'
+import { BellLink } from '@/features/notifications/BellLink'
+import { PushPrompt } from '@/features/notifications/PushSettings'
+import { MyInvites } from '@/features/players/MyInvites'
 import { IS_DEMO } from '@/lib/demoMode'
 
 /** Início, Equipa and Pagamentos before having a team: create one, or join with an invite. */
@@ -24,9 +30,10 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
 
   const header = (
     <header className="px-4 pb-2.5 pt-3.5">
-      <span className="lg:hidden">
+      <div className="flex items-center justify-between lg:hidden">
         <Logo />
-      </span>
+        {!IS_DEMO && <BellLink />}
+      </div>
       <h1 className="m-0 mt-4 font-display text-[34px] font-bold leading-none lg:mt-0">{tab === 'home' ? t('home.hello', { name: profile.display_name }) : t(`nav.${tab}`)}</h1>
       <p className="m-0 mt-2 text-sm text-muted">{t(tab === 'home' ? 'noTeam.intro' : tab === 'team' ? 'noTeam.introTeam' : 'noTeam.introMoney')}</p>
     </header>
@@ -34,6 +41,9 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
 
   return (
     <TabScreen header={header}>
+      {tab === 'home' && <MyInvites />}
+      {tab !== 'team' && <GuestPayments onlyOwed={tab === 'home'} />}
+      {tab === 'home' && !IS_DEMO && <PushPrompt />}
       <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
         <Panel aria-labelledby="create-team">
           <h2 id="create-team" className="m-0 text-base font-bold">
@@ -63,6 +73,23 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
           </form>
         </Panel>
       </div>
+      {tab === 'home' && <OpenHint />}
     </TabScreen>
+  )
+}
+
+/** Nobody needs a team to play: teams nearby can invite whoever is "Aberto para jogo". */
+function OpenHint() {
+  const { t } = useTranslation()
+  const settings = useMatchSettings()
+  if (settings.data === undefined || settings.data?.open) return null
+  return (
+    <Link to="/perfil" className="flex items-center gap-3 rounded-[14px] border border-line bg-surface p-3.5 hover:border-muted">
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-bold">{t('noTeam.openTitle')}</span>
+        <span className="mt-1 block text-[13px] leading-snug text-muted">{t('noTeam.openText')}</span>
+      </span>
+      <IconChevron className="shrink-0 text-muted" />
+    </Link>
   )
 }

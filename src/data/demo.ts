@@ -1,8 +1,9 @@
 import { getDemoApi } from '@/demo/api'
 import type { GamesApi } from './games'
 import type { MoneyApi } from './money'
+import type { PlayersApi } from './players'
 import type { PollsApi } from './polls'
-import type { TeamsApi } from './teams'
+import { RefusedError, type TeamsApi } from './teams'
 
 // Teams from the demo. Each demo account has one team, so the team id isn't needed there.
 export const demoTeams = (): TeamsApi => {
@@ -61,5 +62,22 @@ export const demoMoney = (): MoneyApi => {
     claim: (paymentId, paid) => demo.claimPayment(paymentId, paid),
     settle: (shareId, action) => demo.settleShare(shareId, action),
     remind: (paymentId) => demo.remindPayment(paymentId),
+  }
+}
+
+/** Finding players from the demo. Only the team's side: nobody can invite the person trying it. */
+export const demoPlayers = (): PlayersApi => {
+  const demo = getDemoApi()
+  return {
+    getSettings: () => demo.getMatchSettings(),
+    saveArea: (area, point) => demo.saveMatchArea(area, point),
+    saveSettings: (input) => demo.saveMatchSettings(input),
+    forgetArea: () => Promise.reject(new RefusedError('not_allowed')),
+    markPitch: (venueId, point) => demo.markPitch(venueId, point),
+    find: (gameId) => demo.findPlayers(gameId),
+    invite: (gameId, playerIds) => demo.invitePlayers(gameId, playerIds),
+    getMyInvites: () => Promise.resolve([]),
+    answer: () => Promise.reject(new RefusedError('no_invite')),
+    getMyPayments: () => Promise.resolve([]),
   }
 }

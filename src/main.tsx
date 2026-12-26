@@ -4,7 +4,6 @@ import '@fontsource/barlow-condensed/700.css'
 import './styles.css'
 import './i18n'
 
-import { defaultShouldDehydrateQuery } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
@@ -12,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { listenForInstall } from '@/lib/install'
-import { persister, persistMaxAge, queryClient } from '@/lib/queryClient'
+import { isKept, persister, persistMaxAge, queryClient } from '@/lib/queryClient'
 import { router } from '@/router'
 
 // Installs the service worker (offline app shell). New versions activate on the next load.
@@ -25,7 +24,7 @@ if (!root) throw new Error('Missing #root')
 
 createRoot(root).render(
   <StrictMode>
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: persistMaxAge, buster: 'v1', dehydrateOptions: { shouldDehydrateQuery: (query) => defaultShouldDehydrateQuery(query) && query.meta?.saved !== false } }}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: persistMaxAge, buster: 'v1', dehydrateOptions: { shouldDehydrateQuery: isKept } }}>
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>

@@ -5,15 +5,19 @@ import { Avatar, backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, P
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconClock, IconEuro, IconLink, IconPin, IconPlus } from '@/components/icons'
 import { ErrorText, TextInput } from '@/components/ui'
-import { answering, isOpen, mapUrl, tally, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
-import { useGame, useGameAction, useReadAlerts, useRemind } from '@/data/queries'
+import { answering, canFindPlayers, isOpen, mapUrl, tally, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
+import { useGame, useGameAction, useMyInvites, useReadAlerts, useRemind } from '@/data/queries'
+import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
 import { euros, everyWeekday, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
 import { DemoGameExtras, DemoRemindButton } from './DemoGameExtras'
+import { InvitedGamePage } from '@/features/players/InvitedGamePage'
+import { FindPlayerPanel } from './FindPlayerPanel'
 import { GamePayment } from './GamePayment'
+import { PitchBanner } from './PitchBanner'
 
 function RemindGame({ game }: { game: GameVM }) {
   return <RemindButton remindedAt={game.remindedAt} until={game.startsAt} remind={useRemind(game.id)} />
@@ -23,9 +27,12 @@ function RemindGame({ game }: { game: GameVM }) {
 export function GamePage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
+  const invites = useMyInvites()
   const [copied, setCopied] = useState(false)
   useReadAlerts({ gameId: eventId })
 
+  // Not one of my teams' games, but another team invited me to it. Offline, only the saved list knows.
+  if (!detail.data && (detail.error instanceof RefusedError || invites.data?.some((i) => i.gameId === eventId))) return <InvitedGamePage eventId={eventId} />
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, team, role } = detail.data
   const isGame = game.kind === 'game'
@@ -104,6 +111,7 @@ export function GamePage({ eventId }: { eventId: string }) {
         </Panel>
       )}
 
+      {canFindPlayers(game) && <FindPlayerPanel game={game} />}
       <GamePayment game={game} />
       {IS_DEMO && <DemoGameExtras detail={detail.data} />}
 
@@ -166,14 +174,14 @@ function GuestChip({ guest: g, canChange }: { guest: GuestVM; canChange: boolean
       <Avatar initials={g.initials} size={24} />
       <span className="min-w-0 truncate">{g.name}</span>
       <span className="min-w-0 truncate text-[11px] text-muted">
-        {!g.addedBy ? t('common.guest') : g.addedBy.isMe ? t('game.guestOfMe') : t('game.guestOf', { name: g.addedBy.name })}
+        {!g.addedBy ? t(g.playerId ? 'game.found' : 'common.guest') : g.addedBy.isMe ? t(g.playerId ? 'game.foundByMe' : 'game.guestOfMe') : t(g.playerId ? 'game.foundBy' : 'game.guestOf', { name: g.addedBy.name })}
       </span>
       {removable && (
         <button
           type="button"
           aria-label={t('game.removeGuest', { name: g.name })}
           disabled={remove.isPending}
-          onClick={() => window.confirm(t('game.confirmRemoveGuest', { name: g.name })) && remove.mutate([])}
+          onClick={() => window.confirm(t(g.playerId ? 'game.confirmRemoveFound' : 'game.confirmRemoveGuest', { name: g.name })) && remove.mutate([])}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-base leading-none text-muted hover:bg-line hover:text-ink"
         >
           ×
@@ -255,6 +263,12 @@ function Manage({ game }: { game: GameVM }) {
           >
             {t('game.cancel')}
           </button>
+          {game.venue.id && (
+            <Link to="/jogo/$eventId/mapa" params={{ eventId: game.id }} className={`${button} col-span-2 gap-2`}>
+              <IconPin size={18} className="text-muted" />
+              {t(game.venue.pin ? 'game.movePin' : 'game.markPin')}
+            </Link>
+          )}
         </div>
       )}
       {game.repeats && (
@@ -265,25 +279,5 @@ function Manage({ game }: { game: GameVM }) {
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <ErrorNotice error={setCancelled.error ?? stop.error} />
     </section>
-  )
-}
-
-/** A pitch from above. Decoration only: the real place is one tap away, in "Abrir no mapa". */
-function PitchBanner() {
-  return (
-    <div className="-mx-4 h-[104px] overflow-hidden bg-[#11210f] lg:mx-0 lg:rounded-[14px]" aria-hidden="true">
-      <svg width="100%" height="104" viewBox="0 0 390 104" preserveAspectRatio="xMidYMid slice" fill="none">
-        {[0, 2, 4, 6].map((i) => (
-          <rect key={i} x={i * 56} width="56" height="104" fill="#152a14" />
-        ))}
-        <g stroke="#3c6b34" strokeWidth="2">
-          <rect x="26" y="10" width="338" height="84" rx="2" />
-          <path d="M195 10v84" />
-          <circle cx="195" cy="52" r="20" />
-          <path d="M26 28a24 24 0 0 1 0 48M364 28a24 24 0 0 0 0 48" />
-        </g>
-        <circle cx="195" cy="52" r="3" fill="#C8F03C" />
-      </svg>
-    </div>
   )
 }
