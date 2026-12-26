@@ -11,12 +11,12 @@ export const sideName = (side: Side) => (side === 'bibs' ? 'game.bibs' : 'game.n
 export const SideMark = ({ side }: { side: Side }) => <span className={`h-3.5 w-3.5 shrink-0 rounded-[3px] ${side === 'bibs' ? 'bg-accent' : 'bg-[#e6eaf0]'}`} aria-hidden="true" />
 
 /** Who plays with bibs and who doesn't: names only, by alphabet. The captain and admin also get here to make them. */
-export function SidesPanel({ detail: { game, team, role } }: { detail: GameDetailVM }) {
+export function SidesPanel({ detail: { game, team, role }, paused }: { detail: GameDetailVM; paused: boolean }) {
   const { t } = useTranslation()
   const sides = sidesNow(game)
   const now = answering(game)
   const over = now === 'over'
-  const canMake = role.isStaff && now !== 'cancelled' && !over && tally(game).going >= 2
+  const canMake = role.isStaff && now !== 'cancelled' && !over && !paused && tally(game).going >= 2
   // Already on the phone when they get to the pitch, where there may be no signal.
   useRatings(team.id, canMake)
   if (now === 'cancelled' || (!sides && !canMake)) return null

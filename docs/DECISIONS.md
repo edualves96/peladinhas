@@ -20,7 +20,7 @@ Last updated 2026-12-25.
 
 ## Roles
 
-- **Admin**: owns the team, pays the subscription, and can change every member's role.
+- **Admin**: owns the team, pays for the plan, and can change every member's role.
 - **Captain**: exactly one per team. The captain can also be the admin.
 - **Member**.
 - A user can belong to several teams.
@@ -64,16 +64,30 @@ Last updated 2026-12-25.
 ## Money
 
 - **Subscription:** €10/month per team, with a 15-day free trial.
-  - The admin pays through Stripe Checkout (card and MB WAY).
+  - The admin pays for months in advance through Stripe Checkout (card and MB WAY). Nothing renews by itself, because MB WAY can't. The rules are [below](#billing).
   - Monthly because more features will be added over time.
 - **The split is tracking only.** The app shows each member their share ("Deves €1 ao admin"), and members pay the admin directly.
 - **Pitch rental is tracking only** (who has paid, who owes). The app never holds or moves money between members. The rules are [below](#pitch-money).
-- **Team size:** up to 15 members. Extra slots are paid (price to be decided).
+- **Team size:** up to 15 members. Extra places cost €3/month for each pack of 5.
 - **Guests** (one-off players with no account) don't count towards the limit and don't need an account.
 - **Tournaments (v4):** 5aside teams get a discount on entry.
 - **Why one payer:** Stripe's EEA card rate is about 1.5% + €0.25 per charge.
   - Ten €1 charges cost about €2.65 in fees.
   - One €10 charge costs about €0.40.
+
+## Billing
+
+**The rules (decided by the owner, 2026-12-26).** The details are in [BILLING.md](BILLING.md).
+
+1. **Paying:** 1, 3 or 6 months in advance, or any other number, always €10 a month.
+2. **A team that doesn't pay** has 3 more days, then it's paused: nothing new, and no answers on games after that day. Everyone can still see everything, nothing is deleted, and paying brings it back.
+3. **Who doesn't pay:** the owner's own group, for good. Other teams that exist on launch day get a new 15-day trial.
+4. **One free trial per person.**
+5. **A +5 pack costs €3 a month.**
+6. **The admin can split what they paid** across the whole team. It works like the pitch money.
+7. **Refunds:** only within 14 days. The owner wants a good reason first, but the law doesn't allow asking for one, so how it works is still open.
+
+What was filled in while building it, to be confirmed by the owner, is in [BILLING.md](BILLING.md#details-filled-in-while-planning-and-building).
 
 ## Pitch money
 
@@ -92,7 +106,7 @@ Last updated 2026-12-25.
 - Debts from different games stay separate. If two people owe each other, both show.
 - "Já paguei" and a confirmation can both be undone.
 - Someone who leaves the team still shows as owing.
-- The €10/month plan isn't part of this.
+- The €10/month plan can be split the same way, once the admin has paid it ([Billing](#billing), rule 6).
 
 ## Privacy (find a player)
 
@@ -131,7 +145,7 @@ Decided by the owner on 2026-12-25, for M6:
   - Edge Functions for Stripe webhooks, sending push and scheduled reminders.
 - **TanStack Query** with its cache saved in IndexedDB, plus an outbox for writes made offline (votes, payment marks) that syncs when the connection is back. A vote is one row per user, so the last write wins.
 - **Online only:** find a player, payments, invites, sign-up.
-- **Stripe Checkout** (card and MB WAY) for the subscription.
+- **Stripe Checkout** (card and MB WAY) for paying the plan, one payment at a time.
 - Revisit a sync engine (for example PowerSync) when match stats need to be entered offline at the pitch.
 
 ## Design direction
@@ -257,6 +271,6 @@ Each player picks one:
 
 ## Still open
 
-- The price of the +5 places pack (v2).
+- How refunds work in the first 14 days ([BILLING.md](BILLING.md#refunds-one-point-still-open)).
 
 The build plan is in [MVP-PLAN.md](MVP-PLAN.md).

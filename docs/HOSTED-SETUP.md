@@ -6,7 +6,7 @@ The app was called Peladinhas until 2026-12-22. The GitHub repo, this folder and
 
 Each step says who does it. Claude adds to this file whenever a milestone needs something new.
 
-Never paste into the chat: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key or the **connection string**. The project URL and the publishable key (`sb_publishable_…`) are fine. They're public by design.
+Never paste into the chat: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key, the **connection string**, or Stripe's **secret key** (`sk_…`, `rk_…`) and **webhook secret** (`whsec_…`). The project URL and the publishable key (`sb_publishable_…`) are fine. They're public by design.
 
 ## Order
 
@@ -24,6 +24,8 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 12. [Put payments online](#12-put-payments-online) (M5: Claude, then you)
 13. [Put "find a player" online](#13-put-find-a-player-online) (M6: Claude, then you)
 14. [Put the sides online](#14-put-the-sides-online) (M7: Claude, then you)
+15. [Put billing online, switched off](#15-put-billing-online-switched-off) (M8: Claude, then you)
+16. [Connect Stripe](#16-connect-stripe) (you, then Claude)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -218,5 +220,31 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any. *Done on 2026-12-26.*
 2. **Claude** updates the live database (migration `20261226162118_sides`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. *Done on 2026-12-26: it matches exactly.*
-3. **You** merge the M7 pull request, once its three checks are green.
+3. **You** merge the M7 pull request, once its three checks are green. *Done on 2026-12-26.*
 4. **You** give your players their scores (Equipa, then ⋮ next to a name), and make the sides of a game: open it, then "Equilibrar equipas".
+
+## 15. Put billing online, switched off
+
+In this order. Nobody pays, is paused or is told anything until the launch day is set.
+
+**Steps 1 to 4 were done on 2026-12-26.** The live database matches the tested one, and the two functions refuse everything until Stripe's keys are there.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the plan alerts before there are any.
+2. **Claude** updates the live database (migration `20261226201354_billing`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+3. **Claude** marks your own team as free for good, and checks that the switch is off.
+4. **Claude** puts the two payment functions online, `start-payment` and `stripe-webhook`, with JWT verification off: the first one passes your login to the database, which checks it, and the second one checks Stripe's signature.
+5. **You** merge the M8 pull request, once its three checks are green. It has to come after the database: the new Pagamentos reads columns that only exist there.
+
+## 16. Connect Stripe
+
+Start in Stripe's **test mode**, where cards are fake, and do steps 2 and 3 again with the real keys at the end. The list in [BILLING.md](BILLING.md#what-only-the-owner-can-do) only has to be finished before the first real charge (step 6). Never paste a key in the chat.
+
+1. **You** create the Stripe account, and turn on MB WAY in its payment methods.
+2. **You** add an address for Stripe's messages (in Stripe, search for **Webhooks**):
+   - address: `https://dxdrhmvlftbhbjshyiyk.supabase.co/functions/v1/stripe-webhook`
+   - events: `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`
+3. **You** put the two keys in Supabase, in **Edge Functions → Secrets**: `STRIPE_SECRET_KEY` (from Stripe's API keys) and `STRIPE_WEBHOOK_SECRET` (shown with the address you just added).
+4. **Claude** switches billing on for one test team only, and you both try it: paying by card and by MB WAY, giving the money back, and closing the page halfway.
+5. **Claude** deletes the test payments, and the splits made from them, from the live database. Otherwise they stay as if they were paid.
+6. **You** swap the test keys for the real ones, and pay one real month with the test team. Then **Claude** takes it off early billing, if you don't want to keep it.
+7. **You** pick the launch day, and **Claude** sets it. Until then, admins see the announcement in Início.

@@ -92,7 +92,7 @@ select is_empty(
 select is(
   (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('service_role', p.oid, 'execute')),
-  'claim_notifications finish_notifications save_vapid_keys', 'and the sender can call only its own three');
+  'claim_notifications confirm_plan_payment finish_notifications refund_plan_payment save_plan_session save_vapid_keys', 'and the server functions only their own six');
 select throws_ok($$ select private.claim_notifications('wrong') $$, '42501', 'not_allowed', 'the sender needs the right key');
 select throws_ok($$ select private.claim_notifications(null) $$, '42501', 'not_allowed', 'no key is not the right key');
 select throws_ok($$ select private.finish_notifications('wrong', '[]') $$, '42501', 'not_allowed', 'also to say how it went');

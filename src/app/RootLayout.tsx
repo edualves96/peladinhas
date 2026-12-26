@@ -18,13 +18,16 @@ import { ProfileContext } from './profileContext'
 export function RootLayout() {
   const { session, loading } = useAuth()
   const online = useOnline()
-  const invited = useRouterState({ select: (s) => s.location.pathname.startsWith('/convite/') })
+  // What to say above the login to someone who opened a link without being logged in.
+  const hint = useRouterState({
+    select: ({ location }) => (location.pathname.startsWith('/convite/') ? 'login.invited' : location.pathname.startsWith('/plano/') && 'pagamento' in location.search ? 'plan.returned' : null),
+  })
 
   return (
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
-      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} accessToken={session.access_token} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={invited ? () => <InviteHint /> : undefined} />}
+      {loading ? <Splash /> : session ? <SignedIn userId={session.user.id} accessToken={session.access_token} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={hint ? () => <LoginHint text={hint} /> : undefined} />}
     </div>
   )
 }
@@ -67,8 +70,11 @@ function Alerts({ userId }: { userId: string }) {
   return null
 }
 
-/** Someone opened an invite link without being logged in: the invite is waiting right after. */
-function InviteHint() {
+/**
+ * An invite, which is waiting right after the login. Or back from paying for the plan: a phone may open that in
+ * its browser, where they were never logged in, and it has to be clear that the payment is safe.
+ */
+function LoginHint({ text }: { text: 'login.invited' | 'plan.returned' }) {
   const { t } = useTranslation()
-  return <p className="m-0 rounded-xl border border-accent bg-surface-2 px-3.5 py-3 text-center text-sm font-semibold text-ink">{t('login.invited')}</p>
+  return <p className="m-0 rounded-xl border border-accent bg-surface-2 px-3.5 py-3 text-center text-sm font-semibold text-ink">{t(text)}</p>
 }

@@ -12,6 +12,8 @@ import { PaymentPage } from '@/features/money/PaymentPage'
 import { PaymentsPage } from '@/features/money/PaymentsPage'
 import { RecordPaymentPage } from '@/features/money/RecordPaymentPage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { PlanPage } from '@/features/plan/PlanPage'
+import { SplitPlanPage } from '@/features/plan/SplitPlanPage'
 import { NewPollPage } from '@/features/polls/NewPollPage'
 import { PollPage } from '@/features/polls/PollPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
@@ -105,7 +107,26 @@ const recordPaymentRoute = createRoute({
     return <RecordPaymentPage key={eventId} eventId={eventId} />
   },
 })
-const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute] as const
+const planRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/plano/$teamId',
+  // Stripe sends people back with the payment they made.
+  validateSearch: (search: Record<string, unknown>): { pagamento?: string } => (typeof search.pagamento === 'string' ? { pagamento: search.pagamento } : {}),
+  component: function Plan() {
+    const { teamId } = planRoute.useParams()
+    const { pagamento } = planRoute.useSearch()
+    return <PlanPage key={`${teamId} ${pagamento}`} teamId={teamId} paymentId={pagamento} />
+  },
+})
+const splitPlanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/plano/$teamId/dividir/$paymentId',
+  component: function SplitPlan() {
+    const { teamId, paymentId } = splitPlanRoute.useParams()
+    return <SplitPlanPage key={paymentId} teamId={teamId} paymentId={paymentId} />
+  },
+})
+const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute, planRoute, splitPlanRoute] as const
 
 /** Alerts are real only: the demo sends none. */
 const createAlertRoutes = () => [createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage })] as const

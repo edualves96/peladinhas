@@ -77,5 +77,6 @@ function Alert({ alert, isNew }: { alert: AlertVM; isNew: boolean }) {
   if (alert.eventId) return <Link to="/jogo/$eventId" params={{ eventId: alert.eventId }} {...link} />
   if (alert.pollId) return <Link to="/sondagem/$pollId" params={{ pollId: alert.pollId }} {...link} />
   if (alert.expenseId) return <Link to="/pagamentos/$paymentId" params={{ paymentId: alert.expenseId }} {...link} />
+  if (alert.planTeamId) return <Link to="/plano/$teamId" params={{ teamId: alert.planTeamId }} {...link} />
   return <div className={look}>{content}</div>
 }

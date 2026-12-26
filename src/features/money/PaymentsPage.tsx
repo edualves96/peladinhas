@@ -5,11 +5,10 @@ import { LoadingScreen, Panel, SectionLabel, TabScreen } from '@/components/bits
 import { IconChevron } from '@/components/icons'
 import { balances, mySummary, paymentTally, type BalanceVM, type UnpaidGameVM } from '@/data/money'
 import { useMyTeams, usePayments } from '@/data/queries'
+import { PlanCard } from '@/features/plan/PlanCard'
 import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { TeamSwitcher } from '@/features/team/TeamSwitcher'
-import { IS_DEMO } from '@/lib/demoMode'
 import { euros, shortDate } from '@/lib/format'
-import { DemoPlan } from './DemoPlan'
 import { GuestPayments } from './GuestPayments'
 import { PaymentLink } from './PaymentLink'
 
@@ -69,7 +68,7 @@ function WithTeam() {
 
       {payments.length === 0 && <p className="m-0 text-sm leading-relaxed text-muted">{t('money.empty')}</p>}
       <p className="m-0 text-xs leading-relaxed text-muted">{t('money.trackingOnly')}</p>
-      {IS_DEMO && <DemoPlan />}
+      <PlanCard teamId={team.id} />
     </TabScreen>
   )
 }

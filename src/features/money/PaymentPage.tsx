@@ -12,6 +12,7 @@ import { IS_DEMO } from '@/lib/demoMode'
 import { euros, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { GuestPaymentPage } from './GuestPayments'
+import { paymentTitle } from './paymentTitle'
 
 export function PaymentsBackLink() {
   const { t } = useTranslation()
@@ -22,7 +23,9 @@ export function PaymentsBackLink() {
   )
 }
 
-/** One game's payment: my part, everyone's, and who still owes. */
+const aboutLink = 'mt-1 inline-flex min-h-8 items-center gap-0.5 text-[13px] font-semibold text-accent hover:text-accent-hover'
+
+/** One game's payment, or the plan's: my part, everyone's, and who still owes. */
 export function PaymentPage({ paymentId }: { paymentId: string }) {
   const { t } = useTranslation()
   const detail = usePayment(paymentId)
@@ -42,12 +45,19 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
   return (
     <DetailScreen header={<PageHeader title={`${t('money.title')} · ${team.name}`} back={<PaymentsBackLink />} />}>
       <div>
-        <h1 className="m-0 font-display text-[30px] font-bold leading-[1.05]">{t('money.pitch', { when: longDate(game.startsAt).toLowerCase() })}</h1>
+        <h1 className="m-0 font-display text-[30px] font-bold leading-[1.05]">{paymentTitle(t, payment, longDate)}</h1>
         <div className="mt-1.5 text-sm text-soft">{payer.isMe ? t('money.youPaid', { total }) : t('money.theyPaid', { name: payer.name, total })}</div>
-        <Link to="/jogo/$eventId" params={{ eventId: game.id }} className="mt-1 inline-flex min-h-8 items-center gap-0.5 text-[13px] font-semibold text-accent hover:text-accent-hover">
-          {[t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training'), time(game.startsAt), game.venue].join(' · ')}
-          <IconChevron size={16} />
-        </Link>
+        {game ? (
+          <Link to="/jogo/$eventId" params={{ eventId: game.id }} className={aboutLink}>
+            {[t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training'), time(game.startsAt), game.venue].join(' · ')}
+            <IconChevron size={16} />
+          </Link>
+        ) : (
+          <Link to="/plano/$teamId" params={{ teamId: team.id }} className={aboutLink}>
+            {t('plan.see')}
+            <IconChevron size={16} />
+          </Link>
+        )}
       </div>
 
       {mine && <MyPart paymentId={payment.id} payer={payer} amountCents={mine.amountCents} status={mine.status} places={placesText(t, mine)} />}
@@ -59,7 +69,7 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
         </SectionLabel>
         <ul className="m-0 flex list-none flex-col p-0">
           {payment.shares.map((s) => (
-            <Share key={s.id} share={s} canSettle={canSettle(payment, role, s)} mine={payer.isMe} />
+            <Share key={s.id} share={s} canSettle={canSettle(payment, role, s)} mine={payer.isMe} forPlan={!game} />
           ))}
         </ul>
       </Panel>
@@ -124,7 +134,7 @@ function PaidBack({ payment }: { payment: PaymentVM }) {
 }
 
 /** `mine`: I'm the one who paid the pitch, so it's my money. The admin can also answer for someone else. */
-function Share({ share: s, canSettle, mine }: { share: ShareVM; canSettle: boolean; mine: boolean }) {
+function Share({ share: s, canSettle, mine, forPlan }: { share: ShareVM; canSettle: boolean; mine: boolean; forPlan: boolean }) {
   const { t } = useTranslation()
   const online = useOnline() || IS_DEMO
   const places = placesText(t, s)
@@ -150,7 +160,7 @@ function Share({ share: s, canSettle, mine }: { share: ShareVM; canSettle: boole
         </div>
         <div className="shrink-0 text-right">
           <div className="text-sm font-semibold">{euros(s.amountCents)}</div>
-          <div className={`text-xs font-semibold ${s.isPayer ? 'text-muted' : color}`}>{t(s.isPayer ? 'money.paidPitch' : `money.status.${s.status}`)}</div>
+          <div className={`text-xs font-semibold ${s.isPayer ? 'text-muted' : color}`}>{t(s.isPayer ? (forPlan ? 'money.paidPlan' : 'money.paidPitch') : `money.status.${s.status}`)}</div>
         </div>
       </div>
       {canSettle && (
@@ -164,7 +174,7 @@ function Share({ share: s, canSettle, mine }: { share: ShareVM; canSettle: boole
   )
 }
 
-/** For a mistake: it's deleted, and then recorded again the right way. */
+/** For a mistake: it's deleted, and then recorded again the right way. With the plan, only the split goes. */
 function Remove({ payment }: { payment: PaymentVM }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -172,7 +182,10 @@ function Remove({ payment }: { payment: PaymentVM }) {
   const remove = usePaymentAction((api) => api.remove(payment.id))
   const { paid, claimed } = paymentTally(payment)
   const marked = paid + claimed
-  const question = marked > 0 ? t('money.confirmRemoveMarked', { count: marked }) : t('money.confirmRemove')
+  const forPlan = !payment.game
+  const question = forPlan
+    ? marked > 0 ? t('money.confirmRemoveSplitMarked', { count: marked }) : t('money.confirmRemoveSplit')
+    : marked > 0 ? t('money.confirmRemoveMarked', { count: marked }) : t('money.confirmRemove')
   return (
     <section className="mt-2 flex flex-col gap-1 border-t border-line pt-3">
       <button
@@ -181,9 +194,9 @@ function Remove({ payment }: { payment: PaymentVM }) {
         onClick={() => window.confirm(question) && remove.mutate([], { onSuccess: () => void navigate({ to: '/pagamentos', replace: true }) })}
         className="h-10 self-start text-[13px] font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50"
       >
-        {t('money.remove')}
+        {t(forPlan ? 'money.removeSplit' : 'money.remove')}
       </button>
-      <p className="m-0 text-xs text-muted">{t('money.removeNote')}</p>
+      <p className="m-0 text-xs text-muted">{t(forPlan ? 'money.removeSplitNote' : 'money.removeNote')}</p>
       {!online && <p className="m-0 text-xs text-warn-ink">{t('offline.needed')}</p>}
       <ErrorNotice error={remove.error} />
     </section>

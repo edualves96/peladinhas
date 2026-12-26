@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { answering, myStatus, tally } from '@/data/games'
 import { myDebt, mySummary, paymentTally } from '@/data/money'
+import { addDays, newMonths } from '@/data/plan'
 import { isClosed, pollTally } from '@/data/polls'
 import { peopleGoing, sidesNow } from '@/data/sides'
+import { dateValue } from '@/lib/format'
 import { createDemoApi } from './api'
 import { createDemoClient } from './client'
-import { addNewPlayer, SAMPLE_USER_ID } from './seed'
+import { planPeriods } from './plan'
+import { SAMPLE_USER_ID } from './seed'
 import { createDemoStore, rollForward } from './store'
 import { memoryStorage, nextGame } from './testing'
 
@@ -318,13 +321,55 @@ describe('payments', () => {
     await api.settleShare('s-old', 'received')
     expect(paymentTally((await api.getPayment('x-past1')).payment)).toMatchObject({ people: 10, paid: 8 })
   })
+})
 
-  it('splits the plan by the actual member count', async () => {
+describe('the plan', () => {
+  it('takes pretend months and places, and splits them like the pitch', async () => {
+    const { api } = setup()
+    const before = await api.getTeamPlan()
+    expect(before).toMatchObject({ on: true, isAdmin: true, onTrial: true, places: 15, members: 12, packMonths: null })
+    await expect(api.payPlan({ months: 3, packs: 0, consent: false })).rejects.toThrow('no_consent')
+    await expect(api.payPlan({ months: 0, packs: 1, consent: true })).rejects.toThrow('bad_plan')
+
+    const id = await api.payPlan({ months: 3, packs: 1, consent: true })
+    const after = await api.getTeamPlan()
+    const { from, to } = newMonths(before.lastDay, 3, dateValue(SAT))
+    expect(from).toBe(addDays(before.lastDay!, 1))
+    // The places are there at once, even with free days left.
+    expect(after).toMatchObject({ onTrial: false, lastDay: to, packs: 1, places: 20, packMonths: 3, packsAhead: 1 })
+    expect(after.payments).toMatchObject([{ id, cents: 3900, fromDay: from, toDay: to, isMine: true, expenseId: null }])
+
+    await api.payPlan({ months: 0, packs: 1, consent: true })
+    expect(await api.getTeamPlan()).toMatchObject({ places: 25, lastDay: to, payments: [{ cents: 900, months: 0 }, { id }] })
+    await expect(api.payPlan({ months: 0, packs: 2, consent: true })).rejects.toThrow('too_many_packs')
+
+    const everyone = (await api.getTeam()).members.map((m) => m.id)
+    await expect(api.splitPlan(id, [SAMPLE_USER_ID])).rejects.toThrow('nobody_to_split')
+    const expense = await api.splitPlan(id, everyone)
+    const { payment } = await api.getPayment(expense)
+    expect(payment).toMatchObject({ game: null, plan: { months: 3, packs: 1 }, totalCents: 3900 })
+    expect(paymentTally(payment)).toMatchObject({ people: 11, owed: 11, dueCents: 3575 })
+    await expect(api.splitPlan(id, everyone)).rejects.toThrow('already_recorded')
+    expect((await api.getPayments()).payments.map((p) => p.id)).toContain(expense)
+    // Undoing the split leaves the plan paid.
+    await api.removePayment(expense)
+    expect((await api.getTeamPlan()).payments).toMatchObject([{}, { id, expenseId: null }])
+  })
+
+  it('shows members the days, and only the admin the payments', async () => {
     const { api, store } = setup()
-    expect(await api.getPlan()).toMatchObject({ memberCount: 12, perMemberCents: 83 })
-    store.write((s) => void addNewPlayer(s.db, 'new-1', SAT))
-    store.write((s) => void (s.db.profiles['new-1'] = { id: 'new-1', display_name: 'Novo', position: null, locale: 'pt-PT', email_alerts: true, created_at: '', updated_at: '' }))
-    expect(await api.getPlan()).toMatchObject({ memberCount: 13, perMemberCents: 77 })
+    await api.payPlan({ months: 1, packs: 0, consent: true })
+    store.write((s) => void (s.signedInAs = 'u-tr'))
+    expect(await api.getTeamPlan()).toMatchObject({ isAdmin: false, onTrial: false, payments: null })
+    await expect(api.payPlan({ months: 1, packs: 0, consent: true })).rejects.toThrow('not_admin')
+  })
+
+  it('keeps up when the sample data moves to a later week', async () => {
+    const { api, store } = setup()
+    await api.payPlan({ months: 1, packs: 0, consent: true })
+    const { lastDay } = await api.getTeamPlan()
+    rollForward(store.read(), new Date(SAT.getTime() + 15 * 86_400_000))
+    expect(planPeriods(store.read().db, store.read().db.teams[0]!).lastDay >= addDays(lastDay!, 13)).toBe(true)
   })
 })
 

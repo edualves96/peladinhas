@@ -1,14 +1,16 @@
 import { byMeCaptainName, nextReminder, type Answer, type GameDetailVM, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
 import {
-  byMeName as byMeShare, canBeReminded, canRemind, canRemove, canSettle, latestGameFirst, splitCents, UNPAID_FOR_MS,
+  byMeName as byMeShare, canBeReminded, canRemind, canRemove, canSettle, latestFirst, splitCents, UNPAID_FOR_MS,
   type PaymentDetailVM, type PaymentInput, type PaymentsVM, type PaymentVM, type SettleAction, type ShareStatus,
 } from '@/data/money'
+import { MAX_MONTHS, MAX_PACKS, planCents, type PlanInput, type TeamPlanVM } from '@/data/plan'
 import type { Band, FoundPlayerVM, MatchSettingsInput, MatchSettingsVM, Point } from '@/data/players'
 import { byClosing, byMeName, SHOW_CLOSED_MS, type PollDetailVM, type PollInput, type PollsVM, type PollVM, type Reminder } from '@/data/polls'
 import { peopleGoing, type ConfirmedSideVM, type Side } from '@/data/sides'
 import { byMeThenName, normaliseCode, RefusedError, roleOf, type InviteVM, type NewTeam, type Role, type TeamVM } from '@/data/teams'
-import { everyWeekday, initials } from '@/lib/format'
+import { dateValue, everyWeekday, initials } from '@/lib/format'
 import { toPosition } from '@/lib/positions'
+import { packMonths, packsAhead, packsNow, placesOf, planPeriods } from './plan'
 import { DEMO_TEAM_ID, inviteCodeOf, JOINERS, joinTeam, nextWeekdayAt } from './seed'
 import { getDemoStore, type DemoStore } from './store'
 import type { DemoDb, DemoEvent, DemoExpense, DemoPoll, DemoPrefs, DemoState, DemoTeam, Position, RsvpStatus } from './types'
@@ -380,11 +382,11 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     const members = db.members.filter((m) => m.team_id === team.id).length
     return {
       found: true,
-      team: { name: team.name, city: team.city, max: team.max_members },
+      team: { name: team.name, city: team.city, max: placesOf(db, team, now()) },
       invitedBy: name(db, team.admin_id),
       gameTime: game?.starts_at ?? null,
       members,
-      full: members >= team.max_members,
+      full: members >= placesOf(db, team, now()),
       alreadyIn: mine?.id === team.id,
       otherTeam: mine && mine.id !== team.id ? mine.name : null,
     }
@@ -481,10 +483,12 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
   /** Data saved before M5 has a row for each guest instead of counting them, and none for whoever paid. */
   function paymentVM(db: DemoDb, team: DemoTeam, x: DemoExpense, viewer: string): PaymentVM {
     const members = memberIds(db, team.id)
-    const e = findEvent(db, team.id, x.event_id)
+    const e = x.event_id ? findEvent(db, team.id, x.event_id) : null
+    const plan = db.plan_payments?.find((p) => p.id === x.plan_payment_id)
     return {
       id: x.id,
-      game: { id: e.id, kind: e.kind, startsAt: e.starts_at, venue: db.venues.find((v) => v.id === e.venue_id)?.name ?? '' },
+      game: e && { id: e.id, kind: e.kind, startsAt: e.starts_at, venue: db.venues.find((v) => v.id === e.venue_id)?.name ?? '' },
+      plan: plan && { months: plan.months, packs: plan.packs, paidAt: plan.paid_at },
       totalCents: x.total_cents,
       payer: { id: x.paid_by, name: name(db, x.paid_by), isMe: x.paid_by === viewer, inTeam: members.includes(x.paid_by) },
       recordedByMe: (x.created_by ?? x.paid_by) === viewer,
@@ -501,7 +505,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
             isMe: s.user_id === viewer,
             isPayer: s.user_id === x.paid_by,
             inTeam: !s.user_id || members.includes(s.user_id),
-            found: db.guests.some((g) => g.event_id === e.id && g.user_id !== null && g.user_id === s.user_id),
+            found: !!e && db.guests.some((g) => g.event_id === e.id && g.user_id !== null && g.user_id === s.user_id),
             plays: s.plays ?? true,
             guests: s.guests ?? 0,
             amountCents: s.amount_cents,
@@ -525,7 +529,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     return {
       team: { id: team.id, name: team.name },
       role,
-      payments: db.expenses.filter((x) => x.team_id === team.id).map((x) => paymentVM(db, team, x, userId)).sort(latestGameFirst),
+      payments: db.expenses.filter((x) => x.team_id === team.id).map((x) => paymentVM(db, team, x, userId)).sort(latestFirst),
       unpaid: db.events
         .filter((e) => {
           const starts = new Date(e.starts_at).getTime()
@@ -542,18 +546,31 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     return { team: { id: team.id, name: team.name }, role, payment: paymentVM(db, team, findExpense(db, team.id, paymentId), userId) }
   }
 
-  /** The €10/month plan. Only a preview of a later version. */
-  async function getPlan() {
+  /** What the team pays for the app. The demo behaves as after the launch. */
+  async function getTeamPlan(): Promise<TeamPlanVM> {
     await wait()
-    const { team, role, db } = requireTeam(read())
-    const memberCount = memberIds(db, team.id).length
+    const { userId, team, role, db } = requireTeam(read())
+    const today = dateValue(now())
+    const { periods, lastDay } = planPeriods(db, team)
     return {
+      team: { id: team.id, name: team.name },
       isAdmin: role.isAdmin,
-      trialDaysLeft: Math.max(0, Math.ceil((new Date(team.trial_ends_at).getTime() - now().getTime()) / DAY)),
-      trialEndsAt: team.trial_ends_at,
-      active: team.plan_active,
-      memberCount,
-      perMemberCents: Math.round(1000 / memberCount),
+      on: true,
+      free: false,
+      launchDay: null,
+      onTrial: periods.length === 0,
+      lastDay,
+      packs: packsNow(db, team, today),
+      places: placesOf(db, team, now()),
+      members: memberIds(db, team.id).length,
+      packMonths: packMonths(db, team, today),
+      packsAhead: packsAhead(db, team, today),
+      payments: role.isAdmin
+        ? periods.map(({ payment: p, from, to }) => ({
+            id: p.id, paidAt: p.paid_at, months: p.months, packs: p.packs, cents: p.cents, fromDay: from, toDay: to, refundedCents: null,
+            payer: name(db, p.payer_id), isMine: p.payer_id === userId, expenseId: db.expenses.find((x) => x.plan_payment_id === p.id)?.id ?? null,
+          })).reverse()
+        : null,
     }
   }
 
@@ -908,12 +925,40 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     })
   }
 
-  async function activatePlan() {
+  /** Paid at once, with no money and no payment page. */
+  async function payPlan({ months, packs, consent }: PlanInput) {
     await wait()
-    store.write((state) => {
-      const { team, role } = requireTeam(state)
-      if (!role.isAdmin) throw new DemoForbiddenError('Only the admin activates the plan')
-      team.plan_active = true
+    return store.write((state) => {
+      const { userId, team, role, db } = requireTeam(state)
+      if (!role.isAdmin) throw new DemoForbiddenError('not_admin')
+      if (!consent) throw new DemoForbiddenError('no_consent')
+      const today = dateValue(now())
+      const extraMonths = months > 0 ? 0 : packMonths(db, team, today)
+      if (months < 0 || months > MAX_MONTHS || packs < 0 || packs > MAX_PACKS || months + packs === 0 || extraMonths === null) throw new DemoForbiddenError('bad_plan')
+      if (months === 0 && packsAhead(db, team, today) + packs > MAX_PACKS) throw new DemoForbiddenError('too_many_packs')
+      const id = `plan-${crypto.randomUUID()}`
+      db.plan_payments = [...(db.plan_payments ?? []), { id, team_id: team.id, payer_id: userId, months, packs, cents: planCents(months, packs, extraMonths), paid_at: now().toISOString() }]
+      return id
+    })
+  }
+
+  /** Splits it across the team: from there on it's a payment like the pitch's. */
+  async function splitPlan(planPaymentId: string, userIds: string[]) {
+    await wait()
+    return store.write((state) => {
+      const { userId, team, db } = requireTeam(state)
+      const paid = db.plan_payments?.find((p) => p.id === planPaymentId && p.team_id === team.id && p.payer_id === userId)
+      if (!paid) throw new DemoForbiddenError('payment_not_found')
+      if (db.expenses.some((x) => x.plan_payment_id === paid.id)) throw new DemoForbiddenError('already_recorded')
+      if (userIds.some((u) => !memberIds(db, team.id).includes(u))) throw new DemoForbiddenError('not_member')
+      if (!userIds.some((u) => u !== userId)) throw new DemoForbiddenError('nobody_to_split')
+      const id = `x-${crypto.randomUUID()}`
+      db.expenses.push({ id, team_id: team.id, event_id: null, plan_payment_id: paid.id, description: 'Plano', total_cents: paid.cents, paid_by: userId, created_by: userId, created_at: now().toISOString() })
+      const parts = splitCents(paid.cents, userIds.map(() => 1))
+      userIds.forEach((u, i) =>
+        db.shares.push({ id: crypto.randomUUID(), expense_id: id, user_id: u, guest_id: null, plays: true, guests: 0, amount_cents: parts[i]!, status: u === userId ? 'confirmed' : 'owed' }),
+      )
+      return id
     })
   }
 
@@ -972,7 +1017,6 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
         max_members: 15,
         created_at: created.toISOString(),
         trial_ends_at: new Date(created.getTime() + 15 * DAY).toISOString(),
-        plan_active: false,
         invite_code: newInviteCode(),
       })
       db.members.push({ team_id: id, user_id: userId, joined_at: created.toISOString() })
@@ -1077,7 +1121,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     getPoll,
     getPayments,
     getPayment,
-    getPlan,
+    getTeamPlan,
     getProfileExtras,
     setRsvp,
     remindGame,
@@ -1095,7 +1139,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
     claimPayment,
     settleShare,
     remindPayment,
-    activatePlan,
+    payPlan, splitPlan,
     getMatchSettings,
     saveMatchSettings,
     saveMatchArea,

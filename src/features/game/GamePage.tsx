@@ -5,8 +5,9 @@ import { Avatar, backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, P
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconClock, IconEuro, IconLink, IconPin, IconPlus } from '@/components/icons'
 import { ErrorText, TextInput } from '@/components/ui'
-import { answering, canFindPlayers, isOpen, mapUrl, tally, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
-import { useGame, useGameAction, useMyInvites, useReadAlerts, useRemind } from '@/data/queries'
+import { answering, canFindPlayers, isOpen, mapUrl, tally, type GameDetailVM, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
+import { isGamePaused } from '@/data/plan'
+import { useGame, useGameAction, useMyInvites, useReadAlerts, useRemind, useTeamPlan } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -26,18 +27,24 @@ function RemindGame({ game }: { game: GameVM }) {
 
 /** One game or training: when, where, my answer, and who's coming. */
 export function GamePage({ eventId }: { eventId: string }) {
-  const { t } = useTranslation()
   const detail = useGame(eventId)
   const invites = useMyInvites()
-  const [copied, setCopied] = useState(false)
   useReadAlerts({ gameId: eventId })
 
   // Not one of my teams' games, but another team invited me to it. Offline, only the saved list knows.
   if (!detail.data && (detail.error instanceof RefusedError || invites.data?.some((i) => i.gameId === eventId))) return <InvitedGamePage eventId={eventId} />
   if (!detail.data) return <LoadingScreen query={detail} />
-  const { game, team, role } = detail.data
+  return <TeamGame detail={detail.data} />
+}
+
+function TeamGame({ detail }: { detail: GameDetailVM }) {
+  const { t } = useTranslation()
+  const [copied, setCopied] = useState(false)
+  const { game, team, role } = detail
+  const { data: plan } = useTeamPlan(team.id)
+  const paused = isGamePaused(plan, game.startsAt)
   const isGame = game.kind === 'game'
-  const canChange = isOpen(game)
+  const canChange = isOpen(game) && !paused
 
   async function copyLink() {
     await navigator.clipboard?.writeText(window.location.href).catch(() => undefined)
@@ -107,14 +114,14 @@ export function GamePage({ eventId }: { eventId: string }) {
             <SectionLabel id="pres">{t('game.attendance')}</SectionLabel>
             <DeadlineLabel game={game} />
           </div>
-          <AnswerPanel game={game} countLabel={t('game.minimum', { min: game.minPlayers })} />
+          <AnswerPanel game={game} countLabel={t('game.minimum', { min: game.minPlayers })} paused={paused} />
           {isGame && canChange && <div className="text-xs text-muted">{t('game.extraNote', { min: game.minPlayers })}</div>}
         </Panel>
       )}
 
-      {canFindPlayers(game) && <FindPlayerPanel game={game} />}
-      <SidesPanel detail={detail.data} />
-      <GamePayment game={game} />
+      {canFindPlayers(game) && !paused && <FindPlayerPanel game={game} />}
+      <SidesPanel detail={detail} paused={paused} />
+      {(game.paymentId || !paused) && <GamePayment game={game} />}
 
       {groups.map(({ status, label, dot }) => {
         const people = game.players.filter((p) => p.status === status)
@@ -142,7 +149,7 @@ export function GamePage({ eventId }: { eventId: string }) {
         )
       })}
 
-      {role.isStaff && !['started', 'over'].includes(answering(game)) && <Manage game={game} />}
+      {role.isStaff && !['started', 'over'].includes(answering(game)) && <Manage game={game} paused={paused} />}
     </DetailScreen>
   )
 }
@@ -236,8 +243,8 @@ function AddGuest({ gameId }: { gameId: string }) {
   )
 }
 
-/** Captain and admin: edit, cancel or put back, and stop a weekly game. */
-function Manage({ game }: { game: GameVM }) {
+/** Captain and admin: edit, cancel or put back, and stop a weekly game. In a paused team, only cancel and stop. */
+function Manage({ game, paused }: { game: GameVM; paused: boolean }) {
   const { t } = useTranslation()
   const online = useOnline() || IS_DEMO
   const setCancelled = useGameAction((api, cancelled: boolean) => api.setCancelled(game.id, cancelled))
@@ -248,14 +255,16 @@ function Manage({ game }: { game: GameVM }) {
     <section aria-labelledby="gerir" className="mt-2 flex flex-col gap-2 border-t border-line pt-4">
       <SectionLabel id="gerir">{t('game.manage')}</SectionLabel>
       {game.cancelled ? (
-        <button type="button" disabled={busy} onClick={() => setCancelled.mutate([false])} className={button}>
+        <button type="button" disabled={busy || paused} onClick={() => setCancelled.mutate([false])} className={button}>
           {t('game.restore')}
         </button>
       ) : (
         <div className="grid grid-cols-2 gap-2">
-          <Link to="/jogo/$eventId/editar" params={{ eventId: game.id }} className={button}>
-            {t('game.edit')}
-          </Link>
+          {!paused && (
+            <Link to="/jogo/$eventId/editar" params={{ eventId: game.id }} className={button}>
+              {t('game.edit')}
+            </Link>
+          )}
           <button
             type="button"
             disabled={busy}

@@ -1,3 +1,4 @@
+import { placesOf } from './plan'
 import type { ShareStatus } from '@/data/money'
 import { longDate } from '@/lib/format'
 import type { DemoDb, DemoEvent, DemoShare, DemoTeam, Position, Profile, RsvpStatus } from './types'
@@ -133,7 +134,6 @@ export function seedDemo(now: Date, me = SAMPLE_USER_ID): DemoDb {
         max_members: 15,
         created_at: iso(created),
         trial_ends_at: iso(addDays(now, 9)),
-        plan_active: false,
       },
     ],
     members: [me, ...TEAMMATES.map(([id]) => id)].map((user_id) => ({ team_id: team, user_id, joined_at: iso(created) })),
@@ -213,7 +213,7 @@ export function addPrefs(db: DemoDb, userId: string) {
 export function joinTeam(db: DemoDb, teamId: string, userId: string, now: Date): boolean {
   const team = db.teams.find((t) => t.id === teamId)
   if (!team) return false
-  if (db.members.filter((m) => m.team_id === team.id).length >= team.max_members) return false
+  if (db.members.filter((m) => m.team_id === team.id).length >= placesOf(db, team, now)) return false
   db.members.push({ team_id: team.id, user_id: userId, joined_at: now.toISOString() })
   return true
 }

@@ -2,10 +2,13 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
+import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { isOpen, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
-import { useGame, useGameAction, useGames } from '@/data/queries'
+import { isGamePaused } from '@/data/plan'
+import { useGame, useGameAction, useGames, useTeamPlan } from '@/data/queries'
+import { UnlessPaused } from '@/features/plan/PlanNotice'
 import { IS_DEMO } from '@/lib/demoMode'
 import { dateValue, eurosText, everyWeekday, parseEuros, time as timeOf } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
@@ -18,17 +21,24 @@ export function NewGamePage() {
   const games = useGames()
   if (!games.data) return <LoadingScreen query={games} />
   if (!games.data.role.isStaff) return <NotForYou title={t('gameForm.new')} text={t('gameForm.staffOnly')} />
-  return <GameForm key={games.data.team.id} team={games.data} />
+  const { id } = games.data.team
+  return (
+    <UnlessPaused teamId={id} title={t('gameForm.new')} back={<FormBackLink />}>
+      <GameForm key={id} team={games.data} />
+    </UnlessPaused>
+  )
 }
 
 export function EditGamePage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
+  const { data: plan } = useTeamPlan(detail.data?.team.id ?? '')
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, role } = detail.data
   const title = t(game.kind === 'game' ? 'gameForm.editGame' : 'gameForm.editTraining')
   if (!role.isStaff) return <NotForYou title={title} text={t('gameForm.staffOnly')} />
   if (!isOpen(game)) return <NotForYou title={title} text={t('gameForm.closed')} />
+  if (isGamePaused(plan, game.startsAt)) return <NotForYou title={title} text={t('errors.team_paused')} />
   return <GameForm game={game} />
 }
 
@@ -40,11 +50,13 @@ function NotForYou({ title, text }: { title: string; text: string }) {
   )
 }
 
-function FormHeader({ title, gameId }: { title: string; gameId?: string }) {
+function FormBackLink({ gameId }: { gameId?: string }) {
   const { t } = useTranslation()
   const props = { 'aria-label': t('common.back'), className: backLinkClass, children: <BackIcon /> }
-  return <PageHeader title={title} back={gameId ? <Link to="/jogo/$eventId" params={{ eventId: gameId }} {...props} /> : <Link to="/" {...props} />} />
+  return gameId ? <Link to="/jogo/$eventId" params={{ eventId: gameId }} {...props} /> : <Link to="/" {...props} />
 }
+
+const FormHeader = ({ title, gameId }: { title: string; gameId?: string }) => <PageHeader title={title} back={<FormBackLink gameId={gameId} />} />
 
 /** The coming Thursday, the classic day for it. */
 function suggestedDate(): string {
@@ -236,27 +248,5 @@ function GameForm({ game, team }: { game?: GameVM; team?: GamesVM }) {
         </PrimaryButton>
       </form>
     </DetailScreen>
-  )
-}
-
-/** A few options side by side, one of them on. */
-function Choice<T extends string | number>({ label, value, onChange, options }: { label: string; value: T; onChange: (value: T) => void; options: { value: T; label: string }[] }) {
-  return (
-    <div>
-      <div className="mb-1.5 text-sm font-semibold text-soft">{label}</div>
-      <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1.5">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
-            className={`h-11 rounded-[10px] border px-2 text-sm font-semibold ${o.value === value ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-muted'}`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }

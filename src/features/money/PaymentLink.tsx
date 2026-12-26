@@ -4,6 +4,7 @@ import { IconChevron } from '@/components/icons'
 import { myDebt, paymentTally, type PaymentVM } from '@/data/money'
 import { useClaim } from '@/data/queries'
 import { euros, shortDate } from '@/lib/format'
+import { paymentTitle } from './paymentTitle'
 
 /** One payment in a list: which game, who paid, how many have paid them back, and what's left for me to do. */
 export function PaymentLink({ payment }: { payment: PaymentVM }) {
@@ -16,7 +17,7 @@ export function PaymentLink({ payment }: { payment: PaymentVM }) {
   return (
     <Link to="/pagamentos/$paymentId" params={{ paymentId: payment.id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
       <div className="min-w-0 flex-1">
-        <div className={`text-[15px] font-semibold ${settled ? 'text-soft' : ''}`}>{t('money.pitch', { when: shortDate(payment.game.startsAt).toLowerCase() })}</div>
+        <div className={`text-[15px] font-semibold ${settled ? 'text-soft' : ''}`}>{paymentTitle(t, payment, shortDate)}</div>
         <div className="mt-0.5 break-words text-xs text-muted">
           {payer.isMe ? t('money.youPaid', { total }) : t('money.theyPaid', { name: payer.name, total })} · {settled ? t('money.allPaid') : t('money.paidOf', { paid, count: people })}
         </div>

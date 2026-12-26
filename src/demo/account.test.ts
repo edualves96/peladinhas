@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { tally } from '@/data/games'
+import { planState } from '@/data/plan'
 import { normaliseCode, type NewTeam } from '@/data/teams'
 import { createDemoApi } from './api'
 import { createDemoClient } from './client'
@@ -85,7 +86,9 @@ describe('creating a team', () => {
     expect(game).toMatchObject({ repeats: true, costCents: 4000, venue: { name: 'Pavilhão' } })
     expect(tally(game)).toMatchObject({ going: 0, missing: 10 })
     expect(games).toHaveLength(4)
-    expect(await api.getPlan()).toMatchObject({ trialDaysLeft: 15, memberCount: 1 })
+    const plan = await api.getTeamPlan()
+    expect(plan).toMatchObject({ onTrial: true, members: 1, places: 15, packMonths: null, payments: [] })
+    expect(planState(plan, new Date(2026, 8, 1))).toBe('trial')
   })
 
   it('refuses a team with missing or wrong details, and a second team', async () => {

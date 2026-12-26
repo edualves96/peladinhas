@@ -1,10 +1,10 @@
 import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, PageHeader, SectionLabel } from '@/components/bits'
+import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { useMyTeams, useSwitchTeam, useTeamAction } from '@/data/queries'
+import { useMyTeams, useNewTeamPlan, useSwitchTeam, useTeamAction } from '@/data/queries'
 import type { NewTeam } from '@/data/teams'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
@@ -17,6 +17,7 @@ export function CreateTeamPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const mine = useMyTeams()
+  const { data: plan } = useNewTeamPlan()
   const switchTeam = useSwitchTeam()
   const online = useOnline() || IS_DEMO
   const create = useTeamAction((api, team: NewTeam) => api.createTeam(team))
@@ -112,12 +113,13 @@ export function CreateTeamPage() {
           </>
         )}
 
+        {plan === 'no_trial' && <Notice tone="warn">{t('newTeam.noTrial')}</Notice>}
         {error ? <ErrorText>{error}</ErrorText> : <ErrorNotice error={create.error} />}
         {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
         <PrimaryButton type="submit" disabled={create.isPending || !online}>
           {t('newTeam.create')}
         </PrimaryButton>
-        <p className="m-0 text-center text-xs leading-relaxed text-muted">{t(IS_DEMO ? 'newTeam.planNoteDemo' : 'newTeam.planNote')}</p>
+        {plan !== 'no_trial' && <p className="m-0 text-center text-xs leading-relaxed text-muted">{t(IS_DEMO ? 'newTeam.planNoteDemo' : plan === 'trial' ? 'newTeam.planNoteTrial' : 'newTeam.planNote')}</p>}
       </form>
     </DetailScreen>
   )
