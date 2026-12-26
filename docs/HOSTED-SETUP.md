@@ -208,5 +208,5 @@ In this order. Until the merge, the live app keeps working as it is: it ignores 
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the invite alerts before there are any. *Done on 2026-12-26.*
 2. **Claude** updates the live database (migration `20261225222734_find_player`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes. *Done on 2026-12-26: it matches exactly.*
-3. **You** merge the M6 pull request, once its three checks are green.
+3. **You** merge the M6 pull request, once its three checks are green. *Done on 2026-12-26.*
 4. **You** mark your pitch on the map (open a game, then "Marcar o campo no mapa"), and switch on "Aberto para jogo" in Perfil.
