@@ -28,9 +28,13 @@ begin
 end $$;
 create function pg_temp.keep(name text, value uuid) returns uuid language sql as $$ select set_config('test.' || name, value::text, true)::uuid $$;
 create function pg_temp.id(name text) returns uuid language sql as $$ select current_setting('test.' || name)::uuid $$;
--- Fixed winter days, when Portugal and UTC have the same time: day 0 is Monday, 1 February 2027.
+-- Winter days, when Portugal and UTC have the same time. Day 0 is the first Monday at least two weeks ahead
+-- that falls from November to February: a fixed date would pass one day, and these games can't be in the past.
+create function pg_temp.day0() returns date language sql stable as $$
+  select min(d)::date from generate_series(now()::date + 14, now()::date + 300, interval '1 day') d
+  where extract(isodow from d) = 1 and extract(month from d) in (11, 12, 1, 2) $$;
 create function pg_temp.at(day int, clock time) returns timestamptz language sql stable as
-  $$ select (date '2027-02-01' + day + clock) at time zone 'Europe/Lisbon' $$;
+  $$ select (pg_temp.day0() + day + clock) at time zone 'Europe/Lisbon' $$;
 create or replace function private.clock() returns timestamptz language sql stable set search_path = '' as
   $$ select current_setting('test.now')::timestamptz $$;
 create function pg_temp.time_is(day int, clock time) returns void language sql as
@@ -347,7 +351,7 @@ select pg_temp.act_as('Ana');
 select pg_temp.keep('w0', public.create_event(pg_temp.id('team'), 'game', (now() at time zone 'Europe/Lisbon')::date + 1, '20:00', 60, 'Campo do Bairro', 'Rua A', 4, 5000, 24, true));
 select pg_temp.keep('w1', (select id from public.events where series_id = (select series_id from public.events where id = pg_temp.id('w0')) order by starts_at offset 1 limit 1));
 reset role;
-update public.events set starts_at = starts_at + interval '70 days', ends_at = ends_at + interval '70 days' where series_id = (select series_id from public.events where id = pg_temp.id('w0'));
+update public.events set starts_at = starts_at + (pg_temp.day0() - now()::date + 7) * interval '1 day', ends_at = ends_at + (pg_temp.day0() - now()::date + 7) * interval '1 day' where series_id = (select series_id from public.events where id = pg_temp.id('w0'));
 select pg_temp.says(w, 'w1', 'going') from unnest(array['Ana', 'Carla', 'Eva']) w;
 select pg_temp.sides('Ana', 'w1', 'Ana Carla', 'Eva');
 select pg_temp.sent();
