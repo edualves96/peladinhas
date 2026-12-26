@@ -672,7 +672,7 @@ begin
     with added as (
       insert into public.notifications (user_id, type, team_id, payload, created_at)
         values (v_team.admin_id, 'plan_activated', v_team.id,
-          jsonb_build_object('team', v_team.name, 'team_id', v_team.id, 'months', case when p_free then 0 else p_months end, 'packs', p_packs, 'free', v_plan.free,
+          jsonb_build_object('team', v_team.name, 'team_id', v_team.id, 'months', case when p_free then 0 else p_months end, 'packs', p_packs, 'cents', case when p_free then 0 else p_cents end, 'free', v_plan.free,
             'last_day', v_plan.last_day, 'starts_at', v_now), v_now)
         returning id
     )

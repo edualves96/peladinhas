@@ -73,6 +73,23 @@ describe('alertText', () => {
     expect(alertText('plan_ending', { ...plan, last_day: '2027-07-31' }).title).toBe('Quintas FC: o plano acaba a 31 jul')
   })
 
+  it('never says to pay where that is not possible', () => {
+    const plan: AlertPayload = { team: 'Quintas FC', team_id: 'team-1', last_day: '2027-02-16', online: false }
+    expect(alertText('plan_trial_ending', plan).body).toBe('Para continuar são €10 por mês, pela equipa toda. Pede a ativação na app. Sem isso, ainda há 3 dias a funcionar e depois a equipa fica em pausa.')
+    expect(alertText('plan_ending', plan).body).toContain('Para continuar, pede mais meses na app.')
+    expect(alertText('plan_paused', plan).body).toContain('Pede a ativação na app para voltarem a marcar jogos')
+  })
+
+  it('tells the Gestores what a team wants, and the admin when it is done', () => {
+    const plan: AlertPayload = { team: 'Quintas FC', team_id: 'team-1', by: 'Ana', months: 3, packs: 1, cents: 3900, last_day: '2027-05-16' }
+    expect(alertText('plan_requested', plan)).toEqual({ title: 'Quintas FC: pedem 3 meses, +5 lugares', body: 'Ana pediu o plano: €39. Combina o pagamento por email e depois ativa-o no painel.' })
+    expect(alertText('plan_requested', { ...plan, months: 1, packs: 0 }).title).toBe('Quintas FC: pedem 1 mês')
+    expect(alertText('plan_activated', plan)).toEqual({ title: 'Quintas FC: plano ativo até 16 mai', body: 'Ficou ativado: 3 meses, +5 lugares. Se quiseres, divide o valor pela equipa na app.' })
+    expect(alertText('plan_activated', { ...plan, packs: 0, cents: 0 }).body).toBe('Ficou ativado: 3 meses.')
+    expect(alertText('plan_activated', { ...plan, months: 0 }).title).toBe('Quintas FC: +5 lugares até 16 mai')
+    expect(alertText('plan_activated', { ...plan, free: true }).title).toBe('Quintas FC: a equipa ficou grátis')
+  })
+
   it('tells whoever paid that it was recorded for them', () => {
     expect(alertText('expense_created', { team: 'Quintas FC', kind: 'game', starts_at: game.starts_at, payer: 'João', total_cents: 5050 })).toEqual({
       title: 'Quintas FC: pagaste o campo de qui 24 dez', body: 'Ficou registado: €50,50. Confirma na app quando te pagarem.',
@@ -125,11 +142,16 @@ describe('alertText', () => {
   })
 
   it('opens the game, or the bell when there is none', () => {
-    expect(alertPath('abc')).toBe('/jogo/abc')
-    expect(alertPath(null, 'xyz')).toBe('/sondagem/xyz')
-    expect(alertPath(null, null, 'pay')).toBe('/pagamentos/pay')
-    expect(alertPath(null, null, null, 'team')).toBe('/plano/team')
-    expect(alertPath(null)).toBe('/notificacoes')
+    expect(alertPath('event_created', 'abc')).toBe('/jogo/abc')
+    expect(alertPath('poll_created', null, 'xyz')).toBe('/sondagem/xyz')
+    expect(alertPath('expense_created', null, null, 'pay')).toBe('/pagamentos/pay')
+    expect(alertPath('plan_ending', null, null, null, 'team')).toBe('/plano/team')
+    expect(alertPath('plan_activated', null, null, null, 'team')).toBe('/plano/team')
+    expect(alertPath('push_on', null)).toBe('/notificacoes')
+  })
+
+  it('opens a request in the dashboard, because a Gestor is not in the team', () => {
+    expect(alertPath('plan_requested', null, null, null, 'team')).toBe('/gestor/equipas/team')
   })
 })
 

@@ -31,7 +31,7 @@ export async function getAlerts(): Promise<AlertVM[]> {
     // An app that hasn't updated yet may not know a newer kind of alert.
     if (!text) return []
     const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id, planTeamId: payload.team_id }
-    return [{ id: row.id, type, ...about, ...text, path: alertPath(row.event_id, row.poll_id, row.expense_id, payload.team_id), createdAt: row.created_at, unread: row.read_at === null }]
+    return [{ id: row.id, type, ...about, ...text, path: alertPath(type, row.event_id, row.poll_id, row.expense_id, payload.team_id), createdAt: row.created_at, unread: row.read_at === null }]
   })
 }
 
