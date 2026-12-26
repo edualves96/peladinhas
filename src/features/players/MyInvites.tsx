@@ -34,9 +34,9 @@ function InviteLink({ invite: { gameId, team, startsAt, details, status, cancell
       </div>
       <div className="min-w-0 flex-1">
         <div className={`break-words text-[15px] font-semibold ${cancelled ? 'text-muted line-through' : ''}`}>
-          {team} · {time(startsAt)}
+          {team}
         </div>
-        <div className="mt-0.5 truncate text-xs text-muted">{details && [details.venue.name, details.eachCents > 0 && t('teamHome.costEach', { amount: euros(details.eachCents) })].filter(Boolean).join(' · ')}</div>
+        <div className="mt-0.5 truncate text-xs text-muted">{[time(startsAt), details && details.eachCents > 0 && euros(details.eachCents), details?.venue.name].filter(Boolean).join(' · ')}</div>
       </div>
       {cancelled ? (
         <span className="shrink-0 text-xs font-semibold text-danger">{t('game.cancelled')}</span>

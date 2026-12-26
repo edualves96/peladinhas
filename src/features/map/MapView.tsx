@@ -30,6 +30,7 @@ export interface MapViewProps {
 export default function MapView({ point, center, zoom, area = false, onPick, onFail, label }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MapLibre | null>(null)
+  const ready = useRef(false)
   const latest = useRef({ onPick, onFail })
   const start = useRef({ at: point ?? center, zoom })
 
@@ -44,13 +45,14 @@ export default function MapView({ point, center, zoom, area = false, onPick, onF
     view.addControl(new AttributionControl({ compact: false }))
     view.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     view.on('click', (e) => latest.current.onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng }))
-    let ready = false
-    view.once('load', () => (ready = true))
+    view.once('style.load', () => showLocalNames(view))
+    view.once('load', () => (ready.current = true))
     // A single missing tile isn't worth a word. Not getting the map at all is.
-    view.on('error', () => !ready && !view.isStyleLoaded() && latest.current.onFail())
+    view.on('error', (e) => !ready.current && !('tile' in e) && latest.current.onFail())
     map.current = view
     return () => {
       map.current = null
+      ready.current = false
       view.remove()
     }
   }, [])
@@ -59,7 +61,9 @@ export default function MapView({ point, center, zoom, area = false, onPick, onF
   useEffect(() => {
     const view = map.current
     if (!view || lat === undefined || lon === undefined) return
-    if (!view.getBounds().contains([lon, lat])) view.easeTo({ center: [lon, lat], zoom: Math.max(view.getZoom(), area ? 12 : 15) })
+    // Close enough to see if it's the right place, and to correct it.
+    const closest = area ? 12 : 15
+    if (view.getZoom() < closest - 1 || !view.getBounds().contains([lon, lat])) view.easeTo({ center: [lon, lat], zoom: Math.max(view.getZoom(), closest) })
     if (!area) {
       const pin = new Marker({ color: '#11210f' }).setLngLat([lon, lat]).addTo(view)
       return () => void pin.remove()
@@ -72,12 +76,19 @@ export default function MapView({ point, center, zoom, area = false, onPick, onF
       view.addLayer({ id: 'area', type: 'fill', source: 'area', paint: { 'fill-color': '#3f7d20', 'fill-opacity': 0.35 } })
       view.addLayer({ id: 'area-edge', type: 'line', source: 'area', paint: { 'line-color': '#2c5a15', 'line-width': 2 } })
     }
-    if (view.isStyleLoaded() || view.getSource('area')) return draw()
+    if (ready.current) return draw()
     view.once('load', draw)
     return () => void view.off('load', draw)
   }, [lat, lon, area])
 
-  return <div ref={box} role="application" aria-label={label} className="h-full w-full" />
+  return <div ref={box} role="application" aria-label={label} className="h-full w-full text-[#333]" />
+}
+
+/** The style writes places in English ("Lisbon"). Here they have the name people use. */
+function showLocalNames(view: MapLibre) {
+  for (const layer of view.getStyle().layers) {
+    if (layer.type === 'symbol' && JSON.stringify(layer.layout?.['text-field'] ?? '').includes('name')) view.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:pt'], ['get', 'name']])
+  }
 }
 
 const AREA_KM = 0.8

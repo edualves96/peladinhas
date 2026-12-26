@@ -110,7 +110,7 @@ function Search({ game }: { game: GameVM }) {
       </div>
 
       <div role="status" className="text-[13px] leading-snug text-muted">
-        {!found.data ? t('find.searching') : near.length > 0 ? t('find.count', { count: near.length, km: radius }) : t('find.none', { km: radius })}
+        {!found.data ? t('find.searching') : near.length > 0 ? t('find.count', { count: near.length, km: radius }) : t(game.invites?.some((i) => i.status === 'pending') ? 'find.noneLeft' : 'find.none', { km: radius })}
       </div>
 
       {near.length > 0 && (

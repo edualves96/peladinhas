@@ -165,7 +165,7 @@
     "missingTitle_other": "Faltam {{count}} jogadores",
     "findPlayer": "Encontrar jogador",
     "findNeedsOnline": "Encontrar jogador precisa de internet",
-    "findHint": "Procura jogadores com «Aberto para jogo» ligado que vivem perto do {{venue}}.",
+    "findHint": "Procura pessoas perto do {{venue}} que ligaram «Aberto para jogo».",
     "invitesPending_one": "{{count}} convite à espera de resposta",
     "invitesPending_other": "{{count}} convites à espera de resposta",
     "lineupTitle": "Equipas do jogo",
@@ -244,12 +244,13 @@
   },
   "find": {
     "title": "Encontrar jogador",
-    "summary": "{{going}} confirmados de {{min}}",
+    "summary": "{{going}} de {{min}} confirmados",
     "radiusLabel": "Distância ao campo",
     "radius": "Até {{km}} km",
     "searching": "À procura…",
     "count_one": "{{count}} jogador com «Aberto para jogo» até {{km}} km do campo",
     "count_other": "{{count}} jogadores com «Aberto para jogo» até {{km}} km do campo",
+    "noneLeft": "Não há mais ninguém até {{km}} km do campo que possa nesse dia. Agora é esperar pelas respostas.",
     "none": "Ninguém com «Aberto para jogo» até {{km}} km do campo que possa nesse dia. Tenta mais longe, ou partilha a app com quem gosta de jogar.",
     "band": {
       "2": "A menos de 2 km",
@@ -276,7 +277,7 @@
     "notMarkedTitle": "Falta marcar o {{venue}} no mapa",
     "notMarkedStaff": "É só uma vez. Depois, a app procura jogadores perto deste campo sempre que faltar gente.",
     "notMarkedMember": "Só o capitão ou o admin o podem marcar. Pede-lhes: é só uma vez.",
-    "privacy": "Só aparece quem ligou «Aberto para jogo» no perfil. A app nunca diz onde alguém vive, só se está a menos de 2, 5 ou 10 km do campo."
+    "privacy": "Só aparece quem ligou «Aberto para jogo» no perfil. A app nunca diz a zona de ninguém, só se fica a menos de 2, 5 ou 10 km do campo."
   },
   "balance": {
     "title": "Equilibrar equipas",
@@ -697,8 +698,8 @@
   "invited": {
     "section": "Convites",
     "answer": "Responder",
-    "title": "{{name}} convida-te a jogar com os {{team}}",
-    "titleNobody": "Os {{team}} convidam-te a jogar",
+    "title": "{{name}} convida-te a jogar com a equipa {{team}}",
+    "titleNobody": "A equipa {{team}} convida-te a jogar",
     "text": "Faltam jogadores. O primeiro a aceitar fica com o lugar.",
     "price": "{{amount}} por pessoa",
     "accept": "Aceitar",
@@ -713,8 +714,8 @@
     "leave": "Afinal não posso ir",
     "confirmLeave": "Desistir deste jogo? Avisamos a equipa, que vai ter de procurar outra pessoa.",
     "cancelled": "Este jogo foi cancelado.",
-    "full": "O jogo dos {{team}} já está completo. Fica para a próxima.",
-    "removed": "Os {{team}} tiraram-te da lista deste jogo.",
+    "full": "O jogo da equipa {{team}} já está completo. Fica para a próxima.",
+    "removed": "A equipa {{team}} tirou-te da lista deste jogo.",
     "needsOnline": "Precisas de internet para responder: o lugar é de quem aceitar primeiro."
   }
 }

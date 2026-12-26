@@ -6,7 +6,7 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconClock, IconEuro, IconLink, IconPin, IconPlus } from '@/components/icons'
 import { ErrorText, TextInput } from '@/components/ui'
 import { answering, canFindPlayers, isOpen, mapUrl, tally, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
-import { useGame, useGameAction, useReadAlerts, useRemind } from '@/data/queries'
+import { useGame, useGameAction, useMyInvites, useReadAlerts, useRemind } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -27,11 +27,12 @@ function RemindGame({ game }: { game: GameVM }) {
 export function GamePage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
+  const invites = useMyInvites()
   const [copied, setCopied] = useState(false)
   useReadAlerts({ gameId: eventId })
 
-  // Not one of my teams' games. Maybe another team invited me to it.
-  if (!IS_DEMO && detail.error instanceof RefusedError) return <InvitedGamePage eventId={eventId} />
+  // Not one of my teams' games, but another team invited me to it. Offline, only the saved list knows.
+  if (!detail.data && (detail.error instanceof RefusedError || invites.data?.some((i) => i.gameId === eventId))) return <InvitedGamePage eventId={eventId} />
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, team, role } = detail.data
   const isGame = game.kind === 'game'

@@ -1,6 +1,8 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type Query } from '@tanstack/react-query'
+import type { PersistedClient } from '@tanstack/react-query-persist-client'
 import { del, get, set } from 'idb-keyval'
+import { RefusedError } from '@/data/teams'
 
 const WEEK = 1000 * 60 * 60 * 24 * 7
 
@@ -19,8 +21,26 @@ export const queryClient = new QueryClient({
   },
 })
 
+/**
+ * What stays on the device. Also what couldn't be refreshed: without a signal every refresh fails, and
+ * dropping the copy then would leave the app empty the next time it opens. Only a refusal drops it, such as
+ * a team someone has left.
+ */
+export const isKept = ({ state, meta }: Query) => state.data !== undefined && !(state.error instanceof RefusedError) && meta?.saved !== false
+
+/** The last good answer, without the failed refresh that may have come after it. */
+export const toSaved = (saved: PersistedClient) =>
+  JSON.stringify({
+    ...saved,
+    clientState: {
+      ...saved.clientState,
+      queries: saved.clientState.queries.map((query) => ({ ...query, state: { ...query.state, status: 'success', error: null, fetchFailureCount: 0, fetchFailureReason: null } })),
+    },
+  })
+
 export const persister = createAsyncStoragePersister({
   key: '5aside-cache',
+  serialize: toSaved,
   storage: {
     getItem: async (k) => (await get<string>(k)) ?? null,
     setItem: (k, v) => set(k, v),

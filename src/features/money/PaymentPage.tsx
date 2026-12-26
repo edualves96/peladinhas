@@ -5,7 +5,7 @@ import { Avatar, backLinkClass, BackIcon, DetailScreen, LoadingScreen, PageHeade
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconChevron } from '@/components/icons'
 import { canBeReminded, canRemind, canRemove, canSettle, myDebt, paymentTally, type PaymentVM, type SettleAction, type ShareStatus, type ShareVM } from '@/data/money'
-import { useClaim, usePayment, usePaymentAction, useReadAlerts, useRemindPayment } from '@/data/queries'
+import { useClaim, useGuestPayments, usePayment, usePaymentAction, useReadAlerts, useRemindPayment } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -26,11 +26,12 @@ export function PaymentsBackLink() {
 export function PaymentPage({ paymentId }: { paymentId: string }) {
   const { t } = useTranslation()
   const detail = usePayment(paymentId)
+  const asGuest = useGuestPayments()
   const remind = useRemindPayment(paymentId)
   useReadAlerts({ paymentId })
 
-  // Not one of my teams'. Maybe I was found for that game, and owe my part.
-  if (!IS_DEMO && detail.error instanceof RefusedError) return <GuestPaymentPage paymentId={paymentId} />
+  // Not one of my teams', but I was found for that game and owe my part. Offline, only the saved list knows.
+  if (!detail.data && (detail.error instanceof RefusedError || asGuest.data?.some((p) => p.id === paymentId))) return <GuestPaymentPage paymentId={paymentId} />
   if (!detail.data) return <LoadingScreen query={detail} />
   const { payment, team, role } = detail.data
   const { game, payer } = payment
