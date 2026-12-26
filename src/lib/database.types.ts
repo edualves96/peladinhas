@@ -185,14 +185,14 @@ isOneToOne: false
                   ]
                 },"expenses": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"event_id": string,"id": string,"paid_by": string | null,"payer_name": string,"reminded_at": string | null,"team_id": string,"total_cents": number
+                    "created_at": string,"created_by": string | null,"event_id": string | null,"id": string,"paid_by": string | null,"payer_name": string,"plan_months": number | null,"plan_packs": number | null,"plan_paid_at": string | null,"plan_payment_id": string | null,"reminded_at": string | null,"team_id": string,"total_cents": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"event_id": string,"id"?: string,"paid_by"?: string | null,"payer_name": string,"reminded_at"?: string | null,"team_id": string,"total_cents": number
+                    "created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"paid_by"?: string | null,"payer_name": string,"plan_months"?: number | null,"plan_packs"?: number | null,"plan_paid_at"?: string | null,"plan_payment_id"?: string | null,"reminded_at"?: string | null,"team_id": string,"total_cents": number
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"event_id"?: string,"id"?: string,"paid_by"?: string | null,"payer_name"?: string,"reminded_at"?: string | null,"team_id"?: string,"total_cents"?: number
+                    "created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"paid_by"?: string | null,"payer_name"?: string,"plan_months"?: number | null,"plan_packs"?: number | null,"plan_paid_at"?: string | null,"plan_payment_id"?: string | null,"reminded_at"?: string | null,"team_id"?: string,"total_cents"?: number
                   }
                   Relationships: [
                     {
@@ -515,14 +515,14 @@ isOneToOne: false
                   ]
                 },"teams": {
                   Row: {
-                    "admin_id": string,"captain_id": string,"city": string,"created_at": string,"id": string,"max_members": number,"name": string,"subscription_status": string,"trial_ends_at": string,"updated_at": string
+                    "admin_id": string,"captain_id": string,"city": string,"created_at": string,"id": string,"max_members": number,"name": string,"subscription_status": string,"trial_ends_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_id": string,"captain_id": string,"city": string,"created_at"?: string,"id"?: string,"max_members"?: number,"name": string,"subscription_status"?: string,"trial_ends_at"?: string,"updated_at"?: string
+                    "admin_id": string,"captain_id": string,"city": string,"created_at"?: string,"id"?: string,"max_members"?: number,"name": string,"subscription_status"?: string,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "admin_id"?: string,"captain_id"?: string,"city"?: string,"created_at"?: string,"id"?: string,"max_members"?: number,"name"?: string,"subscription_status"?: string,"trial_ends_at"?: string,"updated_at"?: string
+                    "admin_id"?: string,"captain_id"?: string,"city"?: string,"created_at"?: string,"id"?: string,"max_members"?: number,"name"?: string,"subscription_status"?: string,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -577,6 +577,9 @@ isOneToOne: false
 "claim_share":
 { Args: { "p_age_seconds"?: number,"p_expense_id": string,"p_paid": boolean }; Returns: string
                            },
+"confirm_plan_payment":
+{ Args: { "p_cents": number,"p_currency": string,"p_paid_at": string,"p_payment_id": string,"p_payment_intent": string,"p_session_id": string }; Returns: string
+                           },
 "create_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_kind": string,"p_min_players": number,"p_team_id": string,"p_time": string,"p_venue": string,"p_weekly": boolean }; Returns: string
                            },
@@ -627,6 +630,9 @@ isOneToOne: false
               "amount_cents": number,"event_id": string,"expense_id": string,"kind": string,"payer": string,"starts_at": string,"status": string,"team": string,"venue": string
             }[]
                            },
+"new_team_plan":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -636,11 +642,20 @@ isOneToOne: false
 "read_notifications":
 { Args: { "p_event_id"?: string }; Returns: undefined
                            },
+"read_plan_notifications":
+{ Args: { "p_team_id": string }; Returns: undefined
+                           },
 "read_poll_notifications":
 { Args: { "p_poll_id": string }; Returns: undefined
                            },
 "record_expense":
 { Args: { "p_event_id": string,"p_paid_by": string,"p_people": Json,"p_total_cents": number }; Returns: string
+                           },
+"record_plan_expense":
+{ Args: { "p_payment_id": string,"p_user_ids": (string)[] }; Returns: string
+                           },
+"refund_plan_payment":
+{ Args: { "p_cents": number,"p_payment_intent": string,"p_refunded_at": string }; Returns: string
                            },
 "remind_event":
 { Args: { "p_event_id": string }; Returns: {
@@ -672,6 +687,9 @@ isOneToOne: false
 "save_match_settings":
 { Args: { "p_adult"?: boolean,"p_days": (number)[],"p_max_distance_km": number,"p_open": boolean }; Returns: undefined
                            },
+"save_plan_session":
+{ Args: { "p_payment_id": string,"p_session_id": string,"p_url": string }; Returns: undefined
+                           },
 "save_push_device":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_welcome"?: boolean }; Returns: boolean
                            },
@@ -701,8 +719,14 @@ isOneToOne: false
 "settle_share":
 { Args: { "p_action": string,"p_share_id": string }; Returns: string
                            },
+"start_plan_payment":
+{ Args: { "p_consent": boolean,"p_months": number,"p_packs": number,"p_team_id": string }; Returns: Json
+                           },
 "stop_series":
 { Args: { "p_event_id": string }; Returns: undefined
+                           },
+"team_plan":
+{ Args: { "p_team_id": string }; Returns: Json
                            },
 "transfer_admin":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
