@@ -13,7 +13,8 @@ How the MVP is built. The product decisions are in [DECISIONS.md](DECISIONS.md) 
 | Styling | Tailwind CSS 4, with tokens taken from the mockup | Same look as the approved mockup: dark, one lime accent, Barlow Condensed + Inter |
 | PWA | vite-plugin-pwa (`injectManifest`) | Offline app shell plus our own service worker code for push |
 | Translations | i18next, `pt-PT` first | Every string goes through a translation key from day one, so adding English later is cheap |
-| Backend | Supabase: Postgres + PostGIS, Auth, Row Level Security, Edge Functions, pg_cron, pg_net | One managed backend; PostGIS answers the "near me" question |
+| Backend | Supabase: Postgres, Auth, Row Level Security, Edge Functions, pg_cron, pg_net | One managed backend. "Near me" is one formula over a few hundred rows, so PostGIS isn't needed |
+| Map | MapLibre with OpenFreeMap tiles; address search with Photon | Free, with no account and no key. The map's code is bigger than the rest of the app, so it's only downloaded on the two screens that use it |
 | Hosting | Cloudflare (static assets and one tiny script for missing files), over HTTPS | Free for a static app; iPhone install and push both need HTTPS |
 | Payments (v2) | Stripe Checkout (card + MB WAY) | Not in the MVP |
 
@@ -56,7 +57,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | Table | Key columns | Notes |
 |---|---|---|
 | `profiles` | `id` (= `auth.users.id`), `display_name`, `position` (`gk`, `any`, football `def/mid/fwd`, futsal `fixo/ala/pivo`), `locale` | Created on first login. `any` means any position except goalkeeper. Teammates can read each other's row |
-| `player_locations` | `user_id` PK, `area_label`, `location geography(Point)`, `open_for_match`, `max_distance_km` (2/5/10), `available_days` (`smallint[]`, 0 = Monday) | **Only the owner can read it.** A trigger snaps `location` to a ~1 km grid before saving (see Privacy) |
+| `player_locations` | `user_id` PK, `area_label`, `lat`, `lon` (2 decimals), `open_for_match`, `adult_at` (when they said they're 18 or older), `max_distance_km` (2/5/10), `available_days` (`smallint[]`, 0 = Monday) | **Only the owner can read it.** Two decimals are about 1 km, so nothing more exact can be stored (see Privacy) |
 | `teams` | `id`, `name`, `city`, `admin_id`, `captain_id`, `max_members` (15), `trial_ends_at`, `subscription_status` | One admin and exactly one captain, who can be the same person. The billing columns exist but aren't enforced until v2 |
 | `team_members` | PK (`team_id`, `user_id`), `joined_at` | A trigger blocks joining past `max_members`. Guests never live here |
 | `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read it, and only the captain changes it (through `set_rating`) |
@@ -66,12 +67,13 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `venues` | `id`, `team_id`, `name`, `address` | A pitch, typed by the captain and reused for the next game. `location geography(Point)` and its GiST index arrive in M6 |
+| `venues` | `id`, `team_id`, `name`, `address`, `lat`, `lon` | A pitch, typed by the captain and reused for the next game. `lat` and `lon` are empty until the captain or the admin marks it on the map; a new address clears them |
 | `event_series` | `id`, `team_id`, `kind` (`game/training`), `starts_on` (its weekday is the day it repeats), `start_time`, `duration_minutes`, `venue_id`, `min_players`, `cost_cents`, `deadline_hours`, `active` | "Every Thursday at 21:00", always in Portugal mainland time. "This one and the next ones" ends the series and moves those games to a new one, so past games keep what they had |
 | `events` | `id`, `team_id`, `series_id`, `kind`, `starts_at`, `ends_at`, `venue_id`, `min_players` (default 10), `cost_cents`, `rsvp_deadline`, `status` (`scheduled/cancelled`) | **Each occurrence is a real row**, created 4 weeks ahead by a daily pg_cron job. Unique (`series_id`, `series_date`), so the job can run safely more than once. `series_date` is the day the series meant, so moving one game doesn't make the job create it again. Index (`team_id`, `starts_at`) |
 | `rsvps` | PK (`event_id`, `user_id`), `team_id`, `status` (`going/maybe/not_going`, or null when taken back), `answered_at` (when the player tapped), `late` | Written only through `set_rsvp()`, which ignores an answer older than the one already stored. The app sends how long ago the tap was, not the phone's clock. `late` is decided when the answer arrives: giving people more time can clear it, but changing a game never sets it |
-| `event_guests` | `id`, `event_id`, `team_id`, `name`, `added_by` (`user_id` arrives in M6, for guests from find-a-player) | Counts toward "Vou", never toward the member limit. At most 20 per game |
-| `player_invites` | `id`, `event_id`, `invited_user_id`, `invited_by`, `status` (`pending/accepted/declined/expired/cancelled`) | Unique (`event_id`, `invited_user_id`). Accepting creates the `event_guests` row |
+| `event_guests` | `id`, `event_id`, `team_id`, `name`, `added_by`, `user_id` (only for a player found nearby) | Counts toward "Vou", never toward the member limit. At most 20 per game. A guest with a `user_id` pays their own part; the others are paid for by whoever brought them |
+| `player_invites` | `id`, `event_id`, `team_id`, `user_id`, `name`, `position`, `invited_by`, `status` (`pending/accepted/declined/left/removed/full`) | Unique (`event_id`, `user_id`). Accepting creates the `event_guests` row. `full` means the game reached its minimum before they answered: they can be invited again if a place opens |
+| `private.player_searches` | `user_id`, `lat`, `lon`, `searched_at` | Which pitches someone searched around in the last 7 days, to allow 5 at most |
 | `event_lineups` | `event_id`, `side` (`bibs/no_bibs`), `user_id` or `guest_id`, `confirmed_at` | Balance sides (M7) |
 
 ### Polls, money, notifications
@@ -89,7 +91,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 
 ## Security (Row Level Security)
 
-- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. `can_see_event(event_id)` comes with M6, when players from outside the team can be invited to one game. Until then a game is visible to its team.
+- **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. A game is visible to its team only: invited players go through functions instead (below).
   - They are `security definer`, check `auth.uid()` inside, and run with `set search_path = ''`.
   - Policies call them wrapped as `(select …)`, so each runs once per query rather than once per row.
 - **The team tables are read-only for the app.** Creating, joining, leaving, changing roles and scoring each go through a database function.
@@ -110,9 +112,11 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | Share the invite link | Any member |
 | Change the captain, hand over admin, remove members, renew the invite link | Admin |
 | Set player scores (`member_ratings`) | Captain. The captain and admin can read them; members can't |
-| Find a player and send invites | Any member (rate-limited: at most 15 pending invites per event) |
+| Find a player and send invites | Any member (at most 15 invites waiting for an answer per game, and searches around 5 pitches in 7 days) |
+| Mark a pitch on the map | Admin or captain |
+| Accept, decline, or drop out later | The invited player, until the game starts |
 
-- **Exception for invited players:** a player invited from outside the team can read *only that event and its venue* while their invite is pending or accepted. `can_see_event` covers this case.
+- **Invited players read no team tables.** `my_game_invites()` gives them that game: team, who invited them, day, pitch, price, and how many are going, with no names. Once the game is full or the team removes them, only which game it was. `my_guest_payments()` gives them their own part of that pitch, and who to pay.
 - **Grants come first:** new hosted Supabase projects don't expose tables or functions to the app until they're granted. Each migration grants exactly what its own tables and functions need (`grant select, insert, update … to authenticated`, `grant execute … to authenticated`). RLS then picks the rows.
   - Functions need one more step: Postgres lets everyone run a new function by default. A migration that adds functions must first revoke `execute` on them from `public`, `anon` and `authenticated`, then grant only what the app calls.
   - Migration `20261216110000_data_api_grants.sql` switches the automatic grants off locally too, so a missing grant fails the local tests.
@@ -123,15 +127,16 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 Supabase exposes every table through its API, so privacy has to be enforced by the database, not by the screens.
 
 1. The location sits in `player_locations`, which **only its owner can read**. No policy lets anyone else select from it.
-2. A database trigger snaps the point to a grid of about 1 km (`ST_SnapToGrid` at 0.01°) before saving, so a precise home address is never stored, even if the app sends one.
-3. Searching goes through the `find_open_players(event_id, radius_km)` function.
+2. The point has two decimals, which is about 1 km. The app rounds it before showing or sending it, and the column can't hold more, so an exact address is never stored.
+3. Searching goes through the `find_players(event_id, radius_km)` function.
    - It runs as `security definer` and first checks that the caller is a member of the event's team.
    - It returns players who:
-     - have "Aberto para jogo" on;
+     - have "Aberto para jogo" on, and said they're 18 or older;
      - are within the radius of the venue, and also within their *own* maximum distance;
      - are free on that weekday;
      - aren't already on the team or invited.
-   - For each player it returns only the display name, position, games played and a **distance range** ("~3 km"). It never returns coordinates.
+   - For each player it returns only the name, position, games played and one of **three distances**: up to 2, 5 or 10 km. It never returns coordinates, and the order inside one distance says nothing.
+   - Searching around many pitches could narrow someone down to their 1 km area. That's why a person can search around 5 pitches a week at most.
 4. Switching "Aberto para jogo" off removes the player from search immediately.
 
 ## Login
@@ -148,12 +153,12 @@ Supabase's built-in email sender is only meant for testing. Before the real grou
 
 | What | How |
 |---|---|
-| App shell (HTML, JS, CSS, fonts, icons) | Precached by the service worker; opens with no connection |
-| Data (my teams, upcoming events with votes, open polls, money) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner |
+| App shell (HTML, JS, CSS, fonts, icons) | Precached by the service worker; opens with no connection. The map isn't included |
+| Data (my teams, upcoming events with votes, open polls, money, invites) | TanStack Query with its cache saved to IndexedDB; shows the last known state with a "Sem ligação" banner. A failed refresh keeps the saved copy; only a refusal drops it (`isKept` in `src/lib/queryClient.ts`) |
 | Attendance answers, poll votes and "Já paguei" (`src/data/outbox.ts`) | Shown at once and saved on the device, one per game, poll or payment, marked "Por enviar" until the server has them. Sent when the connection is back, the app opens or comes to the front, the login is renewed, and every 30 seconds while one is waiting. Each kind has its own outbox and its own database on the device, both made by `createOutbox()`. |
 | Conflicts | The app sends how long ago the tap was, so a phone with the wrong time doesn't matter. The later tap wins. An answer is only dropped when the server refuses it (the game started, was cancelled or was deleted, or the poll closed), and the app says why. A "Já paguei" that arrives late never undoes a confirmed payment, and never comes back after a "não recebi" given after the tap |
 | Login without signal | A login lasts an hour and is renewed by itself. With no signal, or a weak one, the renewal keeps trying instead of giving up (`src/lib/supabase.ts`), and the app keeps showing the saved data instead of the login page. Logging out with unsent answers asks first |
-| Online-only actions | Booking or changing games, creating polls, recording or confirming a payment, guests, find a player, invites, creating a team, login, payments. These show a disabled state ("precisa de internet") |
+| Online-only actions | Booking or changing games, creating polls, recording or confirming a payment, guests, find a player, answering an invite (the place goes to whoever accepts first), the map, creating a team, login, payments. These show a disabled state ("precisa de internet") |
 
 ### Updates during a release
 

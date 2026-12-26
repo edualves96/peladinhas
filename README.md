@@ -59,7 +59,7 @@ A version of the whole app that needs no server, for showing it to people: https
   - **Criar conta** is the real login screen: any email, a 6-digit code, then name and position. No email is sent; the code appears on screen as a simulated email, and only that code works. The same email opens the same account again.
   - A new account has no team. It can create one (name, city and the weekly game; whoever creates it is admin and captain, on a 15-day trial) or accept an invite. In a new team, the admin can simulate 9 players joining.
 - Invite links are `/convite/<code>`. Quintas FC's is always `/convite/QUINTAS`. A team made in the demo exists only in that browser, so its link only works there.
-- Everything stays in that browser (`localStorage`). Nothing is sent anywhere, and Supabase isn't part of the build. **Recomeçar**, in the demo banner on every screen (also on the demo login and in Perfil), puts everything back to how it started. Dates are worked out from today, so the next game is always ahead.
+- Everything stays in that browser (`localStorage`). Nothing typed or chosen is sent anywhere, and Supabase isn't part of the build. The two map screens download the map from OpenFreeMap. **Recomeçar**, in the demo banner on every screen (also on the demo login and in Perfil), puts everything back to how it started. Dates are worked out from today, so the next game is always ahead.
 - It works on phones and computers: bottom tabs on a phone, a side menu and wider screens from 1024 px. **Instalar app** opens the browser's install dialog (Chrome, Edge, Android) or shows the steps (iPhone, Safari on Mac).
 - How it's built:
   - It's the real app built with `--mode demo`. `src/lib/demoMode.ts` reads the mode at build time.

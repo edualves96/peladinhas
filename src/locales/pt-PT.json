@@ -653,7 +653,7 @@
   },
   "pitchMap": {
     "title": "Marcar no mapa",
-    "intro": "Procura o campo ou toca no mapa, no sítio certo. É só uma vez: fica marcado para todos os jogos neste campo.",
+    "intro": "Marca o sítio certo do campo. É só uma vez: fica para todos os jogos aqui.",
     "searchLabel": "Morada ou nome do campo",
     "searchPlaceholder": "Rua e cidade",
     "mapLabel": "Mapa. Toca para marcar o {{venue}}.",

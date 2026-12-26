@@ -122,6 +122,14 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a short game gets filled by someone from outside the group.
 
+**Status (2026-12-26): built and tested on this computer, not live yet.**
+- Tested with four people logged in at once on the local database, three of them without a team: marking the pitch, choosing an area, searching, inviting, accepting, arriving too late, dropping out, coming back, being removed, and paying their own part.
+- Tested without signal, with the map or the address search down, and with the location refused.
+- The alerts were delivered to simulated phones.
+- The current live app was tried against the new database, which is how it will be between the two steps of going live.
+- Found on the way, and also in the live app: opening it without signal, waiting about 10 seconds and opening it again showed it empty. Fixed here.
+- It will be empty at first: it only finds people who switched on "Aberto para jogo".
+
 ## M7 — Balance sides
 
 - The algorithm (captain's scores, goalkeepers on both sides, "Baralhar") and the Coletes / Sem coletes screen. The captain sees the scores; members only see which side they're on.
