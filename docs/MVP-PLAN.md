@@ -162,9 +162,18 @@ Each milestone ends with something you can install and use. The real group start
 - The app from before M8 works with the new database, with billing off.
 - The app and the database give the same dates and prices for every day of three years.
 
+## M9 — The Gestor dashboard
+
+- A page for the people who run the app: the numbers, every team's plan, activating and ending plans by hand, and a record of who did what.
+- "Pedir ativação" for team admins while payments by Stripe are off. So the plan can be launched without Stripe.
+
+**Done when:** a team asks for a plan, the owner activates it in the dashboard, and the team's admin gets the alert.
+
+**Status (2026-12-26): built and tested on this computer, not online.** The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
+
 ## Not in the MVP
 
-- **v2:** billing, as milestone M8 (above).
+- **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams, results, scorers and player stats.
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).

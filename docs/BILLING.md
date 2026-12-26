@@ -121,11 +121,15 @@ All of it is in the database, in a part the app can't reach. Claude changes it w
 ```sql
 -- The launch day. In the future, admins see the announcement. Null switches everything off again.
 update private.billing set launch_at = '2027-02-01 00:00 Europe/Lisbon';
--- A team that never pays.
+-- Whether teams can pay online, with Stripe. While it's false, admins see "Pedir ativação" and a Gestor activates by hand.
+update private.billing set online_payments = true;
+-- A team that never pays. Since M9 this is also in the dashboard ("Para sempre").
 insert into private.team_billing (team_id, free) values ('…', true) on conflict (team_id) do update set free = true;
--- One team that has billing before everyone else, to try it out.
+-- One team that has billing, with Stripe, before everyone else, to try it out.
 insert into private.team_billing (team_id, testing) values ('…', true) on conflict (team_id) do update set testing = true;
 ```
+
+**The two switches are separate since M9.** With a launch day and no Stripe, the trials and the pause work, and every payment is agreed by email and activated by hand in the [Gestor dashboard](GESTOR.md). Stripe can be connected later without changing anything else.
 
 ### Known limits
 
@@ -138,3 +142,5 @@ insert into private.team_billing (team_id, testing) values ('…', true) on conf
 3. The owner creates the Stripe account. Claude and the owner then try everything in **Stripe's own test mode**, where cards are fake (step 16).
 4. The owner finishes the list above, and pays one real month as a test.
 5. Announce the launch day in the app, and switch it on.
+
+The launch doesn't have to wait for Stripe: with the [Gestor dashboard](GESTOR.md) (M9), step 5 can come first, with payments by hand. Charging by hand is still selling, so the list above still counts, except for what's about Stripe.

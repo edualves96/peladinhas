@@ -35,6 +35,9 @@ The owner can change any of these.
 - **Active people, and teams on trial, paid or paused, are only shown as they are today.** The app doesn't know what they were in past weeks.
 - **Alerts are kept for 60 days**, so their chart shows 8 weeks. The others show 12. A team that was closed leaves the numbers.
 - **A team that's trying Stripe out** (`testing`) isn't counted in the money.
+- **"Só lugares"** (extra places alone) shows up once the team has paid or activated months, because places last until those months end.
+- **Dismissing a request sends no alert.** The admin sees that they can ask again.
+- **What the database refuses is shown at the top of the team's page,** which refreshes at the same time: usually another Gestor has just changed the same team.
 - Launch day and "payments by Stripe are on" are still set in the database ([BILLING.md](BILLING.md)), not in the dashboard.
 
 ## How it's built
@@ -48,3 +51,14 @@ The owner can change any of these.
 - `private.billing.online_payments`: whether the app offers Stripe. While it's off, the database also refuses to start a payment, except for a team marked as `testing`. That way Stripe's test mode can be tried after the launch without opening it to everyone.
 - **Nothing from the dashboard is saved on the device**, because it has other people's emails. It needs a connection.
 - The page's code is downloaded only when it's opened, so nobody else carries it. The demo doesn't have it.
+  - `LazyGestor.tsx` is what the rest of the app knows. It asks for the person's role, and downloads `GestorArea.tsx` with everything else.
+  - The device remembers the role, so the way in shows without waiting. If it remembers a "no", it asks again before sending someone away.
+- **The charts** are drawn by the app itself, with no library. The two colours were checked for people who confuse colours, and every number is also in a table.
+
+## Making someone the owner
+
+It's done once, in the database, because the app has no way to do it. The person must have logged in and chosen a name first.
+
+```sql
+insert into private.managers (user_id, is_owner) select id, true from auth.users where email = '…';
+```

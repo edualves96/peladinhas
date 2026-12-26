@@ -26,6 +26,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 14. [Put the sides online](#14-put-the-sides-online) (M7: Claude, then you)
 15. [Put billing online, switched off](#15-put-billing-online-switched-off) (M8: Claude, then you)
 16. [Connect Stripe](#16-connect-stripe) (you, then Claude)
+17. [Put the Gestor dashboard online](#17-put-the-gestor-dashboard-online) (M9: Claude, then you). It doesn't need step 16
 
 ## 1. Sign in the project's Supabase connection
 
@@ -244,7 +245,17 @@ Start in Stripe's **test mode**, where cards are fake, and do steps 2 and 3 agai
    - address: `https://dxdrhmvlftbhbjshyiyk.supabase.co/functions/v1/stripe-webhook`
    - events: `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`
 3. **You** put the two keys in Supabase, in **Edge Functions → Secrets**: `STRIPE_SECRET_KEY` (from Stripe's API keys) and `STRIPE_WEBHOOK_SECRET` (shown with the address you just added).
-4. **Claude** switches billing on for one test team only, and you both try it: paying by card and by MB WAY, giving the money back, and closing the page halfway.
+4. **Claude** switches billing on for one test team only (`testing`, which also lets that team pay online), and you both try it: paying by card and by MB WAY, giving the money back, and closing the page halfway.
 5. **Claude** deletes the test payments, and the splits made from them, from the live database. Otherwise they stay as if they were paid.
 6. **You** swap the test keys for the real ones, and pay one real month with the test team. Then **Claude** takes it off early billing, if you don't want to keep it.
-7. **You** pick the launch day, and **Claude** sets it. Until then, admins see the announcement in Início.
+7. **You** pick the launch day, and **Claude** sets it, together with `online_payments`. Until then, admins see the announcement in Início.
+
+## 17. Put the Gestor dashboard online
+
+In this order. The plan stays switched off, and until the merge the live app keeps working as it is.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any.
+2. **Claude** updates the live database (migration `20261226215203_managers`), then checks it against the tested one. Supabase asks you to confirm it in this app, and the question expires after 10 minutes.
+3. **You** say which account on 5aside.site is yours, and **Claude** makes it the owner's ([GESTOR.md](GESTOR.md#making-someone-the-owner)). Never guessed from the list of accounts.
+4. **You** merge the M9 pull request, once its three checks are green. It has to come after the database: the new app asks it who is a Gestor.
+5. **You** open Perfil, then "Painel de gestão". On a computer it's also in the side menu.
