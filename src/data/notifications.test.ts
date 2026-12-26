@@ -52,6 +52,27 @@ describe('alertText', () => {
     expect(alertText('expense_reminder_manual', debt).title).toBe('Lembrete: deves €5 a João')
   })
 
+  it('says what someone owes for the plan', () => {
+    const debt: AlertPayload = { team: 'Quintas FC', kind: 'plan', starts_at: game.starts_at, payer: 'João', amount_cents: 250, plays: true, guests: 0, months: 3 }
+    expect(alertText('expense_created', debt)).toEqual({ title: 'Quintas FC: deves €2,50 a João', body: 'Plano de 3 meses. Quando pagares, toca em «Já paguei».' })
+    expect(alertText('expense_reminder', { ...debt, months: 1 }).body).toBe('Quintas FC · plano de 1 mês. Se já pagaste, toca em «Já paguei».')
+    expect(alertText('expense_created', { ...debt, months: 0 }).body).toContain('Plano: lugares extra.')
+  })
+
+  it('tells the admin when the plan ends, always with the day', () => {
+    const plan: AlertPayload = { team: 'Quintas FC', team_id: 'team-1', last_day: '2027-02-16', starts_at: '2027-02-13T09:00:00+00:00' }
+    expect(alertText('plan_trial_ending', plan)).toEqual({
+      title: 'Quintas FC: os dias grátis acabam ter 16 fev',
+      body: 'Para continuar são €10 por mês, pela equipa toda. Sem isso, ainda há 3 dias a funcionar e depois a equipa fica em pausa.',
+    })
+    expect(alertText('plan_ending', plan).title).toBe('Quintas FC: o plano acaba ter 16 fev')
+    expect(alertText('plan_paused', plan)).toEqual({
+      title: 'Quintas FC: a equipa está em pausa', body: 'O plano acabou ter 16 fev. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.',
+    })
+    // In summer Portugal is an hour ahead of UTC, and the day is still the same.
+    expect(alertText('plan_ending', { ...plan, last_day: '2027-07-31' }).title).toBe('Quintas FC: o plano acaba sáb 31 jul')
+  })
+
   it('tells whoever paid that it was recorded for them', () => {
     expect(alertText('expense_created', { team: 'Quintas FC', kind: 'game', starts_at: game.starts_at, payer: 'João', total_cents: 5050 })).toEqual({
       title: 'Quintas FC: pagaste o campo de qui 24 dez', body: 'Ficou registado: €50,50. Confirma na app quando te pagarem.',
@@ -107,6 +128,7 @@ describe('alertText', () => {
     expect(alertPath('abc')).toBe('/jogo/abc')
     expect(alertPath(null, 'xyz')).toBe('/sondagem/xyz')
     expect(alertPath(null, null, 'pay')).toBe('/pagamentos/pay')
+    expect(alertPath(null, null, null, 'team')).toBe('/plano/team')
     expect(alertPath(null)).toBe('/notificacoes')
   })
 })

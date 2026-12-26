@@ -65,17 +65,21 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   // The database may already know a newer kind of alert. That one can't stop the others.
   if (!text) return { id, outcome: 'failed', error: `unknown type: ${type}` }
   const { title, body } = text
-  const path = alertPath(event_id, poll_id, expense_id)
+  const plan_team = item.payload.team_id
+  const path = alertPath(event_id, poll_id, expense_id, plan_team)
 
+  // Either an email or a notification, except for the plan: that goes both ways. The email goes first, because
+  // it's the one that can be tried again without arriving twice.
+  let emailed: Result | undefined
   if (email) {
-    const sent = await sendEmail(id, email, title, body, path)
-    if (sent.result === 'sent') return { id, outcome: 'email' }
-    return { id, outcome: sent.result === 'retry' ? 'retry' : 'failed', error: sent.error }
+    const sent = await sendEmail(id, email, title, body, path, !!plan_team)
+    emailed = sent.result === 'sent' ? { id, outcome: 'email' } : { id, outcome: sent.result === 'retry' ? 'retry' : 'failed', error: sent.error }
+    if (devices.length === 0 || emailed.outcome === 'retry') return emailed
   }
 
   // A newer alert about the same game, poll or payment takes the older one's place on the lock screen.
   // Except what says something else: who's missing, which side someone is on, and what each player answered.
-  const tag = `${event_id ?? poll_id ?? expense_id ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
+  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
   const urgent = !['event_created', 'poll_created', 'expense_created'].includes(type)
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)
@@ -90,8 +94,10 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   const errors = sent.flatMap((s) => ('error' in s ? [s.error] : [])).join('; ') || undefined
   const gone = devices.filter((_, i) => sent[i]!.result === 'gone').map((d) => d.id)
   const got = (result: string) => sent.some((s) => s.result === result)
+  // It counts as an email, because those are the ones with a daily limit.
+  if (emailed?.outcome === 'email') return { ...emailed, error: errors, gone }
   // One device is enough. Trying the others again would buzz this one twice.
-  return { id, outcome: got('sent') ? 'push' : got('retry') ? 'retry' : 'no_push', error: errors, gone }
+  return { id, outcome: got('sent') ? 'push' : got('retry') ? 'retry' : 'no_push', error: [emailed?.error, errors].filter(Boolean).join('; ') || undefined, gone }
 }
 
 Deno.serve(async (request) => {

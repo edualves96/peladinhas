@@ -467,6 +467,14 @@
     // Called only by the database, which proves it with its own key (x-notifications-key), so there's no user login to check.
     "send-notifications": {
       "verify_jwt": false
+    },
+    // Called by the app with the person's login. The database checks it, so the gateway doesn't have to.
+    "start-payment": {
+      "verify_jwt": false
+    },
+    // Called by Stripe, which proves it by signing each message.
+    "stripe-webhook": {
+      "verify_jwt": false
     }
   },
 

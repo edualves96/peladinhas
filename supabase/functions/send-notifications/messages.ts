@@ -24,11 +24,15 @@ export type AlertType =
   | 'invite_removed'
   | 'sides_confirmed'
   | 'sides_outdated'
+  | 'plan_trial_ending'
+  | 'plan_ending'
+  | 'plan_paused'
 
-/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, or by private.notify_expense() for a payment. */
+/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, or by private.queue_plan_reminders() for the plan. */
 export interface AlertPayload {
   team?: string
-  kind?: 'game' | 'training'
+  /** 'plan' is only for a payment: the cost of the plan, split like the pitch's. */
+  kind?: 'game' | 'training' | 'plan'
   starts_at?: string
   deadline?: string
   venue?: string
@@ -47,6 +51,8 @@ export interface AlertPayload {
   amount_cents?: number
   plays?: boolean
   guests?: number
+  /** When it's the plan's cost. Zero when it was only for extra places. */
+  months?: number
   /** Invites only: who invited, each one's part of the pitch, and the player's name when it goes to the team. */
   by?: string
   each_cents?: number
@@ -59,6 +65,9 @@ export interface AlertPayload {
   /** For the captain: who isn't going any more, and who has no side yet. */
   gone?: string[]
   no_side?: string[]
+  /** The plan only: which team, and its last day ("2027-02-16"). */
+  team_id?: string
+  last_day?: string
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -108,7 +117,8 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   }
   if (type === 'expense_created' || type === 'expense_reminder' || type === 'expense_reminder_manual') {
     const { team, payer, total_cents = 0, amount_cents, plays = true, guests = 0 } = payload
-    const pitch = `campo de ${when(payload.starts_at!).day}`
+    const { months = 0 } = payload
+    const pitch = payload.kind === 'plan' ? (months > 0 ? `plano de ${months} ${months === 1 ? 'mês' : 'meses'}` : 'plano: lugares extra') : `campo de ${when(payload.starts_at!).day}`
     if (amount_cents === undefined) return { title: `${team}: pagaste o ${pitch}`, body: `Ficou registado: ${euros(total_cents)}. Confirma na app quando te pagarem.` }
     // "a João", because "ao" or "à" would be a guess.
     const debt = `deves ${euros(amount_cents)} a ${payer}`
@@ -116,6 +126,15 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     if (type !== 'expense_created') return { title: type === 'expense_reminder' ? `Ainda ${debt}` : `Lembrete: ${debt}`, body: `${team} · ${pitch}. Se já pagaste, ${paid}` }
     const brought = `${guests} ${guests === 1 ? 'convidado' : 'convidados'}`
     return { title: `${team}: ${debt}`, body: `${capital(pitch)}${guests === 0 ? '' : plays ? ` (tu + ${brought})` : ` (${brought})`}. Quando pagares, ${paid}` }
+  }
+  if (type === 'plan_trial_ending' || type === 'plan_ending' || type === 'plan_paused') {
+    const { team, last_day = '' } = payload
+    // Noon, so that it's the same day whatever the time zone.
+    const last = when(`${last_day}T12:00:00Z`).day
+    if (type === 'plan_paused') return { title: `${team}: a equipa está em pausa`, body: `O plano acabou ${last}. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.` }
+    const otherwise = 'Sem isso, ainda há 3 dias a funcionar e depois a equipa fica em pausa.'
+    if (type === 'plan_trial_ending') return { title: `${team}: os dias grátis acabam ${last}`, body: `Para continuar são €10 por mês, pela equipa toda. ${otherwise}` }
+    return { title: `${team}: o plano acaba ${last}`, body: `Nada é cobrado sozinho. Para continuar, paga mais meses. ${otherwise}` }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
@@ -188,5 +207,5 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
 }
 
 /** Where a tap leads, inside the app. */
-export const alertPath = (eventId: string | null, pollId?: string | null, expenseId?: string | null) =>
-  eventId ? `/jogo/${eventId}` : pollId ? `/sondagem/${pollId}` : expenseId ? `/pagamentos/${expenseId}` : '/notificacoes'
+export const alertPath = (eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string) =>
+  eventId ? `/jogo/${eventId}` : pollId ? `/sondagem/${pollId}` : expenseId ? `/pagamentos/${expenseId}` : planTeamId ? `/plano/${planTeamId}` : '/notificacoes'

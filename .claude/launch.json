@@ -42,6 +42,14 @@
         "--strictPort"
       ],
       "port": 4174
+    },
+    {
+      "name": "pretend-stripe",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/pretend-stripe.mjs"
+      ],
+      "port": 8898
     }
   ]
 }
