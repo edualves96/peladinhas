@@ -8,7 +8,7 @@ import { planDay, planText } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
 import { useManagedTeams, useStats } from './hooks'
 import { OffNotice, Shell } from './Shell'
-import { BLUE, Figure, LIME, WeekChart } from './WeekChart'
+import { BLUE, count, Figure, LIME, WeekChart } from './WeekChart'
 
 const DANGER = '#d0584a'
 /** Alerts are deleted after 60 days, so older weeks would look empty when they weren't. */
@@ -64,13 +64,13 @@ function Numbers({ stats }: { stats: Stats }) {
   const { t } = useTranslation()
   const of = (metric: Metric) => stats.totals[metric] ?? { total: 0, week: 0, month: 0 }
   const values = (metric: Metric, weeks = stats.weeks) => weeks.map((w) => w.counts[metric] ?? 0)
-  const recent = (metric: Metric) => t('gestor.recent', of(metric))
-  const chart = (metric: Metric, color = LIME) => (
-    <WeekChart title={t(`gestor.metric.${metric as 'teams'}`)} value={String(of(metric).total)} caption={recent(metric)} weeks={stats.weeks} series={[{ label: '', color, values: values(metric) }]} />
+  const recent = (metric: Metric) => t('gestor.recent', { week: count(of(metric).week), month: count(of(metric).month) })
+  const chart = (metric: Metric, className?: string) => (
+    <WeekChart title={t(`gestor.metric.${metric as 'teams'}`)} value={count(of(metric).total)} caption={recent(metric)} weeks={stats.weeks} series={[{ label: '', color: LIME, values: values(metric) }]} className={className} />
   )
   const lately = stats.weeks.slice(-ALERT_WEEKS)
   const alerts = (metric: 'sent' | 'failed', color: string) => (
-    <WeekChart title={t(`gestor.metric.${metric}`)} value={String(of(metric).total)} caption={recent(metric)} weeks={lately} series={[{ label: '', color, values: values(metric, lately) }]} />
+    <WeekChart title={t(`gestor.metric.${metric}`)} value={count(of(metric).total)} caption={recent(metric)} weeks={lately} series={[{ label: '', color, values: values(metric, lately) }]} />
   )
   const money = of('by_hand').total + of('stripe').total
   return (
@@ -90,14 +90,14 @@ function Numbers({ stats }: { stats: Stats }) {
       )}
       <Group title={t('gestor.groups.teams')}>
         {chart('teams')}
-        <Figure title={t('gestor.activeTeams')} value={String(stats.activeTeams)} caption={t('gestor.activeTeamsText')} />
-      </Group>
-      <Group title={t('gestor.groups.people')}>
         {chart('people')}
-        <Figure title={t('gestor.activePeople')} value={String(stats.activePeople.week)} caption={t('gestor.activePeopleText', { month: stats.activePeople.month })} />
+        <div className="grid gap-3 max-lg:sm:col-span-2 max-lg:sm:grid-cols-2">
+          <Figure title={t('gestor.activeTeams')} value={count(stats.activeTeams)} caption={t('gestor.activeTeamsText')} />
+          <Figure title={t('gestor.activePeople')} value={count(stats.activePeople.week)} caption={t('gestor.activePeopleText', { month: stats.activePeople.month })} />
+        </div>
       </Group>
       <Group title={t('gestor.groups.use')}>
-        {chart('games')}
+        {chart('games', 'sm:col-span-2')}
         {chart('answers')}
         {chart('polls')}
         {chart('pitches')}
@@ -106,7 +106,7 @@ function Numbers({ stats }: { stats: Stats }) {
       <Group title={t('gestor.groups.alerts')}>
         {alerts('sent', LIME)}
         {alerts('failed', DANGER)}
-        <Figure title={t('gestor.phones')} value={String(stats.phones.devices)} caption={`${t('gestor.phonesText', { count: stats.phones.people })}. ${t('gestor.alertsKept')}`} />
+        <Figure title={t('gestor.phones')} value={count(stats.phones.devices)} caption={`${t('gestor.phonesText', { count: stats.phones.people })}. ${t('gestor.alertsKept')}`} />
       </Group>
       <Group title={t('gestor.groups.money')}>
         <WeekChart
@@ -119,6 +119,7 @@ function Numbers({ stats }: { stats: Stats }) {
             { label: t('gestor.metric.stripe'), color: BLUE, values: values('stripe') },
           ]}
           format={euros}
+          className="sm:col-span-2 lg:col-span-3"
         />
       </Group>
       <Table stats={stats} />
@@ -158,7 +159,7 @@ function Table({ stats }: { stats: Stats }) {
                 </th>
                 {COLUMNS.map((metric) => (
                   <td key={metric} className={cell}>
-                    {(metric === 'sent' || metric === 'failed') && i >= ALERT_WEEKS ? '–' : MONEY.includes(metric) ? euros(counts[metric] ?? 0) : (counts[metric] ?? 0)}
+                    {(metric === 'sent' || metric === 'failed') && i >= ALERT_WEEKS ? '–' : MONEY.includes(metric) ? euros(counts[metric] ?? 0) : count(counts[metric] ?? 0)}
                   </td>
                 ))}
               </tr>

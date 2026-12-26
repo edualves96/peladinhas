@@ -11,6 +11,9 @@ export interface Series {
   values: number[]
 }
 
+/** "32 043" */
+export const count = (n: number) => n.toLocaleString('pt-PT')
+
 export const LIME = '#7f9d1c'
 export const BLUE = '#3987e5'
 
@@ -18,11 +21,12 @@ export const BLUE = '#3987e5'
  * A number with its weeks: the title, the total, and a small chart. Pointing at a week, tapping it, or using the
  * arrow keys shows that week's number in place of the caption. The same numbers are in the table below them all.
  */
-export function WeekChart({ title, value, caption, weeks, series, format = String }: { title: string; value: string; caption: string; weeks: Stats['weeks']; series: Series[]; format?: (n: number) => string }) {
+export function WeekChart({ title, value, caption, weeks, series, format = count, className = '' }: { title: string; value: string; caption: string; weeks: Stats['weeks']; series: Series[]; format?: (n: number) => string; className?: string }) {
   const { t } = useTranslation()
   const [active, setActive] = useState<number | null>(null)
   const totals = weeks.map((_, i) => series.reduce((sum, s) => sum + s.values[i]!, 0))
-  const top = niceTop(Math.max(0, ...totals))
+  const highest = Math.max(0, ...totals)
+  const top = niceTop(highest)
   const last = weeks.length - 1
 
   function point(event: PointerEvent<HTMLDivElement>) {
@@ -37,48 +41,52 @@ export function WeekChart({ title, value, caption, weeks, series, format = Strin
   }
 
   const said = (i: number) => {
-    const parts = series.length === 1 ? format(totals[i]!) : series.map((s) => `${format(s.values[i]!)} ${s.label.toLowerCase()}`).join(', ')
+    const parts = series.length === 1 ? format(totals[i]!) : series.map((s) => `${s.label} ${format(s.values[i]!)}`).join(', ')
     return i === last ? t('gestor.thisWeek', { value: parts }) : t('gestor.weekOf', { day: planDay(weeks[i]!.week), value: parts })
   }
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-3.5">
+    <section aria-label={title} className={`flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-3.5 ${className}`}>
       <h3 className="m-0 text-sm font-semibold text-soft">{title}</h3>
       <div className="mt-1 font-display text-[34px] font-bold leading-none">{value}</div>
       <p className={`m-0 mt-1.5 min-h-9 text-xs leading-snug ${active === null ? 'text-muted' : 'font-semibold text-ink'}`}>{active === null ? caption : said(active)}</p>
-      <div className="mt-1 flex gap-2">
-        <div
-          tabIndex={0}
-          role="img"
-          aria-label={`${title}. ${said(last)}`}
-          onPointerMove={point}
-          onPointerDown={point}
-          onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
-          onKeyDown={move}
-          onBlur={() => setActive(null)}
-          className="relative flex h-16 min-w-0 flex-1 items-end border-b border-[#3a4250] pt-px"
-        >
-          <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-line" />
-          {weeks.map((w, i) => (
-            <div key={w.week} className={`flex h-full flex-1 flex-col-reverse items-center gap-0.5 rounded-t-sm ${active === i ? 'bg-surface-2' : ''}`}>
-              {series.map((s, n) =>
-                s.values[i]! > 0 ? (
-                  <span
-                    key={s.label}
-                    className={`w-3/5 max-w-6 shrink-0 ${series.slice(n + 1).every((above) => above.values[i] === 0) ? 'rounded-t' : ''} ${active === i ? 'brightness-125' : ''}`}
-                    style={{ height: `max(2px, ${(s.values[i]! / top) * 100}%)`, background: s.color }}
-                  />
-                ) : null,
-              )}
-            </div>
-          ))}
+      <div className="mt-1 flex flex-1 gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div
+            tabIndex={0}
+            role="img"
+            aria-label={`${title}. ${said(last)}`}
+            onPointerMove={point}
+            onPointerDown={point}
+            onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
+            onKeyDown={move}
+            onBlur={() => setActive(null)}
+            className="relative flex min-h-16 flex-1 items-end border-b border-[#3a4250] pt-px"
+          >
+            {highest > 0 && <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-line" />}
+            {weeks.map((w, i) => (
+              <div key={w.week} className={`flex flex-1 flex-col-reverse items-center self-stretch gap-0.5 rounded-t-sm ${active === i ? 'bg-surface-2' : ''}`}>
+                {series.map((s, n) =>
+                  s.values[i]! > 0 ? (
+                    <span
+                      key={s.label}
+                      className={`w-3/5 max-w-6 shrink-0 ${series.slice(n + 1).every((above) => above.values[i] === 0) ? 'rounded-t' : ''} ${active === i ? 'brightness-125' : ''}`}
+                      style={{ height: `max(2px, ${(s.values[i]! / top) * 100}%)`, background: s.color }}
+                    />
+                  ) : null,
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[11px] text-muted" aria-hidden="true">
+            <span>{planDay(weeks[0]!.week)}</span>
+            <span>{t('gestor.now')}</span>
+          </div>
         </div>
-        <span className="-mt-1.5 shrink-0 text-[11px] leading-none text-muted" aria-hidden="true">
-          {format(top)}
-        </span>
-      </div>
-      <div className="mt-1 flex justify-between pr-8 text-[11px] text-muted" aria-hidden="true">
-        <span>{planDay(weeks[0]!.week)}</span>
-        <span>{t('gestor.now')}</span>
+        {highest > 0 && (
+          <span className="-mt-1.5 shrink-0 text-[11px] leading-none text-muted" aria-hidden="true">
+            {format(top)}
+          </span>
+        )}
       </div>
       {series.length > 1 && (
         <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs text-soft">

@@ -203,6 +203,12 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$ select b.online_payments or coalesce(x.testing, false) from private.billing b left join private.team_billing x on x.team_id = p_team_id $$;
 
+/* Whether the plan already counts for this team, or would if it weren't free for good. */
+create function private.plan_launched(p_team_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$ select coalesce(b.launch_at <= private.clock(), false) or coalesce(x.testing, false) from private.billing b left join private.team_billing x on x.team_id = p_team_id $$;
+
 create function private.plan_facts(p_team_id uuid)
 returns jsonb
 language sql stable security definer set search_path = ''
@@ -593,7 +599,7 @@ begin
   perform private.require_manager();
   select private.plan_facts(t.id) || jsonb_build_object('city', t.city, 'created_at', t.created_at,
       'admin', jsonb_build_object('name', p.display_name, 'email', u.email), 'request', private.open_request(t.id),
-      'payments', private.plan_history(t.id, false), 'log', private.manager_log(t.id)) into v_team
+      'launched', private.plan_launched(t.id), 'payments', private.plan_history(t.id, false), 'log', private.manager_log(t.id)) into v_team
     from public.teams t join public.profiles p on p.id = t.admin_id join auth.users u on u.id = t.admin_id
     where t.id = p_team_id;
   if v_team is null then
@@ -668,7 +674,7 @@ begin
 
   -- Before the launch nothing changes for the team, so there's nothing to say.
   select * into v_plan from private.plan_of(p_team_id);
-  if (select coalesce(b.launch_at <= v_now, false) or coalesce(x.testing, false) from private.billing b left join private.team_billing x on x.team_id = p_team_id) then
+  if private.plan_launched(p_team_id) then
     with added as (
       insert into public.notifications (user_id, type, team_id, payload, created_at)
         values (v_team.admin_id, 'plan_activated', v_team.id,

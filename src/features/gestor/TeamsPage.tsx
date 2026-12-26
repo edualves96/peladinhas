@@ -28,8 +28,8 @@ export function TeamsPage({ role }: { role: ManagerRole }) {
   const found = findTeams(teams.data ?? [], search, filter)
   return (
     <Shell page="teams" role={role} query={teams}>
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <TextInput type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('gestor.search')} placeholder={t('gestor.search')} className="lg:max-w-xs" />
+      <div className="flex flex-col gap-2">
+        <TextInput type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('gestor.search')} placeholder={t('gestor.search')} className="lg:max-w-sm" />
         <div role="group" aria-label={t('gestor.filter.label')} className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
             <button

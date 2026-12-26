@@ -13,7 +13,7 @@ import { PaymentDays } from '@/features/plan/PlanPage'
 import { planDay, planText } from '@/features/plan/text'
 import { dateValue, euros, eurosText, parseEuros, relativeDay } from '@/lib/format'
 import { ActivateForm } from './ActivateForm'
-import { useGestorAction, useManagedTeam } from './hooks'
+import { refused, useGestorAction, useManagedTeam, type Outcome } from './hooks'
 import { LogList } from './LogPage'
 import { OffNotice } from './Shell'
 import { managedTitle } from './TeamsPage'
@@ -22,9 +22,13 @@ import { managedTitle } from './TeamsPage'
 export function ManagedTeamPage({ teamId }: { teamId: string }) {
   const { t } = useTranslation()
   const query = useManagedTeam(teamId)
-  const [message, setMessage] = useState('')
+  const [outcome, setOutcome] = useState<Outcome>({})
   useReadAlerts({ planTeamId: teamId })
   const team = query.data
+  function onDone(next: Outcome) {
+    setOutcome(next)
+    window.scrollTo({ top: 0 }) // where the message is
+  }
   const back = (
     <Link to="/gestor/equipas" aria-label={t('common.back')} className={backLinkClass}>
       <BackIcon />
@@ -40,29 +44,33 @@ export function ManagedTeamPage({ teamId }: { teamId: string }) {
           <LoadingScreen query={query} />
         ) : (
           <main className="grid flex-1 content-start gap-3.5 px-4 pb-6 pt-1 lg:grid-cols-2 lg:items-start">
-            {!team.plan.on && !team.plan.free && (
+            {!team.launched && (
               <div className="lg:col-span-2">
                 <OffNotice launchDay={team.plan.launchDay} />
               </div>
             )}
-            <div className="flex min-w-0 flex-col gap-3.5">
+            {/* Two columns on a computer. On a phone just one, with the past at the end. */}
+            <div className="flex min-w-0 flex-col gap-3.5 max-lg:contents">
               <About team={team} />
-              {!!team.plan.payments?.length && <Payments plan={team.plan} payments={team.plan.payments} onDone={setMessage} />}
-              <Panel aria-labelledby="registo" className="!gap-0">
+              {!!team.plan.payments?.length && <Payments plan={team.plan} payments={team.plan.payments} onDone={onDone} />}
+              <Panel aria-labelledby="registo" className="!gap-0 max-lg:order-1">
                 <SectionLabel id="registo" className="pb-1">
                   {t('gestor.log')}
                 </SectionLabel>
                 <LogList entries={team.log} />
               </Panel>
             </div>
-            <div className="flex min-w-0 flex-col gap-3.5 max-lg:order-first max-lg:contents">
-              <div className="flex flex-col gap-3.5 max-lg:order-first">
-                {message && <Notice>{message}</Notice>}
-                {team.request && <Asked team={team} />}
-              </div>
+            <div className="flex min-w-0 flex-col gap-3.5 max-lg:contents">
+              {(outcome.text || outcome.error || team.request) && (
+                <div className="flex flex-col gap-3.5 max-lg:order-first">
+                  {outcome.text && <Notice>{outcome.text}</Notice>}
+                  <ErrorNotice error={outcome.error ?? null} />
+                  {team.request && <Asked team={team} />}
+                </div>
+              )}
               {/* A new form after each change, so nothing is activated twice by mistake. */}
-              <ActivateForm key={`${team.log[0]?.id} ${team.request?.id}`} team={team} onDone={setMessage} />
-              {canEnd(team.plan) && <End key={team.log[0]?.id} plan={team.plan} onDone={setMessage} />}
+              <ActivateForm key={`${team.log[0]?.id} ${team.request?.id}`} team={team} onDone={onDone} />
+              {canEnd(team.plan) && <End key={team.log[0]?.id} team={team} onDone={onDone} />}
             </div>
           </main>
         )}
@@ -120,7 +128,7 @@ const canEnd = (plan: TeamPlanVM) => plan.free || (plan.on ? !!plan.lastDay && p
 
 const smallButton = 'inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent hover:text-accent-hover'
 
-function End({ plan, onDone }: { plan: TeamPlanVM; onDone: (message: string) => void }) {
+function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; onDone: (outcome: Outcome) => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
@@ -134,21 +142,21 @@ function End({ plan, onDone }: { plan: TeamPlanVM; onDone: (message: string) => 
   }
   function submit(event: FormEvent) {
     event.preventDefault()
-    end.mutate(note, { onSuccess: () => onDone(t('gestor.ended')) })
+    end.mutate(note, { onSuccess: () => onDone({ text: t('gestor.ended') }), onError: (error) => refused(error) && onDone({ error }) })
   }
   const lastWorking = planDay(addDays(dateValue(new Date()), EXTRA_DAYS))
   return (
     <Panel aria-labelledby="desativar">
       <SectionLabel id="desativar">{t('gestor.endTitle')}</SectionLabel>
       <p className="m-0 text-sm leading-relaxed text-soft">
-        {plan.launchDay || (!plan.on && !plan.free) ? t('gestor.endOffText') : t('gestor.endText', { day: lastWorking })} {!plan.free && t('gestor.endMoney')}
+        {launched ? t('gestor.endText', { day: lastWorking }) : t('gestor.endOffText')} {!plan.free && t('gestor.endMoney')}
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
           {t('gestor.note')}
           <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoComplete="off" />
         </label>
-        <ErrorNotice error={end.error} />
+        <ErrorNotice error={refused(end.error) ? null : end.error} />
         <div className="flex gap-2">
           <SecondaryButton type="button" onClick={() => setOpen(false)}>
             {t('gestor.cancel')}
@@ -162,11 +170,11 @@ function End({ plan, onDone }: { plan: TeamPlanVM; onDone: (message: string) => 
   )
 }
 
-function Payments({ plan, payments, onDone }: { plan: TeamPlanVM; payments: PlanPaymentVM[]; onDone: (message: string) => void }) {
+function Payments({ plan, payments, onDone }: { plan: TeamPlanVM; payments: PlanPaymentVM[]; onDone: (outcome: Outcome) => void }) {
   const { t } = useTranslation()
   const [refunding, setRefunding] = useState<string | null>(null)
   return (
-    <Panel aria-labelledby="teve" className="!gap-0">
+    <Panel aria-labelledby="teve" className="!gap-0 max-lg:order-1">
       <SectionLabel id="teve" className="pb-1.5">
         {t('gestor.payments')}
       </SectionLabel>
@@ -199,7 +207,7 @@ function Payments({ plan, payments, onDone }: { plan: TeamPlanVM; payments: Plan
 }
 
 /** Money given back by hand, or undoing an activation that was a mistake. */
-function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCancel: () => void; onDone: (message: string) => void }) {
+function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCancel: () => void; onDone: (outcome: Outcome) => void }) {
   const { t } = useTranslation()
   const [amount, setAmount] = useState(eurosText(payment.cents))
   const [note, setNote] = useState('')
@@ -211,7 +219,7 @@ function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCance
     const cents = offer ? 0 : parseEuros(amount)
     const wrong = cents === null || cents > payment.cents || (cents === 0 && !offer)
     setBad(wrong)
-    if (!wrong) refund.mutate(cents, { onSuccess: () => onDone(t('gestor.activatedOff')) })
+    if (!wrong) refund.mutate(cents, { onSuccess: () => onDone({ text: t('gestor.activatedOff') }), onError: (error) => refused(error) && onDone({ error }) })
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 rounded-xl bg-surface-2 p-3">
@@ -226,7 +234,7 @@ function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCance
         {t('gestor.note')}
         <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoComplete="off" />
       </label>
-      {bad ? <ErrorText>{t('gestor.refundBad', { amount: euros(payment.cents) })}</ErrorText> : <ErrorNotice error={refund.error} />}
+      {bad ? <ErrorText>{t('gestor.refundBad', { amount: euros(payment.cents) })}</ErrorText> : <ErrorNotice error={refused(refund.error) ? null : refund.error} />}
       <div className="flex gap-2">
         <SecondaryButton type="button" onClick={onCancel}>
           {t('gestor.cancel')}

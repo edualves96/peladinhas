@@ -31,6 +31,8 @@ export interface LogEntry {
 }
 
 export interface ManagedTeamDetail extends ManagedTeam {
+  /** Whether the plan already counts. A team that's free for good can't tell by its plan. */
+  launched: boolean
   log: LogEntry[]
 }
 
@@ -88,7 +90,7 @@ export function findTeams(teams: ManagedTeam[], search: string, filter: TeamFilt
 
 /** The height of a chart: a round number just above the highest week. */
 export function niceTop(highest: number): number {
-  if (highest <= 4) return 4
+  if (highest <= 4) return 4 // or one team in a week would fill the chart
   const size = 10 ** Math.floor(Math.log10(highest))
   return [1, 2, 4, 5, 8, 10].map((n) => n * size).find((n) => n >= highest)!
 }

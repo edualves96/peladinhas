@@ -2,7 +2,7 @@
 -- (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(152);
+select plan(154);
 
 -- On this computer there may be teams, alerts, devices, Gestores and a sender already. These tests start without any, and switched off.
 delete from public.teams;
@@ -194,7 +194,7 @@ select pg_temp.act_as(6);
 select results_eq($$ select k from jsonb_object_keys(public.manager_teams() -> 0) k order by k $$,
   array['admin', 'city', 'created_at', 'free', 'last_day', 'launch_day', 'members', 'on', 'on_trial', 'online', 'pack_months', 'packs', 'packs_ahead', 'places', 'request', 'team'], 'the list of teams has only this');
 select results_eq($$ select k from jsonb_object_keys(public.manager_team(pg_temp.id('t'))) k order by k $$,
-  array['admin', 'city', 'created_at', 'free', 'last_day', 'launch_day', 'log', 'members', 'on', 'on_trial', 'online', 'pack_months', 'packs', 'packs_ahead', 'payments', 'places', 'request', 'team'], 'and one team only this');
+  array['admin', 'city', 'created_at', 'free', 'last_day', 'launch_day', 'launched', 'log', 'members', 'on', 'on_trial', 'online', 'pack_months', 'packs', 'packs_ahead', 'payments', 'places', 'request', 'team'], 'and one team only this');
 select is(public.manager_teams() -> 0 -> 'admin', '{"name": "Ana", "email": "m1@test.local"}', 'of people, only the admin''s name and email');
 select throws_ok($$ select public.manager_team(gen_random_uuid()) $$, 'P0001', 'team_not_found', 'a team that''s gone');
 select is_empty($$ select id from public.teams $$, 'a Gestor still can''t open a team they aren''t in');
@@ -428,6 +428,11 @@ select pg_temp.time_is(699);
 select pg_temp.new_team('three', 3), pg_temp.new_team('four', 4), pg_temp.new_team('trying', 13);
 select pg_temp.testing('trying', true);
 select pg_temp.activate('m1', 'one', 3), pg_temp.activate('m2', 'one', 1, 0, 0), pg_temp.activate('m3', 'four', 0, 0, free => true), pg_temp.activate('m4', 'trying', 2);
+-- 'four' is free for good, and that alone doesn't say whether the plan started for everyone. The page has to know, to say what ending it does.
+select results_eq($$ select t, (pg_temp.seen(t) ->> 'launched')::boolean from unnest(array['one', 'four', 'trying']) t $$, $$ values ('one', true), ('four', true), ('trying', true) $$, 'after the launch, it says so for every team');
+select pg_temp.launch(pg_temp.at(900, '00:00'));
+select results_eq($$ select t, (pg_temp.seen(t) ->> 'launched')::boolean from unnest(array['one', 'four', 'trying']) t $$, $$ values ('one', false), ('four', false), ('trying', true) $$, 'before it, only for one that''s trying it out');
+select pg_temp.launch(pg_temp.at(600, '00:00'));
 select pg_temp.time_is(700);
 reset role;
 insert into private.plan_payments (team_id, team_name, payer_name, months, amount_cents, consent_at, created_at, paid_at, payment_intent, refunded_at, refunded_cents)

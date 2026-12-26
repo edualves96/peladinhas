@@ -13,7 +13,8 @@ const GestorArea = /* @__PURE__ */ lazy(() => import('./GestorArea'))
 export function LazyGestor({ page }: { page: GestorPage }) {
   const { t } = useTranslation()
   const role = useManagerRole()
-  if (role.data === undefined) return <LoadingScreen query={role} />
+  // This device may still remember a "no" from before they were added, so ask again before sending them away.
+  if (role.data === undefined || (role.data === null && role.isFetching)) return <LoadingScreen query={role} />
   if (role.data === null) return <Navigate to="/" replace />
   return (
     <LazyPart loading={t('gestor.loading')} failed={t('gestor.failed')}>

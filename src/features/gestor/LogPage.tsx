@@ -19,6 +19,7 @@ export function LogPage({ role }: { role: ManagerRole }) {
 function logText(t: TFunction, entry: LogEntry): string {
   const what = planText(t, { months: entry.months ?? 0, packs: entry.packs ?? 0 })
   const text = t(`gestor.logText.${entry.action}`, { what, amount: euros(entry.cents ?? 0), person: entry.person })
+  if (entry.action === 'refunded' && !entry.cents) return t('gestor.logUndone')
   if (entry.action === 'activated') return `${text} · ${entry.cents ? euros(entry.cents) : t('plan.offer')}`
   return entry.action === 'freed' && entry.packs ? `${text}, ${what}` : text
 }

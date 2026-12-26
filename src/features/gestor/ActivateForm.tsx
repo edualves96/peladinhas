@@ -5,19 +5,19 @@ import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { activatePlan } from '@/data/liveManagers'
-import type { ManagedTeam } from '@/data/managers'
+import type { ManagedTeamDetail } from '@/data/managers'
 import { MAX_PACKS, newMonths, planCents } from '@/data/plan'
 import { MonthsChoice, PacksChoice } from '@/features/plan/PayPlan'
 import { planDay } from '@/features/plan/text'
 import { euros, eurosText, parseEuros } from '@/lib/format'
-import { useGestorAction } from './hooks'
+import { refused, useGestorAction, type Outcome } from './hooks'
 
 type What = 'months' | 'places' | 'free'
 /** The most the database takes. */
 const MAX_CENTS = 100_000
 
 /** Months, extra places until the end of what the team has, or free for good. Starts with what the team asked for. */
-export function ActivateForm({ team: { plan, request }, onDone }: { team: ManagedTeam; onDone: (message: string) => void }) {
+export function ActivateForm({ team: { plan, request, launched }, onDone }: { team: ManagedTeamDetail; onDone: (outcome: Outcome) => void }) {
   const { t } = useTranslation()
   // One for this form, kept if it's sent again after losing the connection. The next form has another.
   const [id] = useState(() => crypto.randomUUID())
@@ -43,7 +43,10 @@ export function ActivateForm({ team: { plan, request }, onDone }: { team: Manage
     if (bad) return
     activate.mutate(
       { id, teamId: plan.team.id, months: what === 'months' ? months : 0, packs: chosenPacks, free: what === 'free', cents, note, requestId: request?.id ?? null },
-      { onSuccess: (result) => onDone(t(result === 'already' ? 'gestor.already' : plan.on || (plan.free && !plan.launchDay) ? 'gestor.activated' : 'gestor.activatedOff')) },
+      {
+        onSuccess: (result) => onDone({ text: t(result === 'already' ? 'gestor.already' : launched ? 'gestor.activated' : 'gestor.activatedOff') }),
+        onError: (error) => refused(error) && onDone({ error }),
+      },
     )
   }
 
@@ -69,7 +72,7 @@ export function ActivateForm({ team: { plan, request }, onDone }: { team: Manage
         <p role="status" className="m-0 text-sm font-semibold">
           {what === 'free'
             ? t('gestor.freeText')
-            : !plan.on
+            : !launched
               ? [t('gestor.waitText'), chosenPacks > 0 && t('gestor.placesNow')].filter(Boolean).join(' ')
               : what === 'places'
                 ? t('gestor.until', { day: planDay(plan.lastDay!) })
@@ -98,7 +101,7 @@ export function ActivateForm({ team: { plan, request }, onDone }: { team: Manage
           {t('gestor.note')}
           <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t('gestor.noteExample')} autoComplete="off" />
         </label>
-        {badAmount ? <ErrorText>{t('gestor.badAmount')}</ErrorText> : <ErrorNotice error={activate.error} />}
+        {badAmount ? <ErrorText>{t('gestor.badAmount')}</ErrorText> : <ErrorNotice error={refused(activate.error) ? null : activate.error} />}
         <PrimaryButton type="submit" disabled={activate.isPending}>
           {activate.isPending ? t('gestor.activating') : t(plan.free ? 'gestor.savePlaces' : 'gestor.activate')}
         </PrimaryButton>

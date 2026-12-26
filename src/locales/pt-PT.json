@@ -864,8 +864,7 @@
     "askedOn": "{{name}}, {{when}}",
     "plans": "Planos",
     "groups": {
-      "teams": "Equipas",
-      "people": "Pessoas",
+      "teams": "Equipas e pessoas",
       "use": "Uso",
       "alerts": "Avisos",
       "money": "Dinheiro"
@@ -973,13 +972,14 @@
     "logEmpty": "Ainda não há nada aqui.",
     "logText": {
       "activated": "Ativou {{what}}",
-      "freed": "Tornou grátis para sempre",
+      "freed": "Grátis para sempre",
       "ended": "Desativou",
       "refunded": "Devolveu {{amount}}",
       "dismissed": "Dispensou um pedido de {{what}}",
       "manager_added": "Juntou {{person}} aos Gestores",
       "manager_removed": "Tirou {{person}} dos Gestores"
     },
+    "logUndone": "Anulou uma oferta",
     "people": {
       "intro": "Os Gestores veem este painel, e ativam ou desativam planos. Só tu os podes escolher.",
       "owner": "Dono",

@@ -33,8 +33,8 @@ export async function getManagedTeam(teamId: string): Promise<ManagedTeamDetail>
   const result = await supabase.rpc('manager_team', { p_team_id: teamId })
   // 22P02: the link has something that isn't an id at all.
   if (result.error?.code === '22P02') throw new RefusedError('team_not_found')
-  const row = must(result) as unknown as TeamRow & { log: LogRow[] }
-  return { ...toTeam(row), log: row.log.map(toLog) }
+  const row = must(result) as unknown as TeamRow & { launched: boolean; log: LogRow[] }
+  return { ...toTeam(row), launched: row.launched, log: row.log.map(toLog) }
 }
 
 export const getLog = async () => (must(await supabase.rpc('manager_log')) as unknown as LogRow[]).map(toLog)
