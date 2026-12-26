@@ -58,6 +58,8 @@ Before the **first real charge**, not before building:
 - [ ] Put the two Stripe keys in Supabase (Edge Functions → Secrets). Never in chat or in the repo.
 - [ ] Register in the online complaints book (Livro de Reclamações). The sources found say online sellers need it, with a visible link, but they are from 2017 to 2019: confirm.
 
+The app also has no terms or privacy page yet. Selling needs both, and the privacy page is worth having sooner, because the app already keeps names, emails and approximate locations. Claude can write a first version for someone qualified to check.
+
 Since June 2026, EU rules also ask for a visible way to withdraw from a contract made online. No official Portuguese text was found. The app can have a "Pedir reembolso" button for 14 days, which should cover it: confirm with whoever checks the terms.
 
 ## How it would be built
