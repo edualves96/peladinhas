@@ -138,7 +138,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the captain makes the sides in the app on the day of the game.
 
-**Status (2026-12-26): the live alert sender and database are ready. The app itself waits for the pull request** (step 14 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
+**Status (2026-12-26): live.** Pull request 11 is merged and https://5aside.site runs it. Still to check: making the sides of a real game, and their alert on a real phone (step 14 of [HOSTED-SETUP.md](HOSTED-SETUP.md)).
 - The rules are in [DECISIONS.md](DECISIONS.md), "Balancing the sides". Games and trainings both have it.
 - Tested with three people logged in at once (an admin, a captain and a plain member) on the local database: making the sides, moving people by hand, someone joining while the captain chooses, dropping out, and the admin changing them. Then with a found player, and after the game had started.
 - Tested without signal, also when the captain had never opened that screen before.
