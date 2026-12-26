@@ -87,6 +87,8 @@ Last updated 2026-12-25.
 6. **The admin can split what they paid** across the whole team. It works like the pitch money.
 7. **Refunds:** only within 14 days. The owner wants a good reason first, but the law doesn't allow asking for one, so how it works is still open.
 
+What was filled in while building it, to be confirmed by the owner, is in [BILLING.md](BILLING.md#details-filled-in-while-planning-and-building).
+
 ## Pitch money
 
 **The five rules (decided by the owner, 2026-12-25):**
@@ -104,7 +106,7 @@ Last updated 2026-12-25.
 - Debts from different games stay separate. If two people owe each other, both show.
 - "Já paguei" and a confirmation can both be undone.
 - Someone who leaves the team still shows as owing.
-- The €10/month plan isn't part of this.
+- The €10/month plan can be split the same way, once the admin has paid it ([Billing](#billing), rule 6).
 
 ## Privacy (find a player)
 

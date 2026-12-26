@@ -26,7 +26,7 @@ peladinhas/
   public/                     icons, manifest assets
   src/
     app/                      routes and layout (bottom nav, offline banner)
-    features/                 one folder per part of the app: auth, team, home, game, polls, money, profile
+    features/                 one folder per part of the app: auth, team, home, game, polls, money, plan, profile
     data/                     what the screens read and write: queries.ts, the outbox for unsent answers,
                               and one source per build (live = Supabase, demo = in the browser)
     demo/                     the demo's data and rules; left out of the real build
@@ -36,7 +36,7 @@ peladinhas/
     worker.ts                 runs on Cloudflare, only for addresses with no file
   supabase/
     migrations/               SQL, one file per change
-    functions/                Edge Functions (send-notifications)
+    functions/                Edge Functions (send-notifications, start-payment, stripe-webhook)
     tests/                    pgTAP tests for RLS and database functions
 ```
 
@@ -58,7 +58,7 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 |---|---|---|
 | `profiles` | `id` (= `auth.users.id`), `display_name`, `position` (`gk`, `any`, football `def/mid/fwd`, futsal `fixo/ala/pivo`), `locale` | Created on first login. `any` means any position except goalkeeper. Teammates can read each other's row |
 | `player_locations` | `user_id` PK, `area_label`, `lat`, `lon` (2 decimals), `open_for_match`, `adult_at` (when they said they're 18 or older), `max_distance_km` (2/5/10), `available_days` (`smallint[]`, 0 = Monday) | **Only the owner can read it.** Two decimals are about 1 km, so nothing more exact can be stored (see Privacy) |
-| `teams` | `id`, `name`, `city`, `admin_id`, `captain_id`, `max_members` (15), `trial_ends_at`, `subscription_status` | One admin and exactly one captain, who can be the same person. The billing columns exist but aren't enforced until v2 |
+| `teams` | `id`, `name`, `city`, `admin_id`, `captain_id`, `max_members` (15), `trial_ends_at`, `subscription_status` | One admin and exactly one captain, who can be the same person. `trial_ends_at` is empty when the admin had already used their trial. `subscription_status` isn't used (see [Billing](#billing-m8)) |
 | `team_members` | PK (`team_id`, `user_id`), `joined_at` | A trigger blocks joining past `max_members`. Guests never live here |
 | `member_ratings` | PK (`team_id`, `user_id`), `score` (1–10), `rated_by`, `updated_at` | **The captain's player score.** A separate table, because every member can read `team_members`. Only the captain and the admin can read it, and only the captain changes it (through `set_rating`) |
 | `team_invites` | `team_id` PK, `code` (8 characters, random, unique) | One link per team. It doesn't expire; the admin renews it, and the old one stops working. Joining goes through `join_team(code)` |
@@ -83,11 +83,22 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | `polls` | `id`, `team_id`, `created_by`, `question`, `closes_at`, `reminded_at` | Written only through `create_poll()` and `remind_poll()` |
 | `poll_options` | `id`, `poll_id`, `team_id`, `label`, `position` | 2 to 6 per poll, made with it |
 | `poll_votes` | PK (`poll_id`, `user_id`), `team_id`, `option_id` (null when taken back), `answered_at` | Written only through `vote_poll()`. The later tap wins, as with `rsvps`, but it has to arrive before the poll closes. The table itself refuses an option from another poll |
-| `expenses` | `id`, `team_id`, `event_id` (unique), `total_cents`, `paid_by`, `payer_name`, `created_by`, `reminded_at` | "I paid €50 for the pitch". One per game. Written only through `record_expense()`, `delete_expense()` and `remind_expense()` |
+| `expenses` | `id`, `team_id`, `event_id` or `plan_payment_id` (each unique), `total_cents`, `paid_by`, `payer_name`, `created_by`, `reminded_at` | "I paid €50 for the pitch". One per game, or one per payment for the plan (`record_plan_expense()`). Written only through `record_expense()`, `delete_expense()` and `remind_expense()` |
 | `expense_shares` | `id`, `expense_id`, `team_id`, `user_id`, `name`, `plays`, `guests`, `amount_cents`, `claimed_at`, `confirmed_at`, `status` (`owed/claimed_paid/confirmed`, worked out from those two), `changed_at` | One per person, their guests included. Whoever paid has one too if they played, already confirmed, so the parts always add up to `total_cents`. Written by `claim_share()` ("Já paguei") and `settle_share()` (received, undo, not received). Money never moves through the app |
 | `notifications` | `id`, `user_id`, `type`, `team_id`, `event_id`, `poll_id` or `expense_id`, `payload jsonb`, `about`, `created_at`, `read_at` | The bell. Each person reads only their own. The same alert about the same game, poll or payment exists once (`about` lets a day repeat). Deleted after 60 days |
 | `private.notification_queue` | `notification_id`, `send_after`, `expires_at`, `attempts`, `leased_until`, `outcome`, `error` | What still has to leave, and how it went |
 | `private.push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `last_used_at`, `gone_at` | One per device, 10 per person. `gone_at` is set when the push service answers 404 or 410 |
+
+### Billing (M8)
+
+All of it is in `private`: the app only sees what `team_plan()` answers.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `private.billing` | `launch_at` | One row, the switch. Empty: nobody pays |
+| `private.team_billing` | `team_id`, `free`, `testing` | Teams that are different |
+| `private.trials` | `user_id`, `team_id` | Who has had their free trial. It survives closing the team, except before the launch |
+| `private.plan_payments` | `id`, `team_id`, `payer_id`, `months`, `packs`, `amount_cents`, `consent_at`, `paid_at`, `refunded_at`, `refunded_cents`, Stripe's ids | Each payment, started or done. It outlives the team and the account, for the invoices |
 
 ## Security (Row Level Security)
 
@@ -115,6 +126,9 @@ Every table lives in `public` with RLS switched on. Helper functions live in a `
 | Find a player and send invites | Any member (at most 15 invites waiting for an answer per game, and searches around 5 pitches in 7 days) |
 | Mark a pitch on the map | Admin or captain |
 | Accept, decline, or drop out later | The invited player, until the game starts |
+| Pay for the plan, see what was paid | Admin |
+| See until when the team is paid | Its members |
+| Split a payment for the plan | Whoever paid it, while they're in the team |
 
 - **Invited players read no team tables.** `my_game_invites()` gives them that game: team, who invited them, day, pitch, price, and how many are going, with no names. Once the game is full or the team removes them, only which game it was. `my_guest_payments()` gives them their own part of that pitch, and who to pay.
 - **Grants come first:** new hosted Supabase projects don't expose tables or functions to the app until they're granted. Each migration grants exactly what its own tables and functions need (`grant select, insert, update … to authenticated`, `grant execute … to authenticated`). RLS then picks the rows.
@@ -170,7 +184,7 @@ Cloudflare takes a few seconds to bring a release to all its locations, and unti
 
 ## Notifications
 
-**The database decides everything** (who, what, when, push or email), in the migrations `20261223092411_notifications`, `20261223105503_polls` and `20261225203000_payments`. One Edge Function, `send-notifications`, only delivers. The rules themselves are in [DECISIONS.md](DECISIONS.md).
+**The database decides everything** (who, what, when, push or email), in the migrations (`notifications`, `polls`, `payments`, `find_player`, `sides` and `billing`). One Edge Function, `send-notifications`, only delivers. The rules themselves are in [DECISIONS.md](DECISIONS.md).
 
 1. Something happens: a game is booked, changed or cancelled, someone taps "Lembrar", or a deadline gets close. Reminders come from pg_cron, which looks every 5 minutes.
 2. The database writes one row per person in `notifications`, which is what the bell shows, and one in `private.notification_queue`, with the time it may go out. At night that time is moved to the morning.
@@ -214,6 +228,23 @@ Players are shared out from the highest score to the lowest, each going to the s
 **Alerts:**
 - `sides_confirmed` goes to everyone on a side, except whoever confirmed. After that, it only goes to people whose side isn't the last one they were told. One that's still waiting for the morning is replaced, so nobody gets two.
 - `sides_outdated` goes to the captain when someone starts or stops going, whichever way it happens. It waits two minutes, so a mistaken tap says nothing. Until it goes out it's rewritten, instead of adding another. The captain isn't told about their own changes, or about a found player who accepts or drops out, because that already has its own alert.
+
+## Billing (M8)
+
+The rules are in [BILLING.md](BILLING.md).
+
+- **There's no status to keep right.** `private.plan_of()` works out which days a team has, from its trial and the list of payments, each time it's asked. Nothing has to run on time, and a refund undoes itself.
+- **The pause is on the tables** (`private.refuse_when_paused()`, a trigger), so no way in is forgotten. The app only shows it (`src/data/plan.ts`), and works it out from the last paid day, so it's also right without signal.
+- **Days are Portuguese days.** A period includes its last day.
+
+**A payment**
+
+1. The app calls `start-payment` with the months, the extra places and the ticked box. `start_plan_payment()` checks that it's the admin and sets the price. The app's own price is never read.
+2. The function opens Stripe's page (Checkout, card and MB WAY) and the app goes there. Asking for the same again within half an hour leads to the same page, so nobody pays twice by mistake.
+3. Stripe sends the person back to `/plano/<team>?pagamento=<id>`, and sends a signed message to `stripe-webhook`. **Only that message gives the team its months**, once, however many times it comes. The page waits for it, and never says "paid" by itself.
+4. On a phone, Stripe may come back in the browser instead of the installed app. Someone who isn't logged in there is told that the payment is safe.
+
+**Secrets:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, in the Edge Function secrets, set by the owner. Without them the app says that payments aren't available.
 
 ## Testing and CI
 

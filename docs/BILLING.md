@@ -1,6 +1,6 @@
 # Billing (M8, the start of v2)
 
-**Status (2026-12-26): the rules are decided, except how refunds work. Nothing is built.**
+**Status (2026-12-26): built and tested on Claude's computer with a pretend Stripe, on the branch `m8-billing`. Not online, and never tried with the real Stripe, not even in its test mode. Still open: how refunds work.**
 
 Decided earlier: €10/month per team, paid by the admin, a 15-day free trial, up to 15 members, extra places in packs of +5, and the app shows each member their share.
 
@@ -41,7 +41,7 @@ Whether Stripe would add VAT to these sales isn't confirmed. Its docs say it dep
 3. **Who doesn't pay:** the owner's own group is free for good. Any other team that exists on launch day gets a new 15-day trial from that day.
 4. **One free trial per person.** Someone who already had one can make another team, but has to pay before booking its games, with no extra days.
 5. **A +5 pack costs €3 a month.** If it isn't renewed, nobody is removed, but nobody new can join.
-6. **Splitting the cost:** after paying, the app offers to split it across everyone in the team that day, the admin included. It shows in Dinheiro and works like the pitch money. The admin can choose not to split.
+6. **Splitting the cost:** after paying, the app offers to split it across everyone in the team that day, the admin included. It shows in Pagamentos and works like the pitch money. The admin can choose not to split.
 7. **Refunds:** only within 14 days of paying. See below.
 
 ### Refunds: one point still open
@@ -59,14 +59,30 @@ The owner wants a good reason before giving money back, because the team already
 
 This doesn't block building. It has to be settled before the first real charge.
 
-### Details filled in while planning
+### Details filled in while planning and building
 
 The owner can change any of these.
 
-- "Another number" goes from 1 to 12 months.
-- Paying during the trial adds the months after the trial's last day.
+**Paying**
+- "Another number" goes from 1 to 12 months. A team that already has more than a year ahead can't pay for more.
+- Paying during the trial adds the months after the trial's last day. The extra places start right away.
+- Paying in the 3 extra days continues from the day the plan ended, so those days aren't free. Once the team is paused, the months start on the day of the payment.
 - A pack bought halfway costs €3 for each month left, and a month already started counts whole. At most 3 packs, so 30 members.
-- Reminders go only to the admin, by notification and email: 3 days before the trial ends; 7 days and 1 day before a paid period ends; and when the team is paused.
+- Only the admin sees what was paid. Everyone sees until when the team is paid.
+
+**The pause**
+- Games up to the last working day carry on as usual: a late answer still arrives, and the pitch can still be written down.
+- Cancelling a game, stopping a weekly one, leaving the team, voting on open polls and settling debts all keep working. Everything else says why it doesn't.
+- Someone's second team starts paused. They can invite people to it, but not book games, until it's paid.
+
+**Reminders**
+- They go only to the admin, by notification and always by email, even with "Avisos por email" off, because missing one stops the team: 3 days before the trial ends; 7 days and 1 day before a paid period ends; and when the team is paused.
+- Início also says it to the admin in the last 7 days.
+
+**The rest**
+- Closing a team loses what's paid, and the app says so first.
+- A refund of any size, made in Stripe, ends that payment's time on that day. Months paid after it start sooner.
+- If someone disputes a charge with their bank, nothing happens by itself: the owner decides.
 
 ## What only the owner can do
 
@@ -84,20 +100,38 @@ The app also has no terms or privacy page yet. Selling needs both, and the priva
 
 Since June 2026, EU rules also ask for a visible way to withdraw from a contract made online. No official Portuguese text was found. The app can have a "Pedir reembolso" button for 14 days, which should cover it: confirm with whoever checks the terms.
 
-## How it would be built
+## How it's built
 
 - **Dates, not a status.** A team works until the later of "trial ends" and "paid until", plus the 3 days. Nothing has to run on time for it to be right.
 - **The rule lives in the database**, in the functions that create games, polls, payments and invites, that take answers, and in the nightly job for weekly games. The app only shows it.
   - Weekly games are booked 4 weeks ahead, so pausing only *new* games would give an unpaid team about a month for free. That is why booked games pause too.
   - An answer given without signal is judged by the date of the game, so a valid one is never lost.
-- **Paying:** an Edge Function checks that the caller is the admin, sets the price itself and opens Stripe Checkout. A second one receives Stripe's signed message and adds the months: only when Stripe says it's paid, and only once per payment. Coming back to the app never adds anything by itself.
+- **Paying** (`start-payment`, `stripe-webhook`): an Edge Function checks that the caller is the admin, sets the price itself and opens Stripe Checkout. A second one receives Stripe's signed message and adds the months: only when Stripe says it's paid, and only once per payment. Coming back to the app never adds anything by itself.
 - **Refunds** are made by the owner in Stripe. Stripe's message then takes the months back.
 - **The paid time belongs to the team**, so handing over the admin role changes nothing.
 - **A switch for everything.** It goes live switched off, with nobody charged or paused. The owner picks the launch day, and the trials restart from it.
 
+### The switch
+
+All of it is in the database, in a part the app can't reach. Claude changes it when the owner says so.
+
+```sql
+-- The launch day. In the future, admins see the announcement. Null switches everything off again.
+update private.billing set launch_at = '2027-02-01 00:00 Europe/Lisbon';
+-- A team that never pays.
+insert into private.team_billing (team_id, free) values ('…', true) on conflict (team_id) do update set free = true;
+-- One team that has billing before everyone else, to try it out.
+insert into private.team_billing (team_id, testing) values ('…', true) on conflict (team_id) do update set testing = true;
+```
+
+### Known limits
+
+- An app that hasn't been opened since before M8 can't show Pagamentos once its team has split a plan, and keeps an answer refused by the pause as "Por enviar". Opening it with signal updates it.
+
 ## Order of work
 
-1. Build it against Stripe's test mode, with pretend payments. No accountant or real account needed.
-2. Put the database and the app online, switched off.
-3. The owner finishes the list above, and pays one real month as a test.
-4. Announce the launch day in the app, and switch it on.
+1. ✅ Build it against a pretend Stripe on this computer (`npm run pretend-stripe`). It refuses what Stripe's docs say the real one refuses, but it isn't the real one.
+2. Put the database, the functions and the app online, switched off ([HOSTED-SETUP.md](HOSTED-SETUP.md#15-put-billing-online-switched-off), step 15).
+3. The owner creates the Stripe account. Claude and the owner then try everything in **Stripe's own test mode**, where cards are fake (step 16).
+4. The owner finishes the list above, and pays one real month as a test.
+5. Announce the launch day in the app, and switch it on.

@@ -147,9 +147,24 @@ Each milestone ends with something you can install and use. The real group start
 - The steps of going live were rehearsed on the local database: the new sender before the database change, the current app after it, and an installed old app updating itself, with its old saved data.
 - After the game starts nobody can change their answer, so someone who doesn't turn up stays on the list. The captain moves someone across to even it out.
 
+## M8 — Billing (the start of v2)
+
+- The plan's page (until when it's paid, paying, extra places, what was paid), the pause, the reminders to the admin, and splitting the cost across the team.
+- It goes online switched off. The owner picks the launch day.
+
+**Done when:** a team pays a real month, and it shows in the app.
+
+**Status (2026-12-26): built, on the branch `m8-billing`. Not online.** What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
+- Payments were only tried with a pretend Stripe on this computer. The real one is still to be tried, first in its test mode.
+- Tested with three people logged in at once (an admin, a captain and a plain member): the trial, its end, the 3 extra days, the pause, paying, extra places, splitting, a refund, a second team with no trial, and a team that never pays.
+- Stripe's confirmation arriving late, three times, or only later: the months are added once, and the page never claims more than it knows. Eight at the same moment also add them once.
+- Without signal: the phone works out the pause by itself, and an answer that arrives after it is refused and explained.
+- The app that's online today works with the new database, with billing off.
+- The app and the database give the same dates and prices for every day of three years.
+
 ## Not in the MVP
 
-- **v2:** billing, as milestone M8 (Stripe Checkout with card and MB WAY, the trial actually enforced, extra places, the €10 split shown to members). The rules and the order of work: [BILLING.md](BILLING.md).
+- **v2:** billing, as milestone M8 (above).
 - **v3:** matches against other teams, results, scorers and player stats.
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).

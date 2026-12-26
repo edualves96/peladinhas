@@ -19,3 +19,13 @@ Pushes are real: they go through Google, Apple or Mozilla to the browser you tur
 `npx supabase db reset` makes a new key pair, so open the app once afterwards and each browser signs up again.
 
 Going live is step 10 of [HOSTED-SETUP.md](../docs/HOSTED-SETUP.md).
+
+## Payments on this computer
+
+How they work is in [ARCHITECTURE.md](../docs/ARCHITECTURE.md#billing-m8). No money, account or real key is involved.
+
+1. Copy the `STRIPE_*` lines of `functions/.env.example` to `functions/.env`, and run `npx supabase functions serve --env-file supabase/functions/.env`.
+2. Run `npm run pretend-stripe`. http://localhost:8898 lists what was paid, with a button to give it back.
+3. Switch billing on in the local database: `update private.billing set launch_at = now();`. Set it back to `null` when you're done: the tests expect it off.
+
+To see what the app does when Stripe's message is late, repeated or lost, open http://localhost:8898/messages?are=late (or `twice`, `never`, `normal`).
