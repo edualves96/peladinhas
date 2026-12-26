@@ -122,7 +122,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a short game gets filled by someone from outside the group.
 
-**Status (2026-12-26): built and tested on this computer, not live yet.**
+**Status (2026-12-26): the live alert sender and database are ready. The app itself goes live when the M6 pull request is merged** (step 13 of [HOSTED-SETUP.md](HOSTED-SETUP.md)). Still to check on a real phone: marking a pitch on the map, and an invite alert.
 - Tested with four people logged in at once on the local database, three of them without a team: marking the pitch, choosing an area, searching, inviting, accepting, arriving too late, dropping out, coming back, being removed, and paying their own part. Then with someone who has a team of their own.
 - Tested without signal, with the map or the address search down, and with the location refused.
 - The alerts were delivered to simulated phones.
