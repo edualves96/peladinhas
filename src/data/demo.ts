@@ -1,5 +1,6 @@
 import { getDemoApi } from '@/demo/api'
 import type { GamesApi } from './games'
+import type { MatchesApi } from './matches'
 import type { MoneyApi } from './money'
 import type { PlanApi } from './plan'
 import type { PlayersApi } from './players'
@@ -39,6 +40,22 @@ export const demoGames = (): GamesApi => {
     removeGuest: (guestId) => demo.removeGuest(guestId),
     getRatings: () => demo.getRatings(),
     setSides: (gameId, bibs, noBibs) => demo.setSides(gameId, bibs, noBibs),
+  }
+}
+
+/** The demo has no other teams to play against, so its screens don't offer it. */
+export const demoMatches = (): MatchesApi => {
+  const refused = () => Promise.reject(new RefusedError('not_allowed'))
+  return {
+    create: refused,
+    update: refused,
+    answerChange: refused,
+    withdrawChange: refused,
+    getPastOpponents: () => Promise.resolve([]),
+    getChallenge: () => Promise.resolve({ state: 'not_found' }),
+    accept: refused,
+    decline: refused,
+    getMyChallenges: () => Promise.resolve([]),
   }
 }
 

@@ -77,6 +77,7 @@ function Alert({ alert, isNew }: { alert: AlertVM; isNew: boolean }) {
   if (alert.eventId) return <Link to="/jogo/$eventId" params={{ eventId: alert.eventId }} {...link} />
   if (alert.pollId) return <Link to="/sondagem/$pollId" params={{ pollId: alert.pollId }} {...link} />
   if (alert.expenseId) return <Link to="/pagamentos/$paymentId" params={{ paymentId: alert.expenseId }} {...link} />
+  if (alert.challenge) return <Link to="/desafio/$code" params={{ code: alert.challenge }} {...link} />
   // A Gestor isn't in the team, so theirs opens in the dashboard.
   if (alert.planTeamId && alert.type === 'plan_requested') return <Link to="/gestor/equipas/$teamId" params={{ teamId: alert.planTeamId }} {...link} />
   if (alert.planTeamId) return <Link to="/plano/$teamId" params={{ teamId: alert.planTeamId }} {...link} />

@@ -9,6 +9,7 @@ import { isGamePaused } from '@/data/plan'
 import { useGames, useMyTeams, useTeamData, useTeamPlan } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
 import { GuestPayments } from '@/features/money/GuestPayments'
+import { MyChallenges } from '@/features/match/MyChallenges'
 import { MoneyCard } from '@/features/money/PaymentsPage'
 import { BellLink } from '@/features/notifications/BellLink'
 import { PushPrompt } from '@/features/notifications/PushSettings'
@@ -55,6 +56,7 @@ function WithTeam() {
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="flex flex-col gap-3">
           <PlanNotice teamId={team.id} />
+          {!IS_DEMO && <MyChallenges />}
           <MyInvites />
           {next ? (
             <NextGameCard game={next} teamId={team.id} />
@@ -119,12 +121,14 @@ function NextGameCard({ game, teamId }: { game: GameVM; teamId: string }) {
           <div className="text-[11px] font-semibold text-muted">{monthShort(game.startsAt)}</div>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[17px] font-semibold">
+          {game.match && <div className="break-words text-[17px] font-bold leading-tight">{t('match.against', { opponent: game.match.opponent })}</div>}
+          <div className={game.match ? 'mt-0.5 text-[15px] font-semibold' : 'text-[17px] font-semibold'}>
             {time(game.startsAt)} · {game.venue.name}
           </div>
           {details && <div className="mt-0.5 text-[13px] text-muted">{details}</div>}
         </div>
       </div>
+      <ChangeWaiting game={game} />
       <AnswerPanel game={game} countLabel={t('teamHome.confirmedOf', { min: game.minPlayers })} breakdown paused={isGamePaused(plan, game.startsAt)} />
       <Link
         to="/jogo/$eventId"
@@ -147,8 +151,8 @@ function LaterGame({ game }: { game: GameVM }) {
         <div className="font-display text-2xl font-bold leading-none">{dayOfMonth(game.startsAt)}</div>
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`text-[15px] font-semibold ${game.cancelled ? 'text-muted line-through' : ''}`}>
-          {t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · {time(game.startsAt)}
+        <div className={`break-words text-[15px] font-semibold ${game.cancelled ? 'text-muted line-through' : ''}`}>
+          {game.match ? t('match.against', { opponent: game.match.opponent }) : t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · {time(game.startsAt)}
         </div>
         <div className="mt-0.5 truncate text-xs text-muted">
           {game.cancelled ? (
@@ -157,10 +161,18 @@ function LaterGame({ game }: { game: GameVM }) {
             t('teamHome.eventLine', { venue: game.venue.name, going: tally(game).going, mine: t(`teamHome.mine.${myStatus(game) ?? 'none'}`) })
           )}
         </div>
+        <ChangeWaiting game={game} />
       </div>
       <IconChevron className="text-muted" />
     </Link>
   )
+}
+
+/** For the captain and the admin: the other team wants another day, time or pitch, and waits for an answer. */
+function ChangeWaiting({ game }: { game: GameVM }) {
+  const { t } = useTranslation()
+  if (!game.match?.change || game.match.change.mine) return null
+  return <div className="mt-0.5 text-[13px] font-semibold text-accent">{t('match.changeWaiting')}</div>
 }
 
 /** While the team is still too small for a 5-a-side, points to the invite. */

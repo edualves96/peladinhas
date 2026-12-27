@@ -12,8 +12,11 @@ import { DAYS_MONDAY_FIRST } from '@/lib/format'
 
 const THURSDAY = 3
 
-/** A new team. Whoever creates it is admin and captain. The demo also asks for its weekly game, to show it all in one go. */
-export function CreateTeamPage() {
+/**
+ * A new team. Whoever creates it is admin and captain. The demo also asks for its weekly game, to show it all in one go.
+ * With `challenge`, someone without a team opened that link: they go back to it once they have one.
+ */
+export function CreateTeamPage({ challenge }: { challenge?: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const mine = useMyTeams()
@@ -48,7 +51,7 @@ export function CreateTeamPage() {
     create.mutate([{ name, city, game }], {
       onSuccess: (teamId) => {
         switchTeam(teamId)
-        void navigate({ to: '/equipa', replace: true })
+        void navigate(challenge && !IS_DEMO ? { to: '/desafio/$code', params: { code: challenge }, replace: true } : { to: '/equipa', replace: true })
       },
     })
   }
@@ -68,6 +71,7 @@ export function CreateTeamPage() {
   return (
     <DetailScreen header={header}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {challenge && <Notice>{t('challenge.afterTeam')}</Notice>}
         <label className={label}>
           {t('newTeam.name')}
           <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={t('newTeam.namePlaceholder')} maxLength={40} autoComplete="off" autoFocus />

@@ -20,7 +20,11 @@ export function RootLayout() {
   const online = useOnline()
   // What to say above the login to someone who opened a link without being logged in.
   const hint = useRouterState({
-    select: ({ location }) => (location.pathname.startsWith('/convite/') ? 'login.invited' : location.pathname.startsWith('/plano/') && 'pagamento' in location.search ? 'plan.returned' : null),
+    select: ({ location: { pathname, search } }) => {
+      if (pathname.startsWith('/convite/')) return 'login.invited'
+      if (pathname.startsWith('/desafio/') || (pathname === '/equipa/nova' && 'desafio' in search)) return 'login.challenged'
+      return pathname.startsWith('/plano/') && 'pagamento' in search ? 'plan.returned' : null
+    },
   })
 
   return (
@@ -71,10 +75,10 @@ function Alerts({ userId }: { userId: string }) {
 }
 
 /**
- * An invite, which is waiting right after the login. Or back from paying for the plan: a phone may open that in
+ * An invite or a challenge, which is waiting right after the login. Or back from paying for the plan: a phone may open that in
  * its browser, where they were never logged in, and it has to be clear that the payment is safe.
  */
-function LoginHint({ text }: { text: 'login.invited' | 'plan.returned' }) {
+function LoginHint({ text }: { text: 'login.invited' | 'login.challenged' | 'plan.returned' }) {
   const { t } = useTranslation()
   return <p className="m-0 rounded-xl border border-accent bg-surface-2 px-3.5 py-3 text-center text-sm font-semibold text-ink">{t(text)}</p>
 }

@@ -5,6 +5,7 @@ import { useCurrentProfile } from '@/app/profileContext'
 import { Panel, TabScreen } from '@/components/bits'
 import { IconChevron } from '@/components/icons'
 import { ErrorText, Logo, SecondaryButton, TextInput } from '@/components/ui'
+import { challengeCodeIn } from '@/data/matches'
 import { normaliseCode } from '@/data/teams'
 import { useMatchSettings } from '@/data/queries'
 import { GuestPayments } from '@/features/money/GuestPayments'
@@ -23,6 +24,9 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
 
   function openInvite(event: FormEvent) {
     event.preventDefault()
+    // Someone may paste another team's challenge here.
+    const challenge = IS_DEMO ? null : challengeCodeIn(code)
+    if (challenge) return void navigate({ to: '/desafio/$code', params: { code: challenge } })
     const clean = normaliseCode(code)
     setError(!clean)
     if (clean) void navigate({ to: '/convite/$code', params: { code: clean } })

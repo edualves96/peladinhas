@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, Navigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
@@ -21,6 +21,8 @@ export function SidesPage({ eventId }: { eventId: string }) {
 
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, team, role } = detail.data
+  // Against another team, the whole team is one side.
+  if (game.match) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
   const now = answering(game)
   if (!role.isStaff || now === 'cancelled' || now === 'over') {
     return (
