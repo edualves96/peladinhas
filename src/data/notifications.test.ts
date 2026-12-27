@@ -8,6 +8,38 @@ const game: AlertPayload = {
 }
 
 describe('alertText', () => {
+  it('says who a match is against', () => {
+    const match = { ...game, opponent: 'Domingueiros' }
+    expect(alertText('event_created', match).title).toBe('Quintas FC: novo jogo contra Domingueiros')
+    expect(alertText('event_changed', { ...match, was_starts_at: '2026-12-23T21:00:00+00:00', was_venue: 'Campo do Bairro' }).title).toBe('Quintas FC: jogo contra Domingueiros mudou de dia')
+    expect(alertText('event_cancelled', { ...match, by_opponent: true })).toEqual({
+      title: 'Quintas FC: jogo contra Domingueiros cancelado',
+      body: 'Era qui 24 dez, 21:00 · Campo do Bairro. Quem cancelou foi a outra equipa.',
+    })
+    expect(alertText('event_cancelled', match).body).toBe('Era qui 24 dez, 21:00 · Campo do Bairro.')
+    expect(alertText('reminder_first', match)).toEqual({ title: 'Vais ao jogo de qui 24 dez?', body: 'Quintas FC × Domingueiros · 21:00. Responde até qua 23 dez, 21:00.' })
+  })
+
+  it('tells captains and admins about challenges and changes', () => {
+    const match = { ...game, opponent: 'Domingueiros' }
+    expect(alertText('match_challenged', { team: 'Quintas FC', opponent: 'Domingueiros', kind: 'game', starts_at: game.starts_at, venue: game.venue, code: 'ABCD2345' })).toEqual({
+      title: 'Desafio: Domingueiros × Quintas FC',
+      body: 'Qui 24 dez, 21:00 · Campo do Bairro. Aceitas?',
+    })
+    expect(alertText('match_accepted', match)).toEqual({ title: 'Desafio aceite: Quintas FC × Domingueiros', body: 'Qui 24 dez, 21:00 · Campo do Bairro. O jogo já está nas duas equipas.' })
+    expect(alertText('match_declined', match).title).toBe('Desafio recusado: Quintas FC × Domingueiros')
+    const change = { ...match, new_starts_at: '2026-12-25T20:00:00+00:00', new_venue: 'Campo Novo' }
+    expect(alertText('match_change_proposed', change)).toEqual({
+      title: 'Pedido para mudar: Quintas FC × Domingueiros',
+      body: 'Passava para sex 25 dez, 20:00 · Campo Novo. Está marcado para qui 24 dez, 21:00 · Campo do Bairro. Aceitas?',
+    })
+    expect(alertText('match_change_declined', change)).toEqual({
+      title: 'Mudança recusada: Quintas FC × Domingueiros',
+      body: 'Continua marcado para qui 24 dez, 21:00 · Campo do Bairro. O pedido era sex 25 dez, 20:00 · Campo Novo.',
+    })
+    expect(alertText('match_left', match).body).toContain('o jogo de qui 24 dez, 21:00 continua marcado')
+  })
+
   it('announces a game', () => {
     expect(alertText('event_created', game)).toEqual({ title: 'Quintas FC: novo jogo', body: 'Qui 24 dez, 21:00 · Campo do Bairro. Vais?' })
     expect(alertText('event_created', { ...game, kind: 'training' }).title).toBe('Quintas FC: novo treino')
@@ -147,6 +179,7 @@ describe('alertText', () => {
     expect(alertPath('expense_created', null, null, 'pay')).toBe('/pagamentos/pay')
     expect(alertPath('plan_ending', null, null, null, 'team')).toBe('/plano/team')
     expect(alertPath('plan_activated', null, null, null, 'team')).toBe('/plano/team')
+    expect(alertPath('match_challenged', null, null, null, undefined, 'ABCD2345')).toBe('/desafio/ABCD2345')
     expect(alertPath('push_on', null)).toBe('/notificacoes')
   })
 

@@ -29,8 +29,14 @@ export type AlertType =
   | 'plan_paused'
   | 'plan_requested'
   | 'plan_activated'
+  | 'match_challenged'
+  | 'match_accepted'
+  | 'match_declined'
+  | 'match_change_proposed'
+  | 'match_change_declined'
+  | 'match_left'
 
-/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, or by private.queue_plan_reminders(), private.request_plan() and private.activate_plan() for the plan. */
+/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, by private.challenge_payload() for a challenge, or by private.queue_plan_reminders(), private.request_plan() and private.activate_plan() for the plan. */
 export interface AlertPayload {
   team?: string
   /** 'plan' is only for a payment: the cost of the plan, split like the pitch's. */
@@ -76,6 +82,15 @@ export interface AlertPayload {
   packs?: number
   cents?: number
   free?: boolean
+  /** Matches only: the other team, and whether they were the ones who cancelled. */
+  opponent?: string | null
+  by_opponent?: boolean
+  /** A challenge's link, for the team that gets it. */
+  code?: string
+  /** What the other team wants to change it to, and which proposal that is. */
+  new_starts_at?: string
+  new_venue?: string
+  proposal?: string
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -165,11 +180,15 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   const start = when(starts_at)
   const place = `${start.day}, ${start.time} · ${venue}`
   const confirmed = `${going} ${going === 1 ? 'confirmado' : 'confirmados'}, mínimo ${min}.`
+  const { opponent } = payload
+  /** "Quintas FC", or "Quintas FC × Domingueiros" when it's a match. */
+  const teams = opponent ? `${team} × ${opponent}` : team
+  const against = opponent ? ` contra ${opponent}` : ''
   const until = deadline === starts_at ? 'Responde antes do início.' : `Responde até ${when(deadline).day}, ${when(deadline).time}.`
 
   switch (type) {
     case 'event_created': {
-      if (!weekly) return { title: `${team}: novo ${game}`, body: `${capital(place)}. Vais?` }
+      if (!weekly) return { title: `${team}: novo ${game}${against}`, body: `${capital(place)}. Vais?` }
       const every = start.weekday === 0 || start.weekday === 6 ? 'todos os' : 'todas as'
       return { title: `${team}: ${game} ${every} ${WEEKDAYS_PLURAL[start.weekday]}`, body: `Começa ${place}. Vais?` }
     }
@@ -180,26 +199,26 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       const what = [was.day !== start.day ? 'dia' : newTime && 'hora', newPlace && 'campo'].filter(Boolean).join(' e de ')
       const before = [was.day !== start.day ? `${was.day}, ${was.time}` : newTime && was.time, newPlace && payload.was_venue].filter(Boolean).join(' · ')
       return {
-        title: `${team}: ${weekly ? `os ${game}s mudaram` : `${game} mudou`} de ${what}`,
+        title: `${team}: ${weekly ? `os ${game}s mudaram` : `${game}${against} mudou`} de ${what}`,
         // Answers already given still count, so whoever can't make the new time has to say so.
         body: `${weekly ? 'A partir de' : 'Agora:'} ${place}. Antes: ${before}.${newTime ? ' Confirma se vais.' : ''}`,
       }
     }
     case 'event_cancelled':
-      return { title: `${team}: ${game} cancelado`, body: `Era ${place}.` }
+      return { title: `${team}: ${game}${against} cancelado`, body: `Era ${place}.${payload.by_opponent ? ` Quem cancelou foi a outra equipa.` : ''}` }
     case 'event_restored':
-      return { title: `${team}: afinal há ${game}`, body: `Volta a estar marcado: ${place}.` }
+      return { title: `${team}: afinal há ${game}${against}`, body: `Volta a estar marcado: ${place}.` }
     case 'reminder_first':
-      return { title: `Vais ao ${game} de ${start.day}?`, body: `${team} · ${start.time}. ${until}` }
+      return { title: `Vais ao ${game} de ${start.day}?`, body: `${teams} · ${start.time}. ${until}` }
     case 'reminder_last':
-      return { title: `Última chamada: vais ao ${game} de ${start.day}?`, body: `${team} · ${start.time}. ${until}` }
+      return { title: `Última chamada: vais ao ${game} de ${start.day}?`, body: `${teams} · ${start.time}. ${until}` }
     case 'reminder_manual':
-      return { title: `Vais ao ${game} de ${start.day}?`, body: `${team} · ${start.time}. Estão à espera da tua resposta.` }
+      return { title: `Vais ao ${game} de ${start.day}?`, body: `${teams} · ${start.time}. Estão à espera da tua resposta.` }
     case 'players_missing': {
       const missing = Math.max(1, min - going)
       return {
         title: `${missing === 1 ? 'Falta' : 'Faltam'} ${missing} para o ${game} de ${start.day}`,
-        body: `${team} · ${start.time}. ${confirmed}`,
+        body: `${teams} · ${start.time}. ${confirmed}`,
       }
     }
     case 'player_invited':
@@ -227,11 +246,28 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       const what = [gone.length > 0 && `Já não ${gone.length === 1 ? 'vai' : 'vão'}: ${list(gone)}.`, no_side.length > 0 && `Sem equipa: ${list(no_side)}.`].filter(Boolean).join(' ')
       return { title: `As equipas do ${game} de ${start.day} precisam de um acerto`, body: `${team} · ${start.time}. ${what}` }
     }
+    // Without verbs for the other team: its name may be "Domingueiros" or "Quintas FC".
+    case 'match_challenged':
+      return { title: `Desafio: ${opponent} × ${team}`, body: `${capital(place)}. Aceitas?` }
+    case 'match_accepted':
+      return { title: `Desafio aceite: ${teams}`, body: `${capital(place)}. O jogo já está nas duas equipas.` }
+    case 'match_declined':
+      return { title: `Desafio recusado: ${teams}`, body: `${capital(place)}. Podes mandar o link a outra equipa.` }
+    case 'match_change_proposed':
+    case 'match_change_declined': {
+      const next = when(payload.new_starts_at ?? starts_at)
+      const wanted = `${next.day}, ${next.time} · ${payload.new_venue ?? venue}`
+      return type === 'match_change_proposed'
+        ? { title: `Pedido para mudar: ${teams}`, body: `Passava para ${wanted}. Está marcado para ${place}. Aceitas?` }
+        : { title: `Mudança recusada: ${teams}`, body: `Continua marcado para ${place}. O pedido era ${wanted}.` }
+    }
+    case 'match_left':
+      return { title: `${teams}: a outra equipa fechou`, body: `Já não está na 5aside, mas o jogo de ${start.day}, ${start.time} continua marcado. Confirma com eles se ainda se joga.` }
   }
 }
 
 /** Where a tap leads, inside the app. */
-export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string) =>
+export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string, challenge?: string) =>
   eventId
     ? `/jogo/${eventId}`
     : pollId
@@ -241,4 +277,6 @@ export const alertPath = (type: AlertType, eventId: string | null, pollId?: stri
         : planTeamId
           ? // A Gestor isn't in the team, so theirs opens in the dashboard.
             type === 'plan_requested' ? `/gestor/equipas/${planTeamId}` : `/plano/${planTeamId}`
-          : '/notificacoes'
+          : challenge
+            ? `/desafio/${challenge}`
+            : '/notificacoes'

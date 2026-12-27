@@ -66,7 +66,8 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   if (!text) return { id, outcome: 'failed', error: `unknown type: ${type}` }
   const { title, body } = text
   const plan_team = item.payload.team_id
-  const path = alertPath(type, event_id, poll_id, expense_id, plan_team)
+  const challenge = item.payload.code
+  const path = alertPath(type, event_id, poll_id, expense_id, plan_team, challenge)
 
   // Either an email or a notification, except for the plan: that goes both ways. The email goes first, because
   // it's the one that can be tried again without arriving twice.
@@ -79,7 +80,7 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
 
   // A newer alert about the same game, poll or payment takes the older one's place on the lock screen.
   // Except what says something else: who's missing, which side someone is on, and what each player answered.
-  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
+  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? challenge ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
   const urgent = !['event_created', 'poll_created', 'expense_created'].includes(type)
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)
