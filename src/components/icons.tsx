@@ -125,6 +125,12 @@ export const IconLink = (p: IconProps) => (
     <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   </Icon>
 )
+export const IconChart = (p: IconProps) => (
+  <Icon size={22} {...p}>
+    <path d="M4 20h16M7 20v-7M12 20V5M17 20v-10" />
+  </Icon>
+)
+
 export const IconBell = (p: IconProps) => (
   <Icon size={20} {...p}>
     <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />

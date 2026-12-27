@@ -11,7 +11,7 @@ delete from private.plan_payments;
 delete from private.trials;
 delete from private.push_subscriptions;
 delete from vault.secrets where name = 'notifications_url';
-update private.billing set launch_at = null;
+update private.billing set launch_at = null, online_payments = true;
 
 -- Ana is admin, Bruno is captain, Carla and Diogo are members. The others come and go.
 insert into auth.users (id, email)
@@ -137,7 +137,7 @@ select pg_temp.new_team('t', 1);
 select pg_temp.join('t', 2), pg_temp.join('t', 3), pg_temp.join('t', 4);
 select public.set_captain(pg_temp.id('t'), pg_temp.uid(2));
 select pg_temp.time_is(0);
-select is(pg_temp.plan('t', 1) - array['team', 'last_day'], '{"is_admin": true, "on": false, "free": false, "launch_day": null, "on_trial": true, "packs": 0, "places": 15, "members": 4, "pack_months": null, "packs_ahead": 0, "payments": []}'::jsonb,
+select is(pg_temp.plan('t', 1) - array['team', 'last_day'], '{"is_admin": true, "on": false, "free": false, "launch_day": null, "on_trial": true, "packs": 0, "places": 15, "members": 4, "pack_months": null, "packs_ahead": 0, "payments": [], "online": true, "request": null}'::jsonb,
   'switched off, a team whose 15 days are long gone has nothing to pay');
 select is(public.new_team_plan(), 'off', 'and a new team neither');
 select throws_ok($$ select public.start_plan_payment(pg_temp.id('t'), 1, 0, true) $$, 'P0001', 'plan_off', 'nothing can be paid');
@@ -270,7 +270,7 @@ select lives_ok($$ select public.set_rsvp(pg_temp.id('invited'), 'going') $$, 'a
 select is(pg_temp.plan('t', 3) -> 'payments', 'null'::jsonb, 'a member doesn''t see the payments');
 select is(pg_temp.plan('t', 3) ->> 'last_day', '2037-04-03', 'but sees until when');
 select pg_temp.act_as(1);
-select is((pg_temp.plan('t', 1) -> 'payments' -> 0) - array['id', 'paid_at'], '{"months": 1, "packs": 0, "cents": 1000, "from_day": "2037-03-04", "to_day": "2037-04-03", "refunded_cents": null, "payer": "Ana", "is_mine": true, "expense_id": null}'::jsonb, 'the admin does');
+select is((pg_temp.plan('t', 1) -> 'payments' -> 0) - array['id', 'paid_at'], '{"months": 1, "packs": 0, "cents": 1000, "from_day": "2037-03-04", "to_day": "2037-04-03", "refunded_cents": null, "payer": "Ana", "is_mine": true, "expense_id": null, "by_hand": false}'::jsonb, 'the admin does');
 
 -- Paying early, and in the 3 extra days.
 select pg_temp.time_is(40);

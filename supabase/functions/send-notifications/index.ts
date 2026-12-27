@@ -66,13 +66,13 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   if (!text) return { id, outcome: 'failed', error: `unknown type: ${type}` }
   const { title, body } = text
   const plan_team = item.payload.team_id
-  const path = alertPath(event_id, poll_id, expense_id, plan_team)
+  const path = alertPath(type, event_id, poll_id, expense_id, plan_team)
 
   // Either an email or a notification, except for the plan: that goes both ways. The email goes first, because
   // it's the one that can be tried again without arriving twice.
   let emailed: Result | undefined
   if (email) {
-    const sent = await sendEmail(id, email, title, body, path, !!plan_team)
+    const sent = await sendEmail(id, email, title, body, path, type === 'plan_requested' ? 'request' : plan_team ? 'plan' : 'alert')
     emailed = sent.result === 'sent' ? { id, outcome: 'email' } : { id, outcome: sent.result === 'retry' ? 'retry' : 'failed', error: sent.error }
     if (devices.length === 0 || emailed.outcome === 'retry') return emailed
   }

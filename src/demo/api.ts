@@ -557,6 +557,8 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       isAdmin: role.isAdmin,
       on: true,
       free: false,
+      online: true,
+      request: null,
       launchDay: null,
       onTrial: periods.length === 0,
       lastDay,
@@ -568,7 +570,7 @@ export function createDemoApi(store: DemoStore = getDemoStore()) {
       payments: role.isAdmin
         ? periods.map(({ payment: p, from, to }) => ({
             id: p.id, paidAt: p.paid_at, months: p.months, packs: p.packs, cents: p.cents, fromDay: from, toDay: to, refundedCents: null,
-            payer: name(db, p.payer_id), isMine: p.payer_id === userId, expenseId: db.expenses.find((x) => x.plan_payment_id === p.id)?.id ?? null,
+            payer: name(db, p.payer_id), isMine: p.payer_id === userId, byHand: false, expenseId: db.expenses.find((x) => x.plan_payment_id === p.id)?.id ?? null,
           })).reverse()
         : null,
     }

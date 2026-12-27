@@ -154,17 +154,26 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a team pays a real month, and it shows in the app.
 
-**Status (2026-12-26): built. The database and the functions are online, switched off; the app follows when the `m8-billing` pull request is merged.** What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
+**Status (2026-12-26): online, switched off.** Pull request 12 is merged and https://5aside.site runs it. What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
 - Payments were only tried with a pretend Stripe on this computer. The real one is still to be tried, first in its test mode.
 - Tested with three people logged in at once (an admin, a captain and a plain member): the trial, its end, the 3 extra days, the pause, paying, extra places, splitting, a refund, a second team with no trial, and a team that never pays.
 - Stripe's confirmation arriving late, three times, or only later: the months are added once, and the page never claims more than it knows. Eight at the same moment also add them once.
 - Without signal: the phone works out the pause by itself, and an answer that arrives after it is refused and explained.
-- The app that's online today works with the new database, with billing off.
+- The app from before M8 works with the new database, with billing off.
 - The app and the database give the same dates and prices for every day of three years.
+
+## M9 — The Gestor dashboard
+
+- A page for the people who run the app: the numbers, every team's plan, activating and ending plans by hand, and a record of who did what.
+- "Pedir ativação" for team admins while payments by Stripe are off. So the plan can be launched without Stripe.
+
+**Done when:** a team asks for a plan, the owner activates it in the dashboard, and the team's admin gets the alert.
+
+**Status (2026-12-27): built and tested on this computer. The sender and the database are online, and the owner is set. The app still has to be merged, so nobody sees the dashboard yet.** The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
 
 ## Not in the MVP
 
-- **v2:** billing, as milestone M8 (above).
+- **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams, results, scorers and player stats.
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).

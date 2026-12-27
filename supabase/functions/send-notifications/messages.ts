@@ -27,8 +27,10 @@ export type AlertType =
   | 'plan_trial_ending'
   | 'plan_ending'
   | 'plan_paused'
+  | 'plan_requested'
+  | 'plan_activated'
 
-/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, or by private.queue_plan_reminders() for the plan. */
+/** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, or by private.queue_plan_reminders(), private.request_plan() and private.activate_plan() for the plan. */
 export interface AlertPayload {
   team?: string
   /** 'plan' is only for a payment: the cost of the plan, split like the pitch's. */
@@ -68,6 +70,12 @@ export interface AlertPayload {
   /** The plan only: which team, and its last day ("2027-02-16"). */
   team_id?: string
   last_day?: string
+  /** Whether the team can pay online. When it can't, it asks for the plan in the app. Missing in alerts from before M9. */
+  online?: boolean
+  /** What was asked for or activated, besides the months: packs of 5 extra places, how much, or free for good. */
+  packs?: number
+  cents?: number
+  free?: boolean
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -101,6 +109,12 @@ const euros = (cents: number) => `€${cents % 100 === 0 ? cents / 100 : (cents 
 /** "Carla", "Carla e Zé", "Carla, Eva e Zé" */
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : (names[0] ?? ''))
 
+/** "3 meses, +5 lugares" */
+const bought = ({ months = 0, packs = 0 }: AlertPayload) => [months > 0 && `${months} ${months === 1 ? 'mês' : 'meses'}`, packs > 0 && `+${packs * 5} lugares`].filter(Boolean).join(', ')
+
+/** "16 fev": without the weekday, because "acabam ter" reads as something else. Noon is the same day in any time zone. */
+const shortDay = (day: string) => when(`${day}T12:00:00Z`).day.split(' ').slice(1).join(' ')
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function alertText(type: AlertType, payload: AlertPayload): { title: string; body: string } {
@@ -128,13 +142,23 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     return { title: `${team}: ${debt}`, body: `${capital(pitch)}${guests === 0 ? '' : plays ? ` (tu + ${brought})` : ` (${brought})`}. Quando pagares, ${paid}` }
   }
   if (type === 'plan_trial_ending' || type === 'plan_ending' || type === 'plan_paused') {
-    const { team, last_day = '' } = payload
-    // "16 fev": without the weekday, because "acabam ter" reads as something else. Noon is the same day in any time zone.
-    const last = when(`${last_day}T12:00:00Z`).day.split(' ').slice(1).join(' ')
-    if (type === 'plan_paused') return { title: `${team}: a equipa está em pausa`, body: `O plano acabou a ${last}. Continuam a ver tudo e nada foi apagado. Paga para voltarem a marcar jogos e a responder.` }
+    const { team, last_day = '', online = true } = payload
+    const last = shortDay(last_day)
+    if (type === 'plan_paused')
+      return { title: `${team}: a equipa está em pausa`, body: `O plano acabou a ${last}. Continuam a ver tudo e nada foi apagado. ${online ? 'Paga' : 'Pede a ativação na app'} para voltarem a marcar jogos e a responder.` }
     const otherwise = 'Sem isso, ainda há 3 dias a funcionar e depois a equipa fica em pausa.'
-    if (type === 'plan_trial_ending') return { title: `${team}: os dias grátis acabam a ${last}`, body: `Para continuar são €10 por mês, pela equipa toda. ${otherwise}` }
-    return { title: `${team}: o plano acaba a ${last}`, body: `Nada é cobrado sozinho. Para continuar, paga mais meses. ${otherwise}` }
+    if (type === 'plan_trial_ending') return { title: `${team}: os dias grátis acabam a ${last}`, body: `Para continuar são €10 por mês, pela equipa toda.${online ? '' : ' Pede a ativação na app.'} ${otherwise}` }
+    return { title: `${team}: o plano acaba a ${last}`, body: `Nada é cobrado sozinho. Para continuar, ${online ? 'paga mais meses' : 'pede mais meses na app'}. ${otherwise}` }
+  }
+  if (type === 'plan_requested') {
+    return { title: `${payload.team}: pedem ${bought(payload)}`, body: `${payload.by} pediu o plano: ${euros(payload.cents ?? 0)}. Combina o pagamento por email e depois ativa-o no painel.` }
+  }
+  if (type === 'plan_activated') {
+    const { team, months = 0, last_day = '', cents = 0, free = false } = payload
+    if (free) return { title: `${team}: a equipa ficou grátis`, body: 'A partir de agora não paga a 5aside. Não tens de fazer mais nada.' }
+    const split = cents > 0 ? ' Se quiseres, divide o valor pela equipa na app.' : ''
+    if (months === 0) return { title: `${team}: ${bought(payload)} até ${shortDay(last_day)}`, body: `Já podes convidar mais gente.${split}` }
+    return { title: `${team}: plano ativo até ${shortDay(last_day)}`, body: `Ficou ativado: ${bought(payload)}.${split}` }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
@@ -207,5 +231,14 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
 }
 
 /** Where a tap leads, inside the app. */
-export const alertPath = (eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string) =>
-  eventId ? `/jogo/${eventId}` : pollId ? `/sondagem/${pollId}` : expenseId ? `/pagamentos/${expenseId}` : planTeamId ? `/plano/${planTeamId}` : '/notificacoes'
+export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string) =>
+  eventId
+    ? `/jogo/${eventId}`
+    : pollId
+      ? `/sondagem/${pollId}`
+      : expenseId
+        ? `/pagamentos/${expenseId}`
+        : planTeamId
+          ? // A Gestor isn't in the team, so theirs opens in the dashboard.
+            type === 'plan_requested' ? `/gestor/equipas/${planTeamId}` : `/plano/${planTeamId}`
+          : '/notificacoes'

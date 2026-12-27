@@ -89,6 +89,8 @@ Last updated 2026-12-25.
 
 What was filled in while building it, to be confirmed by the owner, is in [BILLING.md](BILLING.md#details-filled-in-while-planning-and-building).
 
+**The Gestor dashboard (decided by the owner, 2026-12-26).** For now nobody pays online, so the people who run the app activate plans by hand, in a page only they see. The owner chooses who they are. The seven rules, and what was filled in while building it, are in [GESTOR.md](GESTOR.md).
+
 ## Pitch money
 
 **The five rules (decided by the owner, 2026-12-25):**

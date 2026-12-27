@@ -95,10 +95,21 @@ All of it is in `private`: the app only sees what `team_plan()` answers.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `private.billing` | `launch_at` | One row, the switch. Empty: nobody pays |
-| `private.team_billing` | `team_id`, `free`, `testing` | Teams that are different |
+| `private.billing` | `launch_at`, `online_payments` | One row, the two switches. No launch day: nobody pays. `online_payments` off: plans are activated by hand (M9) |
+| `private.team_billing` | `team_id`, `free`, `testing`, `packs` | Teams that are different. `packs`: the extra places of one that's free for good |
 | `private.trials` | `user_id`, `team_id` | Who has had their free trial. It survives closing the team, except before the launch |
-| `private.plan_payments` | `id`, `team_id`, `payer_id`, `months`, `packs`, `amount_cents`, `consent_at`, `paid_at`, `refunded_at`, `refunded_cents`, Stripe's ids | Each payment, started or done. It outlives the team and the account, for the invoices |
+| `private.plan_payments` | `id`, `team_id`, `payer_id`, `months`, `packs`, `amount_cents`, `consent_at`, `paid_at`, `refunded_at`, `refunded_cents`, `by_hand`, Stripe's ids | Each payment, started or done, by Stripe or by hand. It outlives the team and the account, for the invoices |
+
+### The Gestor dashboard (M9)
+
+Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `private.managers` | `user_id`, `is_owner` | Who runs the app. Only one owner, set by hand |
+| `private.plan_ends` | `team_id`, `ended_at` | When a Gestor ended a team's plan. What the team had until then stops that day |
+| `private.plan_requests` | `id`, `team_id`, `user_id`, `months`, `packs`, `closed_at`, `outcome` | What teams asked for while they can't pay online. One open per team |
+| `private.manager_log` | `manager_name`, `action`, `team_name`, `months`, `packs`, `cents`, `note` | Who did what. It outlives the team and the Gestor |
 
 ## Security (Row Level Security)
 
@@ -128,7 +139,9 @@ All of it is in `private`: the app only sees what `team_plan()` answers.
 | Accept, decline, or drop out later | The invited player, until the game starts |
 | Pay for the plan, see what was paid | Admin |
 | See until when the team is paid | Its members |
-| Split a payment for the plan | Whoever paid it, while they're in the team |
+| Split a payment for the plan | Whoever paid it, while they're in the team. If a Gestor activated it, the admin of that day |
+| See the app's numbers, every team with its admin's email, and activate or end plans | Gestores |
+| Choose the Gestores | The owner of the app |
 
 - **Invited players read no team tables.** `my_game_invites()` gives them that game: team, who invited them, day, pitch, price, and how many are going, with no names. Once the game is full or the team removes them, only which game it was. `my_guest_payments()` gives them their own part of that pitch, and who to pay.
 - **Grants come first:** new hosted Supabase projects don't expose tables or functions to the app until they're granted. Each migration grants exactly what its own tables and functions need (`grant select, insert, update … to authenticated`, `grant execute … to authenticated`). RLS then picks the rows.
@@ -245,6 +258,14 @@ The rules are in [BILLING.md](BILLING.md).
 4. On a phone, Stripe may come back in the browser instead of the installed app. Someone who isn't logged in there is told that the payment is safe.
 
 **Secrets:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, in the Edge Function secrets, set by the owner. Without them the app says that payments aren't available.
+
+## The Gestor dashboard (M9)
+
+The rules are in [GESTOR.md](GESTOR.md).
+
+- **Being a Gestor has nothing to do with teams.** They can't open a team's page, its polls or its debts, unless they're also in it. The dashboard's functions answer only what the rules allow, and a test lists every field.
+- **Activating by hand writes the same kind of payment as Stripe does**, so `plan_of()` needs no exceptions. `activate_plan()` gets an id made by the app: sending it again after losing the connection counts once.
+- **Two Gestores at the same time:** the changes to a team wait for each other, and one that answers a request that was already settled is refused.
 
 ## Testing and CI
 

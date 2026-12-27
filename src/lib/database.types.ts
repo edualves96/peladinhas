@@ -565,8 +565,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_guest":
+            "activate_plan":
+{ Args: { "p_cents": number,"p_free": boolean,"p_id": string,"p_months": number,"p_note": string,"p_packs": number,"p_request_id"?: string,"p_team_id": string }; Returns: string
+                           },
+"add_guest":
 { Args: { "p_event_id": string,"p_name": string }; Returns: string
+                           },
+"add_manager":
+{ Args: { "p_email": string }; Returns: undefined
                            },
 "answer_player_invite":
 { Args: { "p_accept": boolean,"p_event_id": string }; Returns: string
@@ -591,6 +597,12 @@ isOneToOne: false
                            },
 "delete_expense":
 { Args: { "p_expense_id": string }; Returns: undefined
+                           },
+"dismiss_plan_request":
+{ Args: { "p_request_id": string }; Returns: undefined
+                           },
+"end_plan":
+{ Args: { "p_note": string,"p_team_id": string }; Returns: undefined
                            },
 "find_players":
 { Args: { "p_event_id": string,"p_radius_km": number }; Returns: {
@@ -620,6 +632,23 @@ isOneToOne: false
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"list_managers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"id": string,"is_owner": boolean,"name": string
+            }[]
+                           },
+"manager_log":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"manager_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"manager_team":
+{ Args: { "p_team_id": string }; Returns: Json
+                           },
+"manager_teams":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_game_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "address": string,"cancelled": boolean,"each_cents": number,"ends_at": string,"event_id": string,"going": number,"invited_by": string,"kind": string,"lat": number,"lon": number,"min_players": number,"side": string,"starts_at": string,"status": string,"team": string,"venue": string
@@ -629,6 +658,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "amount_cents": number,"event_id": string,"expense_id": string,"kind": string,"payer": string,"starts_at": string,"status": string,"team": string,"venue": string
             }[]
+                           },
+"my_manager_role":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "new_team_plan":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -654,6 +686,9 @@ isOneToOne: false
 "record_plan_expense":
 { Args: { "p_payment_id": string,"p_user_ids": (string)[] }; Returns: string
                            },
+"refund_by_hand":
+{ Args: { "p_cents": number,"p_note": string,"p_payment_id": string }; Returns: undefined
+                           },
 "refund_plan_payment":
 { Args: { "p_cents": number,"p_payment_intent": string,"p_refunded_at": string }; Returns: string
                            },
@@ -675,11 +710,17 @@ isOneToOne: false
 "remove_guest":
 { Args: { "p_guest_id": string }; Returns: undefined
                            },
+"remove_manager":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "remove_member":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
                            },
 "renew_invite":
 { Args: { "p_team_id": string }; Returns: string
+                           },
+"request_plan":
+{ Args: { "p_consent": boolean,"p_months": number,"p_packs": number,"p_team_id": string }; Returns: undefined
                            },
 "save_match_area":
 { Args: { "p_area": string,"p_lat": number,"p_lon": number }; Returns: undefined

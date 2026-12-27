@@ -1,6 +1,6 @@
 # Billing (M8, the start of v2)
 
-**Status (2026-12-26): built, and tested with a pretend Stripe. The alert sender, the database and the two payment functions are online, switched off; the app follows when the `m8-billing` pull request is merged. Never tried with the real Stripe, not even in its test mode. Still open: how refunds work.**
+**Status (2026-12-26): online, switched off (pull request 12), and tested with a pretend Stripe. Never tried with the real Stripe, not even in its test mode. Still open: how refunds work.**
 
 Decided earlier: €10/month per team, paid by the admin, a 15-day free trial, up to 15 members, extra places in packs of +5, and the app shows each member their share.
 
@@ -121,11 +121,15 @@ All of it is in the database, in a part the app can't reach. Claude changes it w
 ```sql
 -- The launch day. In the future, admins see the announcement. Null switches everything off again.
 update private.billing set launch_at = '2027-02-01 00:00 Europe/Lisbon';
--- A team that never pays.
+-- Whether teams can pay online, with Stripe. While it's false, admins see "Pedir ativação" and a Gestor activates by hand.
+update private.billing set online_payments = true;
+-- A team that never pays. Since M9 this is also in the dashboard ("Para sempre").
 insert into private.team_billing (team_id, free) values ('…', true) on conflict (team_id) do update set free = true;
--- One team that has billing before everyone else, to try it out.
+-- One team that has billing, with Stripe, before everyone else, to try it out.
 insert into private.team_billing (team_id, testing) values ('…', true) on conflict (team_id) do update set testing = true;
 ```
+
+**The two switches are separate since M9.** With a launch day and no Stripe, the trials and the pause work, and every payment is agreed by email and activated by hand in the [Gestor dashboard](GESTOR.md). Stripe can be connected later without changing anything else.
 
 ### Known limits
 
@@ -134,7 +138,9 @@ insert into private.team_billing (team_id, testing) values ('…', true) on conf
 ## Order of work
 
 1. ✅ Build it against a pretend Stripe on this computer (`npm run pretend-stripe`). It refuses what Stripe's docs say the real one refuses, but it isn't the real one.
-2. Put the database (✅), the functions (✅) and the app online, switched off ([HOSTED-SETUP.md](HOSTED-SETUP.md#15-put-billing-online-switched-off), step 15).
+2. ✅ Put the database, the functions and the app online, switched off ([HOSTED-SETUP.md](HOSTED-SETUP.md#15-put-billing-online-switched-off), step 15).
 3. The owner creates the Stripe account. Claude and the owner then try everything in **Stripe's own test mode**, where cards are fake (step 16).
 4. The owner finishes the list above, and pays one real month as a test.
 5. Announce the launch day in the app, and switch it on.
+
+The launch doesn't have to wait for Stripe: with the [Gestor dashboard](GESTOR.md) (M9), step 5 can come first, with payments by hand. Charging by hand is still selling, so the list above still counts, except for what's about Stripe.

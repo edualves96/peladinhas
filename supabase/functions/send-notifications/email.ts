@@ -3,9 +3,12 @@ const appUrl = Deno.env.get('APP_URL') ?? 'https://5aside.site'
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
-/** Alerts about the plan always go by email, to the admin. */
-const WHY_PLAN = 'Recebes este email porque és admin da equipa.'
-const WHY = 'Recebes este email porque não tens as notificações ligadas. Liga-as na app, ou desliga os emails no Perfil.'
+const WHY = {
+  alert: 'Recebes este email porque não tens as notificações ligadas. Liga-as na app, ou desliga os emails no Perfil.',
+  /** Alerts about the plan always go by email: to the team's admin, or to the Gestores when a team asks for it. */
+  plan: 'Recebes este email porque és admin da equipa.',
+  request: 'Recebes este email porque geres a 5aside.',
+}
 
 /** Same look as the login code (supabase/templates/login_code.html). */
 const html = (title: string, body: string, link: string, why: string) => `<!doctype html>
@@ -24,8 +27,8 @@ const html = (title: string, body: string, link: string, why: string) => `<!doct
 export type EmailResult = { result: 'sent' } | { result: 'retry' | 'refused'; error: string }
 
 /** `id` is the alert's: the email service won't send the same one twice, even if we ask again. */
-export async function sendEmail(id: string, to: string, title: string, body: string, path: string, plan = false): Promise<EmailResult> {
-  const why = plan ? WHY_PLAN : WHY
+export async function sendEmail(id: string, to: string, title: string, body: string, path: string, reason: keyof typeof WHY): Promise<EmailResult> {
+  const why = WHY[reason]
   const link = appUrl + path
   const text = `${title}\n\n${body}\n\n${link}\n\n${why}`
   // On this computer emails go to the local inbox (Mailpit), never to real people.

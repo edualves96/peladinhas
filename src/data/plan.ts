@@ -30,8 +30,19 @@ export interface PlanPaymentVM {
   refundedCents: number | null
   payer: string
   isMine: boolean
+  /** A Gestor activated it, instead of Stripe. */
+  byHand: boolean
   /** Once it's split across the team. */
   expenseId: string | null
+}
+
+/** What the admin asked the Gestores for, while they haven't settled it. */
+export interface PlanRequestVM {
+  id: string
+  months: number
+  packs: number
+  cents: number
+  askedAt: string
 }
 
 export interface TeamPlanVM {
@@ -40,6 +51,8 @@ export interface TeamPlanVM {
   /** False until launch day, and for a team that never pays. */
   on: boolean
   free: boolean
+  /** Whether it can be paid online. When it can't, the admin asks for it instead. */
+  online: boolean
   /** While it's still to come. */
   launchDay: string | null
   onTrial: boolean
@@ -55,6 +68,8 @@ export interface TeamPlanVM {
   packsAhead: number
   /** The latest first. Null for anyone but the admin. */
   payments: PlanPaymentVM[] | null
+  /** Also only for the admin. */
+  request: PlanRequestVM | null
 }
 
 export interface PlanInput {
@@ -70,6 +85,8 @@ export interface PlanApi {
   getNewTeamPlan(): Promise<'off' | 'trial' | 'no_trial'>
   /** The address of the payment page. In the demo there's none: it's paid at once, and this is the payment. */
   startPayment(teamId: string, input: PlanInput): Promise<{ page: string } | { paid: string }>
+  /** Where it can't be paid online. Asking again takes the place of what was asked before. */
+  requestPlan(teamId: string, input: PlanInput): Promise<void>
   /** Returns the payment it becomes in Pagamentos. */
   splitPayment(planPaymentId: string, userIds: string[]): Promise<string>
 }

@@ -16,7 +16,7 @@ function useNotice(plan: TeamPlanVM | undefined): { title: string; text?: string
   if (!plan) return null
   const { isAdmin, lastDay, launchDay } = plan
   const state = planState(plan)
-  if (state === 'paused') return { title: t('plan.noticePaused'), text: t(isAdmin ? 'plan.noticePausedAdmin' : 'plan.noticePausedMember') }
+  if (state === 'paused') return { title: t('plan.noticePaused'), text: t(!isAdmin ? 'plan.noticePausedMember' : plan.request ? 'plan.noticeAsked' : plan.online ? 'plan.noticePausedAdmin' : 'plan.noticePausedAsk') }
   if (!isAdmin) return null
   if (state === 'off' && launchDay) return { title: t('plan.noticeLaunch'), text: t('plan.launchText', { day: planDay(launchDay) }) }
   if (state === 'ended') return { title: t('plan.noticeEnded', { day: planDay(addDays(lastDay!, EXTRA_DAYS)) }) }
