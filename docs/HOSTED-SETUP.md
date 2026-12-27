@@ -257,5 +257,5 @@ In this order. The plan stays switched off, and until the merge the live app kee
 1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any. Done on 2026-12-27, 12:18 UTC (version 8): same code as tested, strangers refused.
 2. ✅ **Claude** updates the live database (migration `20261226215203_managers`), then checks it against the tested one. Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Done on 2026-12-27, 12:20 UTC: what ran is the tested file, letter for letter.
 3. ✅ **You** say which account on 5aside.site is yours, and **Claude** makes it the owner's ([GESTOR.md](GESTOR.md#making-someone-the-owner)). Never guessed from the list of accounts. Done on 2026-12-27, 13:22 UTC, with an account made just for managing the app.
-4. **You** merge the M9 pull request, once its three checks are green. It has to come after the database: the new app asks it who is a Gestor.
+4. ✅ **You** merge the M9 pull request, once its three checks are green. It has to come after the database: the new app asks it who is a Gestor. Done on 2026-12-27 (pull request 13): https://5aside.site has the dashboard, and it was there within a minute.
 5. **You** open Perfil, then "Painel de gestão". On a computer it's also in the side menu.
