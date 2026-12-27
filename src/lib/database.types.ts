@@ -121,14 +121,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"min_players": number,"reminded_at": string | null,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
+                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"match_id": string | null,"min_players": number,"reminded_at": string | null,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"min_players": number,"reminded_at"?: string | null,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"updated_at"?: string,"venue_id": string
+                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"match_id"?: string | null,"min_players": number,"reminded_at"?: string | null,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"min_players"?: number,"reminded_at"?: string | null,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
+                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"match_id"?: string | null,"min_players"?: number,"reminded_at"?: string | null,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -249,14 +249,14 @@ isOneToOne: true
                   ]
                 },"notifications": {
                   Row: {
-                    "about": string | null,"created_at": string,"event_id": string | null,"expense_id": string | null,"id": string,"payload": NonNullable<Json>,"poll_id": string | null,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
+                    "about": string | null,"created_at": string,"event_id": string | null,"expense_id": string | null,"id": string,"match_id": string | null,"payload": NonNullable<Json>,"poll_id": string | null,"read_at": string | null,"team_id": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"expense_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"expense_id"?: string | null,"id"?: string,"match_id"?: string | null,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"expense_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
+                    "about"?: string | null,"created_at"?: string,"event_id"?: string | null,"expense_id"?: string | null,"id"?: string,"match_id"?: string | null,"payload"?: NonNullable<Json>,"poll_id"?: string | null,"read_at"?: string | null,"team_id"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -565,7 +565,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "activate_plan":
+            "accept_challenge":
+{ Args: { "p_code": string,"p_team_id": string,"p_terms": string }; Returns: string
+                           },
+"activate_plan":
 { Args: { "p_cents": number,"p_free": boolean,"p_id": string,"p_months": number,"p_note": string,"p_packs": number,"p_request_id"?: string,"p_team_id": string }; Returns: string
                            },
 "add_guest":
@@ -574,8 +577,14 @@ isOneToOne: false
 "add_manager":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"answer_match_change":
+{ Args: { "p_accept": boolean,"p_event_id": string,"p_proposal_id": string }; Returns: undefined
+                           },
 "answer_player_invite":
 { Args: { "p_accept": boolean,"p_event_id": string }; Returns: string
+                           },
+"challenge_preview":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "claim_notifications":
 { Args: { "p_key": string }; Returns: Json
@@ -589,11 +598,17 @@ isOneToOne: false
 "create_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_kind": string,"p_min_players": number,"p_team_id": string,"p_time": string,"p_venue": string,"p_weekly": boolean }; Returns: string
                            },
+"create_match":
+{ Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_min_players": number,"p_opponent": string,"p_opponent_id"?: string,"p_team_id": string,"p_time": string,"p_venue": string }; Returns: string
+                           },
 "create_poll":
 { Args: { "p_days": number,"p_options": (string)[],"p_question": string,"p_team_id": string }; Returns: string
                            },
 "create_team":
 { Args: { "p_city": string,"p_name": string }; Returns: string
+                           },
+"decline_challenge":
+{ Args: { "p_code": string,"p_team_id": string }; Returns: undefined
                            },
 "delete_expense":
 { Args: { "p_expense_id": string }; Returns: undefined
@@ -603,6 +618,11 @@ isOneToOne: false
                            },
 "end_plan":
 { Args: { "p_note": string,"p_team_id": string }; Returns: undefined
+                           },
+"event_matches":
+{ Args: { "p_event_id"?: string,"p_team_id"?: string }; Returns: {
+              "event_id": string,"match": Json
+            }[]
                            },
 "find_players":
 { Args: { "p_event_id": string,"p_radius_km": number }; Returns: {
@@ -649,6 +669,11 @@ isOneToOne: false
 "manager_teams":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_challenges":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"opponent": string,"starts_at": string,"team": string,"team_id": string,"venue": string
+            }[]
+                           },
 "my_game_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "address": string,"cancelled": boolean,"each_cents": number,"ends_at": string,"event_id": string,"going": number,"invited_by": string,"kind": string,"lat": number,"lon": number,"min_players": number,"side": string,"starts_at": string,"status": string,"team": string,"venue": string
@@ -665,8 +690,16 @@ isOneToOne: false
 "new_team_plan":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"past_opponents":
+{ Args: { "p_team_id": string }; Returns: {
+              "city": string,"id": string,"name": string
+            }[]
+                           },
 "push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"read_challenge_notifications":
+{ Args: { "p_code": string }; Returns: undefined
                            },
 "read_expense_notifications":
 { Args: { "p_expense_id": string }; Returns: undefined
@@ -775,10 +808,16 @@ isOneToOne: false
 "update_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_event_id": string,"p_min_players": number,"p_scope": string,"p_time": string,"p_venue": string }; Returns: undefined
                            },
+"update_match":
+{ Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_event_id": string,"p_min_players": number,"p_opponent": string,"p_opponent_id"?: string,"p_time": string,"p_venue": string }; Returns: string
+                           },
 "vote_poll":
 { Args: { "p_age_seconds"?: number,"p_option_id": string,"p_poll_id": string }; Returns: {
               "answered_at": string,"option_id": string
             }[]
+                           },
+"withdraw_match_change":
+{ Args: { "p_event_id": string }; Returns: undefined
                            }
           }
           Enums: {

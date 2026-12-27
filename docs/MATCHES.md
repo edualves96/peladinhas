@@ -1,0 +1,57 @@
+# 5aside — Matches between teams
+
+Version 3 of the app, in three parts:
+
+| Part | Milestone | What it adds |
+|---|---|---|
+| 1. Challenge and play | M10 | A link to challenge another team, accepting it, changing it, cancelling it, and the alerts |
+| 2. Results | M11 | The score, who scored, and each player's matches and goals |
+| 3. Find an opponent | M12 | Teams nearby that want to play. It needs more teams on 5aside first |
+
+## The rules (accepted by the owner, 2026-12-27)
+
+1. **Reaching the other team:** a link, or picking a team you've already played.
+2. **A team that isn't on 5aside:** you type its name, and your team uses everything as normal. The link also lets them create a team and accept.
+3. **Who challenges and accepts:** the captain and the admin.
+4. **After it's accepted:** a new day, time or pitch only counts when the other team accepts it. Either team can cancel, and both get an alert.
+5. **What each team sees of the other:** its name, city, captain's name and how many are going. After the match (part 2), also the names of who scored.
+6. **Pitch money:** the challenge says how much each team pays, and each captain splits that part as with any game. The app doesn't track money between the two teams.
+7. **Results (part 2):** either captain writes the score and the other confirms it. Without an answer in 48 hours it counts. If they disagree it shows as "por confirmar" until it's fixed.
+8. **Player numbers (part 2):** matches played and goals, only from matches between teams, and seen only by your own team.
+
+It's included in the €10 a month. A paused team can't challenge or accept.
+
+## Part 1, step by step
+
+1. The captain or the admin taps **Marcar jogo → Contra outra equipa**, writes who it's against, and chooses the day, time, pitch and price per team.
+2. The match appears in their team at once, marked "à espera que aceitem", so their players can already answer. If the other team never joins 5aside, everything still works.
+3. The app shows a link to send on WhatsApp. A team they've already played can be picked from a list instead, and its captain and admin get an alert.
+4. Whoever opens the link logs in, sees the team, day, pitch and price, chooses which of their teams plays, and taps **Aceitar**. Without a team, they create one first and come back to the challenge.
+5. The match appears in the second team, and its players get the usual "novo jogo" alert.
+
+## Details filled in while building it (to be confirmed by the owner)
+
+- **Minimum players:** starts at 5 for each team, and each team can change its own.
+- **Only the team itself** changes its minimum, its price and its answer deadline. The other team isn't asked, and isn't told.
+- **One change at a time.** A new proposal replaces the one before it, whoever made it. Whoever proposed it can take it back.
+- **Cancelling an accepted match is final.** It can't be put back on: the way back is a new challenge. A match nobody accepted yet can be cancelled and put back, like any game.
+- **The first team to accept gets the match.** After that, the link only says it's taken.
+- **"Aceitar" only counts for what was on the screen.** If the other captain changes something meanwhile, the app shows the new version and asks again.
+- **Refusing** is only for a team picked from the list. Someone who got the link just doesn't accept.
+- **At most 3 challenges without an answer** to the same team, so nobody fills another captain's phone.
+- **Matches aren't weekly**, and there are no bibs: each team is one side.
+- **Someone in both teams** has two separate answers, one in each.
+- **If the other team is deleted**, the match stays in yours, as if they weren't on 5aside. The captain and the admin are told.
+- **Emails** follow the rules there already are: a new match, a cancelled one and the last reminder. Challenges, answers and proposals never send any.
+- **The demo** doesn't have matches yet.
+
+## How it's built
+
+A match is **two linked games**, one in each team. Answers, guests, reminders, payments and finding players keep working as they do for any game, and the rule that a team only reads its own rows keeps each side's list private.
+
+- `private.matches` has what the two teams share: the link's code, the two teams, their names, and an open proposal. The app can't read it directly.
+- `events.match_id` ties each team's game to it. A match is **linked** when both games exist. Nothing else stores that, so it can't go out of step.
+- The app reads the other side through `event_matches()`, which returns only what rule 5 allows. The code and the proposal only go to the captain and the admin.
+- Everything that changes a match locks it first, then both teams in the same order. Two captains acting at the same moment wait for each other.
+- `update_event()` refuses a new day, time or pitch on a linked match. The app uses `update_match()`, which proposes it instead. Installed apps that haven't updated yet still call the old functions, and get the same rules.
+- **Pitches** belong to each team. The accepting team gets its own copy, with the mark on the map. If it already has another pitch with the same name at another address, the copy's name says whose it is, so nobody goes to the wrong place.
