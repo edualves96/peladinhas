@@ -266,7 +266,7 @@ In this order. The plan stays switched off, and until the merge the live app kee
 In this order. Until the last step, the live app keeps working as it is.
 
 1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the six new alerts before there are any. Done on 2026-12-27, 15:35 UTC (version 9): what's online is the tested code, letter for letter, and it still runs with the old database.
-2. **Claude** updates the live database (migration `20261227150950_matches`), and **you** accept Supabase's confirmation in this app. It expires after 10 minutes. The first one, on 2026-12-27, expired without an answer, and nothing changed.
-3. **Claude** checks the live database against the tested one.
+2. ✅ **Claude** updates the live database (migration `20261227150950_matches`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Done on 2026-12-27, 16:36 UTC, on the second try: the first question expired without an answer, and nothing changed.
+3. ✅ **Claude** checks the live database against the tested one. Done the same minute: what ran is the tested file, letter for letter, and strangers are refused.
 4. **Claude** puts the app online by merging `m10-matches` into `main`. It has to come after the database: the new app asks it for each team's matches as soon as it opens.
 5. **You** book a match "Contra outra equipa" and send the link to someone from another team.
