@@ -179,7 +179,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a captain challenges a team that isn't on 5aside yet, that team joins through the link and accepts, and both see the match.
 
-**Status (2026-12-27): built and tested, going online.** The alert sender is updated. The database and the app are next: step 18 of [HOSTED-SETUP.md](HOSTED-SETUP.md#18-put-matches-between-teams-online). The rules are in [MATCHES.md](MATCHES.md).
+**Status (2026-12-27): live.** The alert sender, the database and the app are online. Still to be tried there: a real match between two teams, and its alerts on a real phone (step 18 of [HOSTED-SETUP.md](HOSTED-SETUP.md#18-put-matches-between-teams-online)). The rules are in [MATCHES.md](MATCHES.md).
 
 ## Not in the MVP
 

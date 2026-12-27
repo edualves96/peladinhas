@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -62,6 +63,10 @@ export default defineConfig(({ mode }) => {
     build: {
       // One app bundle is fine for now (it is precached once); revisit when screens grow.
       chunkSizeWarningLimit: 800,
+    },
+    test: {
+      // As on GitHub, where there's no .env.local. Without this, a test that needs the server passes here and fails there.
+      env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
     },
   }
 })

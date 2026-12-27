@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toMatch } from './liveMatches'
-import { challengeCodeIn, currentChallenges, halfOf, type MyChallengeVM } from './matches'
+import { challengeCodeIn, currentChallenges, halfOf, toMatch, type MyChallengeVM } from './matches'
 
 describe('challengeCodeIn', () => {
   it('finds the code in a link, however it was pasted', () => {

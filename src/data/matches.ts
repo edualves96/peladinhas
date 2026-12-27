@@ -95,6 +95,30 @@ export interface MatchesApi {
   getMyChallenges(): Promise<MyChallengeVM[]>
 }
 
+/** What event_matches() returns for one game. */
+interface MatchRow {
+  opponent: string
+  linked: boolean
+  city: string | null
+  captain: string | null
+  going?: number
+  cancelled_by_opponent?: boolean
+  code?: string
+  invited?: string | null
+  declined?: boolean
+  change?: { id: string; mine: boolean; starts_at: string; ends_at: string; venue: string | null; address: string | null }
+}
+
+export function toMatch(row: unknown): MatchVM {
+  const { cancelled_by_opponent: cancelledByOpponent, invited: invitedId, change, ...rest } = row as MatchRow
+  return {
+    ...rest,
+    cancelledByOpponent,
+    invitedId,
+    change: change && { id: change.id, mine: change.mine, startsAt: change.starts_at, endsAt: change.ends_at, venue: change.venue, address: change.address },
+  }
+}
+
 /** The code in a challenge's link, wherever it is in a pasted message. Null when there's no such link. */
 export const challengeCodeIn = (text: string): string | null => /\/desafio\/([a-z0-9]+)/i.exec(text)?.[1]?.toUpperCase() ?? null
 

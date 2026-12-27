@@ -4,7 +4,7 @@ Version 3 of the app, in three parts:
 
 | Part | Milestone | What it adds |
 |---|---|---|
-| 1. Challenge and play | M10 | A link to challenge another team, accepting it, changing it, cancelling it, and the alerts |
+| 1. Challenge and play | M10 ✅ | A link to challenge another team, accepting it, changing it, cancelling it, and the alerts |
 | 2. Results | M11 | The score, who scored, and each player's matches and goals |
 | 3. Find an opponent | M12 | Teams nearby that want to play. It needs more teams on 5aside first |
 

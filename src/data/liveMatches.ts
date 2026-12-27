@@ -1,33 +1,9 @@
 import { supabase } from '@/lib/supabase'
 import type { GameInput } from './games'
 import { done, must } from './live'
-import type { ChallengeVM, MatchesApi, MatchVM } from './matches'
+import type { ChallengeVM, MatchesApi } from './matches'
 
 // Matches between teams from the real database. It only answers through functions, so nobody reads the other team's rows.
-
-/** What event_matches() returns for one game. */
-interface MatchRow {
-  opponent: string
-  linked: boolean
-  city: string | null
-  captain: string | null
-  going?: number
-  cancelled_by_opponent?: boolean
-  code?: string
-  invited?: string | null
-  declined?: boolean
-  change?: { id: string; mine: boolean; starts_at: string; ends_at: string; venue: string | null; address: string | null }
-}
-
-export function toMatch(row: unknown): MatchVM {
-  const { cancelled_by_opponent: cancelledByOpponent, invited: invitedId, change, ...rest } = row as MatchRow
-  return {
-    ...rest,
-    cancelledByOpponent,
-    invitedId,
-    change: change && { id: change.id, mine: change.mine, startsAt: change.starts_at, endsAt: change.ends_at, venue: change.venue, address: change.address },
-  }
-}
 
 interface ChallengeRow {
   state: ChallengeVM['state']
