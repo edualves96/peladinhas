@@ -26,7 +26,8 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 14. [Put the sides online](#14-put-the-sides-online) (M7: Claude, then you)
 15. [Put billing online, switched off](#15-put-billing-online-switched-off) (M8: Claude, then you)
 16. [Connect Stripe](#16-connect-stripe) (you, then Claude)
-17. [Put the Gestor dashboard online](#17-put-the-gestor-dashboard-online) (M9: Claude, then you). It doesn't need step 16
+17. [Put the Gestor dashboard online](#17-put-the-gestor-dashboard-online) (M9: Claude, then you). It doesn't need step 16 ✅
+18. [Put matches between teams online](#18-put-matches-between-teams-online) (M10: Claude, with one confirmation from you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -259,3 +260,13 @@ In this order. The plan stays switched off, and until the merge the live app kee
 3. ✅ **You** say which account on 5aside.site is yours, and **Claude** makes it the owner's ([GESTOR.md](GESTOR.md#making-someone-the-owner)). Never guessed from the list of accounts. Done on 2026-12-27, 13:22 UTC, with an account made just for managing the app.
 4. ✅ **You** merge the M9 pull request, once its three checks are green. It has to come after the database: the new app asks it who is a Gestor. Done on 2026-12-27 (pull request 13): https://5aside.site has the dashboard, and it was there within a minute.
 5. ✅ **You** open Perfil, then "Painel de gestão". On a computer it's also in the side menu. Done on 2026-12-27, from a second account that was made a Gestor the same day.
+
+## 18. Put matches between teams online
+
+In this order. Until the last step, the live app keeps working as it is.
+
+1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the six new alerts before there are any. Done on 2026-12-27, 15:35 UTC (version 9): what's online is the tested code, letter for letter, and it still runs with the old database.
+2. **Claude** updates the live database (migration `20261227150950_matches`), and **you** accept Supabase's confirmation in this app. It expires after 10 minutes. The first one, on 2026-12-27, expired without an answer, and nothing changed.
+3. **Claude** checks the live database against the tested one.
+4. **Claude** puts the app online by merging `m10-matches` into `main`. It has to come after the database: the new app asks it for each team's matches as soon as it opens.
+5. **You** book a match "Contra outra equipa" and send the link to someone from another team.

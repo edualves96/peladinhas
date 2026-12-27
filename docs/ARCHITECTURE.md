@@ -111,6 +111,14 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | `private.plan_requests` | `id`, `team_id`, `user_id`, `months`, `packs`, `closed_at`, `outcome` | What teams asked for while they can't pay online. One open per team |
 | `private.manager_log` | `manager_name`, `action`, `team_name`, `months`, `packs`, `cents`, `note` | Who did what. It outlives the team and the Gestor |
 
+### Matches between teams (M10)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `private.matches` | `code`, `home_team_id`, `away_team_id`, `home_name`, `away_name`, `invited_team_id`, `declined`, `cancelled_by_home`, `proposal_id`, `proposed_*` | What two teams share. The app can't read it: `event_matches()` shows each team its part |
+| `events.match_id` | | One game per team in each match. A match is linked when both exist |
+| `notifications.match_id` | | Only for a challenge, which isn't about a game the team has yet |
+
 ## Security (Row Level Security)
 
 - **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. A game is visible to its team only: invited players go through functions instead (below).
@@ -266,6 +274,15 @@ The rules are in [GESTOR.md](GESTOR.md).
 - **Being a Gestor has nothing to do with teams.** They can't open a team's page, its polls or its debts, unless they're also in it. The dashboard's functions answer only what the rules allow, and a test lists every field.
 - **Activating by hand writes the same kind of payment as Stripe does**, so `plan_of()` needs no exceptions. `activate_plan()` gets an id made by the app: sending it again after losing the connection counts once.
 - **Two Gestores at the same time:** the changes to a team wait for each other, and one that answers a request that was already settled is refused.
+
+## Matches between teams (M10)
+
+The rules, and how it's built, are in [MATCHES.md](MATCHES.md#how-its-built).
+
+- **A match is two games**, one in each team, so no rule about who reads what had to change.
+- **Two captains at the same moment:** every change locks the match first, then both teams in the same order. Tested with real races: one team wins a link, and nothing gets stuck.
+- **Accepting names what was on the screen.** If the game changed meanwhile, the database refuses and the app shows the new version.
+- **Apps that haven't updated yet** get the same rules, because they live in the functions those apps already call.
 
 ## Testing and CI
 
