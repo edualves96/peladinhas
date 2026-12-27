@@ -1,7 +1,7 @@
 -- Matches between teams: challenging, accepting, changing, cancelling, and what each side can see (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(187);
+select plan(189);
 
 -- On this computer there may be teams, alerts and a sender already (seed.sql). These tests start without any.
 delete from public.teams;
@@ -429,6 +429,17 @@ select is(pg_temp.seen('stays') ->> 'opponent', 'Vizinhos', 'and say who it''s a
 select pg_temp.act_as(1);
 select lives_ok($$ select pg_temp.keep('stays2', pg_temp.accept('stays', 'home')) $$, 'and someone else can accept');
 select is(pg_temp.seen('stays2') ->> 'opponent', 'Os Outros', 'against them');
+
+-- ---------- accepting on the day ----------
+select pg_temp.act_as(1);
+select pg_temp.keep('today', pg_temp.challenge(25));
+reset role;
+update public.events set starts_at = now() + interval '3 hours', ends_at = now() + interval '4 hours', rsvp_deadline = now() + interval '3 hours' where id = pg_temp.id('today');
+select pg_temp.act_as(5);
+select pg_temp.keep('today2', pg_temp.accept('today', 'away'));
+select is((pg_temp.game('today2')).rsvp_deadline, now() + interval '3 hours', 'a match accepted on the day is open for answers until it starts');
+select public.set_rsvp(pg_temp.id('today2'), 'going');
+select is((select late from public.rsvps where event_id = pg_temp.id('today2')), false, 'so nobody is late');
 
 -- ---------- a paused team ----------
 reset role;

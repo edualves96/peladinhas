@@ -200,7 +200,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
                 ))}
               </div>
             )}
-            <p className="m-0 text-[13px] leading-snug text-muted">{opponent.id ? t('match.pickedNote', { opponent: opponent.name }) : t('match.linkNote')}</p>
+            <p className="m-0 text-[13px] leading-snug text-muted">{opponent.id ? t(opponent.id === game?.match?.invitedId ? 'match.invitedText' : 'match.pickedNote', { opponent: opponent.name }) : t('match.linkNote')}</p>
           </div>
         )}
         {!IS_DEMO && linked && <Notice>{t('match.editNote', { opponent: opponent.name })}</Notice>}
