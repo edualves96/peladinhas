@@ -113,9 +113,9 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
 
   function typeVenue(name: string) {
     setVenue(name)
-    // A pitch the team already uses brings its address along.
+    // A pitch the team already uses brings its address along, unless another one was typed here.
     const known = team?.venues.find((v) => v.name.toLowerCase() === name.trim().toLowerCase())
-    if (known && !address.trim()) setAddress(known.address)
+    if (known && (!address.trim() || team?.venues.some((v) => v.address === address))) setAddress(known.address)
   }
 
   function submit(event: FormEvent) {

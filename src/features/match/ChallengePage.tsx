@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { LoadingScreen, Notice } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconClock, IconEuro, IconPin } from '@/components/icons'
-import { Logo, PrimaryButton } from '@/components/ui'
+import { Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
 import { mapUrl } from '@/data/games'
 import { useChallenge, useMatchAction, useMyTeams, useReadAlerts, useSwitchTeam } from '@/data/queries'
 import { euros, longDate, time } from '@/lib/format'
@@ -59,7 +59,7 @@ export function ChallengePage({ code }: { code: string }) {
   const team = c.teams.find((x) => x.id === chosen) ?? c.teams[0]
   const busy = !online || accept.isPending || decline.isPending
   const seeGame = c.gameId && (
-    <Link to="/jogo/$eventId" params={{ eventId: c.gameId }} className={plainLink}>
+    <Link to="/jogo/$eventId" params={{ eventId: c.gameId }} className={`${linkButton} bg-accent font-bold text-bg hover:bg-accent-hover`}>
       {t('challenge.seeGame')}
     </Link>
   )
@@ -109,7 +109,13 @@ export function ChallengePage({ code }: { code: string }) {
 
       {team ? (
         <>
-          {c.gameId && <Notice>{t('challenge.ours')}</Notice>}
+          {/* Someone who runs both teams can still play one against the other, but that isn't why they opened their own link. */}
+          {c.gameId && (
+            <>
+              <Notice>{t('challenge.ours')}</Notice>
+              {seeGame}
+            </>
+          )}
           {c.teams.length > 1 && (
             <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
               <legend className="mb-1.5 p-0 text-sm font-semibold text-soft">{t('challenge.which')}</legend>
@@ -124,9 +130,15 @@ export function ChallengePage({ code }: { code: string }) {
           <ErrorNotice error={accept.error ?? decline.error} />
           {!online && <p className="m-0 text-center text-sm text-warn-ink">{t('offline.needed')}</p>}
           <div className="flex flex-col gap-2">
-            <PrimaryButton type="button" disabled={busy} onClick={() => say(true)}>
-              {t('challenge.accept')}
-            </PrimaryButton>
+            {c.gameId ? (
+              <SecondaryButton type="button" disabled={busy} onClick={() => say(true)}>
+                {t('challenge.acceptWith', { team: team.name })}
+              </SecondaryButton>
+            ) : (
+              <PrimaryButton type="button" disabled={busy} onClick={() => say(true)}>
+                {t('challenge.accept')}
+              </PrimaryButton>
+            )}
             <p className="m-0 text-center text-xs leading-relaxed text-muted">{t('challenge.acceptNote', { team: team.name })}</p>
           </div>
           {team.invited ? (
@@ -134,7 +146,7 @@ export function ChallengePage({ code }: { code: string }) {
               {t('challenge.decline')}
             </button>
           ) : (
-            (seeGame ?? goHome)
+            !c.gameId && goHome
           )}
         </>
       ) : c.gameId ? (

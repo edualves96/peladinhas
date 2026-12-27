@@ -295,6 +295,7 @@
     "price": "{{amount}} por equipa",
     "which": "Com que equipa?",
     "accept": "Aceitar desafio",
+    "acceptWith": "Aceitar com a equipa {{team}}",
     "acceptNote": "O jogo fica marcado na equipa {{team}} e os jogadores recebem um aviso.",
     "decline": "Não aceitar",
     "confirmDecline": "Não aceitar este jogo? A equipa {{team}} recebe um aviso.",

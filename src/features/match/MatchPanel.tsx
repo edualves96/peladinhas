@@ -55,7 +55,7 @@ function Change({ game, match: { opponent }, change }: { game: GameVM; match: Ma
   const plain = `${button} border border-line bg-surface font-semibold hover:border-muted`
   const venue = change.venue === null ? game.venue.name : [change.venue, change.address].filter(Boolean).join(' · ')
   return (
-    <Panel aria-labelledby="mudanca" className={change.mine ? '' : 'border-accent'}>
+    <Panel aria-labelledby="mudanca" className={change.mine ? '' : 'border-accent!'}>
       <h2 id="mudanca" className="m-0 text-base font-bold">
         {t(change.mine ? 'match.changeMine' : 'match.changeTheirs', { opponent })}
       </h2>
