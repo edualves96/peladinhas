@@ -1,4 +1,5 @@
 import type { Position } from '@/lib/positions'
+import type { MatchVM } from './matches'
 import type { InvitedPlayerVM, Point } from './players'
 import type { ConfirmedSideVM } from './sides'
 import type { Role } from './teams'
@@ -65,6 +66,8 @@ export interface GameVM {
   invites?: InvitedPlayerVM[]
   /** Who plays where, once the captain confirms it. Empty before that, and missing in copies saved on the device before M7. */
   sides?: ConfirmedSideVM[]
+  /** Set when it's against another team. Missing in the demo, and in copies saved on the device before M10. */
+  match?: MatchVM | null
 }
 
 export interface GameDetailVM {

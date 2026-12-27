@@ -11,6 +11,7 @@ import { PlanNotice } from '@/features/plan/PlanNotice'
 import { planDay } from '@/features/plan/text'
 import { PollsSection } from '@/features/polls/PollsSection'
 import { IS_DEMO } from '@/lib/demoMode'
+import { shareLink } from '@/lib/share'
 import { useOnline } from '@/lib/useOnline'
 import { NoTeamPage } from './NoTeamPage'
 import { SimulateJoins } from './SimulateJoins'
@@ -49,15 +50,7 @@ export function TeamPage() {
   const max = plan?.places ?? info.max
   const paidDays = !!plan && planState(plan) === 'paid'
 
-  /** The phone's own share menu, or WhatsApp in a browser that doesn't have one. */
-  async function share() {
-    const text = t('team.inviteText', { team: info.name })
-    if (navigator.share) {
-      await navigator.share({ title: t('app.name'), text, url: inviteUrl }).catch(() => undefined)
-    } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${inviteUrl}`)}`, '_blank', 'noopener')
-    }
-  }
+  const share = () => shareLink(t('app.name'), t('team.inviteText', { team: info.name }), inviteUrl)
   async function copy() {
     await navigator.clipboard?.writeText(inviteUrl).catch(() => undefined)
     setCopied(true)

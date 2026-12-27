@@ -15,6 +15,8 @@ export interface AlertVM {
   expenseId: string | null
   /** The team, when it's about its plan. */
   planTeamId?: string
+  /** The code of a challenge from another team. */
+  challenge?: string
   title: string
   body: string
   path: string
@@ -30,22 +32,31 @@ export async function getAlerts(): Promise<AlertVM[]> {
     const text = alertText(type, payload)
     // An app that hasn't updated yet may not know a newer kind of alert.
     if (!text) return []
-    const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id, planTeamId: payload.team_id }
-    return [{ id: row.id, type, ...about, ...text, path: alertPath(type, row.event_id, row.poll_id, row.expense_id, payload.team_id), createdAt: row.created_at, unread: row.read_at === null }]
+    const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id, planTeamId: payload.team_id, challenge: payload.code }
+    return [{ id: row.id, type, ...about, ...text, path: alertPath(type, row.event_id, row.poll_id, row.expense_id, payload.team_id, payload.code), createdAt: row.created_at, unread: row.read_at === null }]
   })
 }
 
-/** What a screen shows, and so which alerts opening it marks as read: one game, poll, payment or team's plan, or everything. */
-export type AlertsAbout = { gameId: string } | { pollId: string } | { paymentId: string } | { planTeamId: string } | 'all'
+/** What a screen shows, and so which alerts opening it marks as read: one game, poll, payment, team's plan or challenge, or everything. */
+export type AlertsAbout = { gameId: string } | { pollId: string } | { paymentId: string } | { planTeamId: string } | { challenge: string } | 'all'
 
 export const isAbout = (alert: AlertVM, about: AlertsAbout) =>
   about === 'all' ||
-  ('gameId' in about ? alert.eventId === about.gameId : 'pollId' in about ? alert.pollId === about.pollId : 'paymentId' in about ? alert.expenseId === about.paymentId : alert.planTeamId === about.planTeamId)
+  ('gameId' in about
+    ? alert.eventId === about.gameId
+    : 'pollId' in about
+      ? alert.pollId === about.pollId
+      : 'paymentId' in about
+        ? alert.expenseId === about.paymentId
+        : 'challenge' in about
+          ? alert.challenge === about.challenge
+          : alert.planTeamId === about.planTeamId)
 
 export async function markAlertsRead(about: AlertsAbout) {
   if (about === 'all') return done(await supabase.rpc('read_notifications', {}))
   if ('gameId' in about) return done(await supabase.rpc('read_notifications', { p_event_id: about.gameId }))
   if ('pollId' in about) return done(await supabase.rpc('read_poll_notifications', { p_poll_id: about.pollId }))
+  if ('challenge' in about) return done(await supabase.rpc('read_challenge_notifications', { p_code: about.challenge }))
   if ('planTeamId' in about) return done(await supabase.rpc('read_plan_notifications', { p_team_id: about.planTeamId }))
   done(await supabase.rpc('read_expense_notifications', { p_expense_id: about.paymentId }))
 }

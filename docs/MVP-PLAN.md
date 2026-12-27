@@ -169,12 +169,22 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a team asks for a plan, the owner activates it in the dashboard, and the team's admin gets the alert.
 
-**Status (2026-12-27): built and tested on this computer. The sender and the database are online, and the owner is set. The app still has to be merged, so nobody sees the dashboard yet.** The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
+**Status (2026-12-27): online at https://5aside.site, with its owner set.** The plan is still switched off, so teams see no change. Still to be tried: a real alert to a Gestor. The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
+
+## M10 — Matches between teams, part 1 (the start of v3)
+
+- "Contra outra equipa" when booking a game, with a link to challenge the other team, or picking one you've already played.
+- The other team accepts, and the match is in both. A new day, time or pitch waits for the other team's yes, and either one can cancel.
+- Alerts for all of it. Everything a game already has (answers, guests, reminders, payments, finding players) works the same.
+
+**Done when:** a captain challenges a team that isn't on 5aside yet, that team joins through the link and accepts, and both see the match.
+
+**Status (2026-12-27): built and tested, going online.** The alert sender is updated. The database and the app are next: step 18 of [HOSTED-SETUP.md](HOSTED-SETUP.md#18-put-matches-between-teams-online). The rules are in [MATCHES.md](MATCHES.md).
 
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
-- **v3:** matches against other teams, results, scorers and player stats.
+- **v3:** matches against other teams. Part 1 is M10 (above). Results, scorers and player numbers are M11, and finding an opponent is M12.
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).
 

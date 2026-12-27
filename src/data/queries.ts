@@ -5,15 +5,17 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { clearCache, queryClient } from '@/lib/queryClient'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
-import { demoGames, demoMoney, demoPlan, demoPlayers, demoPolls, demoTeams } from './demo'
+import { demoGames, demoMatches, demoMoney, demoPlan, demoPlayers, demoPolls, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
 import { liveTeams } from './live'
 import { liveGames } from './liveGames'
+import { liveMatches } from './liveMatches'
 import { liveMoney } from './liveMoney'
 import { livePlan } from './livePlan'
 import { livePlayers } from './livePlayers'
 import { livePolls } from './livePolls'
 import { getManagerRole } from './managerRole'
+import type { MatchesApi } from './matches'
 import { withMyStatus, withUnsentClaim, type MoneyApi, type PaymentDetailVM, type PaymentsVM, type PaymentVM } from './money'
 import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
@@ -24,7 +26,7 @@ import { idsOn, withSides, type Sides } from './sides'
 import { RefusedError, type TeamsApi, type TeamVM } from './teams'
 
 // Data for the screens beyond login. Teams (M1), games (M2), polls (M4), payments (M5), finding players (M6),
-// the sides (M7) and the plan (M8) come from the real database, or from the demo in the demo build. The rest still exists only in
+// the sides (M7), the plan (M8) and matches against other teams (M10) come from the real database, or from the demo in the demo build. The rest still exists only in
 // the demo: as each milestone lands, its hooks move up to the first part.
 
 export function useUserKey() {
@@ -174,6 +176,37 @@ export function useGameAction<TArgs extends unknown[], TResult>(run: (api: Games
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (args: TArgs) => run(games(), ...args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
+  })
+}
+
+// ---------- matches against other teams: real only ----------
+
+const matches = (): MatchesApi => (IS_DEMO ? demoMatches() : liveMatches)
+
+/** Teams this one has already played, to challenge again without a link. */
+export const usePastOpponents = (teamId: string, enabled: boolean) => {
+  const key = useUserKey()
+  return useQuery({ ...options, enabled: enabled && !IS_DEMO, queryKey: [...key, 'past-opponents', teamId], queryFn: () => matches().getPastOpponents(teamId) })
+}
+
+/** What a challenge's link shows. Never kept on the device: a yes is about how the match is right now. */
+export const useChallenge = (code: string) => {
+  const key = useUserKey()
+  return useQuery({ ...live, meta: { saved: false }, queryKey: [...key, 'challenge', code], queryFn: () => matches().getChallenge(code) })
+}
+
+/** Challenges waiting for an answer from the teams I run. */
+export const useMyChallenges = () => {
+  const key = useUserKey()
+  return useQuery({ ...live, enabled: !IS_DEMO, queryKey: [...key, 'my-challenges'], queryFn: () => matches().getMyChallenges() })
+}
+
+/** Runs one change to a match, then refreshes what's on screen. */
+export function useMatchAction<TArgs extends unknown[], TResult>(run: (api: MatchesApi, ...args: TArgs) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (args: TArgs) => run(matches(), ...args),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }),
   })
 }

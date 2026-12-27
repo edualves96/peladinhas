@@ -9,6 +9,7 @@ import { LazyGestor } from '@/features/gestor/LazyGestor'
 import { HomePage } from '@/features/home/HomePage'
 import { AreaPage } from '@/features/map/AreaPage'
 import { PitchMapPage } from '@/features/map/PitchMapPage'
+import { ChallengePage } from '@/features/match/ChallengePage'
 import { PaymentPage } from '@/features/money/PaymentPage'
 import { PaymentsPage } from '@/features/money/PaymentsPage'
 import { RecordPaymentPage } from '@/features/money/RecordPaymentPage'
@@ -34,7 +35,15 @@ const homeRoute = createRoute({
   component: HomePage,
 })
 const teamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa', component: TeamPage })
-const newTeamRoute = createRoute({ getParentRoute: () => rootRoute, path: '/equipa/nova', component: CreateTeamPage })
+const newTeamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/equipa/nova',
+  // Whoever opened another team's challenge without having a team goes back to it afterwards.
+  validateSearch: (search: Record<string, unknown>): { desafio?: string } => (typeof search.desafio === 'string' ? { desafio: search.desafio } : {}),
+  component: function NewTeam() {
+    return <CreateTeamPage challenge={newTeamRoute.useSearch().desafio} />
+  },
+})
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/convite/$code',
@@ -129,7 +138,7 @@ const splitPlanRoute = createRoute({
 })
 const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute, planRoute, splitPlanRoute] as const
 
-/** Alerts and the dashboard are real only: the demo sends none, and has nobody to run it. */
+/** Alerts, challenges and the dashboard are real only: the demo sends no alerts, and has no other teams and nobody to run it. */
 const createRealRoutes = () => {
   const managedTeamRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -138,7 +147,16 @@ const createRealRoutes = () => {
       return <LazyGestor page={{ name: 'team', teamId: managedTeamRoute.useParams().teamId }} />
     },
   })
+  const challengeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/desafio/$code',
+    component: function Challenge() {
+      const { code } = challengeRoute.useParams()
+      return <ChallengePage key={code} code={code} />
+    },
+  })
   return [
+    challengeRoute,
     createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/equipas', component: () => <LazyGestor page={{ name: 'teams' }} /> }),

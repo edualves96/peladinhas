@@ -15,6 +15,7 @@ import { euros, everyWeekday, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
 import { DemoRemindButton } from './DemoRemindButton'
+import { MatchPanel } from '@/features/match/MatchPanel'
 import { InvitedGamePage } from '@/features/players/InvitedGamePage'
 import { FindPlayerPanel } from './FindPlayerPanel'
 import { GamePayment } from './GamePayment'
@@ -41,6 +42,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const { game, team, role } = detail
+  const { match } = game
   const { data: plan } = useTeamPlan(team.id)
   const paused = isGamePaused(plan, game.startsAt)
   const isGame = game.kind === 'game'
@@ -80,11 +82,13 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
       {copied && <Notice>{t('game.linkCopied')}</Notice>}
       {game.cancelled && (
         <Notice tone="warn">
-          <strong>{t('game.cancelled')}.</strong> {t('game.cancelledNote')}
+          <strong>{t('game.cancelled')}.</strong>{' '}
+          {match?.linked ? t(match.cancelledByOpponent ? 'match.cancelledByOpponent' : 'match.cancelledByUs', { opponent: match.opponent }) : t('game.cancelledNote')}
         </Notice>
       )}
 
       <div>
+        {match && <div className="mb-1.5 break-words text-lg font-bold leading-tight">{t('match.against', { opponent: match.opponent })}</div>}
         <div className={`font-display text-[30px] font-bold leading-[1.05] ${game.cancelled ? 'text-muted line-through' : ''}`}>
           {longDate(game.startsAt)} · {time(game.startsAt)}
         </div>
@@ -103,10 +107,12 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
           </div>
           <div className="flex items-center gap-2">
             <IconEuro className="shrink-0 text-muted" />
-            {game.costCents > 0 ? t('game.cost', { total: euros(game.costCents), each: euros(tally(game).costEachCents) }) : t('game.free')}
+            {game.costCents > 0 ? t(match ? 'match.cost' : 'game.cost', { total: euros(game.costCents), each: euros(tally(game).costEachCents) }) : t('game.free')}
           </div>
         </div>
       </div>
+
+      {!IS_DEMO && <MatchPanel detail={detail} />}
 
       {!game.cancelled && (
         <Panel aria-labelledby="pres">
@@ -120,7 +126,8 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
       )}
 
       {canFindPlayers(game) && !paused && <FindPlayerPanel game={game} />}
-      <SidesPanel detail={detail} paused={paused} />
+      {/* Against another team, the whole team is one side. */}
+      {!match && <SidesPanel detail={detail} paused={paused} />}
       {(game.paymentId || !paused) && <GamePayment game={game} />}
 
       {groups.map(({ status, label, dot }) => {
@@ -251,6 +258,9 @@ function Manage({ game, paused }: { game: GameVM; paused: boolean }) {
   const stop = useGameAction((api) => api.stopRepeating(game.id))
   const busy = !online || setCancelled.isPending || stop.isPending
   const button = 'flex h-11 items-center justify-center rounded-[10px] border border-line bg-surface px-3 text-sm font-semibold hover:border-muted disabled:opacity-50'
+  const linked = game.match?.linked ?? false
+  // Called off for both teams, and one alone can't bring it back.
+  if (linked && game.cancelled) return null
   return (
     <section aria-labelledby="gerir" className="mt-2 flex flex-col gap-2 border-t border-line pt-4">
       <SectionLabel id="gerir">{t('game.manage')}</SectionLabel>
@@ -268,7 +278,7 @@ function Manage({ game, paused }: { game: GameVM; paused: boolean }) {
           <button
             type="button"
             disabled={busy}
-            onClick={() => window.confirm(t('game.confirmCancel', { when: longDate(game.startsAt).toLowerCase() })) && setCancelled.mutate([true])}
+            onClick={() => window.confirm(t(linked ? 'match.confirmCancel' : 'game.confirmCancel', { when: longDate(game.startsAt).toLowerCase() })) && setCancelled.mutate([true])}
             className={`${button} text-danger`}
           >
             {t('game.cancel')}
