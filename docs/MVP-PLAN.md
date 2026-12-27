@@ -169,7 +169,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a team asks for a plan, the owner activates it in the dashboard, and the team's admin gets the alert.
 
-**Status (2026-12-27): built and tested on this computer. The sender and the database are online. The owner still has to be set and the app merged, so nobody sees the dashboard yet.** The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
+**Status (2026-12-27): built and tested on this computer. The sender and the database are online, and the owner is set. The app still has to be merged, so nobody sees the dashboard yet.** The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
 
 ## Not in the MVP
 
