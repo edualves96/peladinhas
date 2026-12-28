@@ -38,7 +38,7 @@ export function TournamentLink({ tournament }: { tournament: TournamentSummary }
 
 const isOver = ({ state }: TournamentSummary) => ['finished', 'ended', 'cancelled', 'stopped'].includes(state)
 
-/** On Início: the tournaments still to come or being played. Without any, it says nothing: the way to create one is on Perfil. */
+/** On Início: the tournaments still to come or being played. Without any, it says nothing: the way to create one is in the menu. */
 export function MyTournaments() {
   const { t } = useTranslation()
   const current = (useMyTournaments().data ?? []).filter((x) => !isOver(x))
@@ -55,7 +55,7 @@ export function MyTournaments() {
   )
 }
 
-/** On Perfil and before having a team: the way in, for anyone. */
+/** On Início before having a team: nobody needs one for this. */
 export function TournamentsLink() {
   const { t } = useTranslation()
   return (

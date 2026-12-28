@@ -9,3 +9,32 @@
 # Hashed build files never change.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# One home page for search engines, whichever way it was opened (www too).
+/
+  Link: <https://5aside.site/>; rel="canonical"
+
+# The app's own screens, and the links that are only for whoever has them, stay out of Google.
+# src/worker.ts says the same to whoever isn't a browser. The list is in src/lib/addresses.ts.
+/convite*
+  X-Robots-Tag: noindex
+/desafio*
+  X-Robots-Tag: noindex
+/equipa*
+  X-Robots-Tag: noindex
+/gestor*
+  X-Robots-Tag: noindex
+/jogo*
+  X-Robots-Tag: noindex
+/notificacoes*
+  X-Robots-Tag: noindex
+/pagamentos*
+  X-Robots-Tag: noindex
+/perfil*
+  X-Robots-Tag: noindex
+/plano*
+  X-Robots-Tag: noindex
+/sondage*
+  X-Robots-Tag: noindex
+/torneio*
+  X-Robots-Tag: noindex

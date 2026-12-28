@@ -13,7 +13,6 @@ import { PushSettings } from '@/features/notifications/PushSettings'
 import { initials } from '@/lib/format'
 import { IS_DEMO } from '@/lib/demoMode'
 import { toPosition, type Position } from '@/lib/positions'
-import { TournamentsLink } from '@/features/tournament/MyTournaments'
 import { useOnline } from '@/lib/useOnline'
 import { isValidDisplayName } from '@/lib/validation'
 import { DemoProfileSections } from './DemoProfileSections'
@@ -96,8 +95,6 @@ export function ProfilePage() {
           </Link>
         )}
       </section>
-
-      {!IS_DEMO && <TournamentsLink />}
 
       <div className="lg:hidden">
         <InstallButton variant="card" />

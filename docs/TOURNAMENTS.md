@@ -8,7 +8,7 @@ Version 4 of the app, in three parts:
 | 2. People | M14 | Scorers, helpers who write results (such as referees), and alerts |
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
 
-**Status (2026-12-28): part 1 is built and tested on this computer. It isn't online yet:** that takes step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online). Parts 2 and 3 aren't started.
+**Status (2026-12-28): part 1 is live.** The owner tried it there the same day, and it worked. Parts 2 and 3 aren't started.
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -42,7 +42,7 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 
 ## Part 1, step by step
 
-1. Anyone with an account taps **Criar torneio**, from Início or Perfil, with or without a team: name, place, first day and format.
+1. Anyone with an account taps **Criar torneio**, from **Torneios** in the menu, with or without a team: name, place, first day and format.
 2. They type the teams' names. Each one gets an invite link to send by WhatsApp.
 3. Whoever opens it sees the tournament and the team's name, writes their own name and taps **Aceitar convite**. Then the page offers to keep the tournament in an account, and the app offers to register the team.
 4. The organiser taps **Sortear e marcar os jogos**. The app draws the groups or the knockout and sets the times, from the first hour, the number of pitches and how long each match lasts. Everything can be changed by hand.

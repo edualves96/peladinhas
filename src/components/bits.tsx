@@ -2,7 +2,7 @@ import { Link, Navigate, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
-import { IconBack, IconBell, IconChart, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { IconBack, IconBell, IconChart, IconCup, IconHome, IconTeam, IconUser, IconWallet } from './icons'
 import { Logo, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
 import { UnreadBadge } from '@/features/notifications/UnreadBadge'
@@ -105,6 +105,7 @@ function useTabs() {
   return [
     { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || (onPoll && !fromTeam) },
     { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') || (onPoll && fromTeam) },
+    ...(IS_DEMO ? [] : [{ to: '/torneios', label: t('tournament.title'), icon: <IconCup />, on: current.startsWith('/torneios') } as const]),
     { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') || current.startsWith('/plano') },
     { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
   ] as const
@@ -115,7 +116,7 @@ export function BottomNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
   return (
-    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.to}

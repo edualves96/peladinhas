@@ -1,4 +1,5 @@
 import { Outlet, useRouterState } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DemoBanner } from '@/components/DemoBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
@@ -43,6 +44,10 @@ export function RootLayout() {
 function SignedIn({ userId, accessToken }: { userId: string; accessToken: string }) {
   const { t } = useTranslation()
   useSendAnswers(userId, accessToken)
+  // The long title of index.html is for Google. Inside the app, the name is enough.
+  useEffect(() => {
+    document.title = t('app.name')
+  }, [t])
   const profile = useProfile(userId)
 
   if (profile.isPending) return <Splash />

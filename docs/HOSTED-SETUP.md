@@ -305,12 +305,27 @@ Nothing changes in the database.
 
 ## 22. Put tournaments online
 
-In this order. Until the last step, the live app keeps working as it is. Rehearsed on this computer on 2026-12-28: the new sender on today's database, today's app on the new database, and an installed app updating itself, in 2 to 4 seconds.
+In this order. Until step 4, the live app kept working as it was. Rehearsed on this computer on 2026-12-28: the new sender on today's database, today's app on the new database, and an installed app updating itself, in 2 to 4 seconds.
 
-1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any.
-2. **Claude** updates the live database (migration `20261228155822_tournaments`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes.
-3. **Claude** checks the live database against the tested one, and that someone without an account can only call the three functions of the public page and the invites.
-4. **Claude** puts the app online by merging `m13-tournaments` into `main`. It has to come after the database: the new app asks it for each person's tournaments as soon as it opens.
-5. **You** create a tournament from Perfil → Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in.
+1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any. Done on 2026-12-28, 17:00 UTC (version 13): what's online is the tested code, letter for letter.
+2. ✅ **Claude** updates the live database (migration `20261228155822_tournaments`). Done on 2026-12-28, 17:10 UTC.
+3. ✅ **Claude** checks the live database against the tested one, and that someone without an account can only call the three functions of the public page and the invites. Done on 2026-12-28: the two are the same, and there are as many teams, people and events as before.
+4. ✅ **Claude** puts the app online by merging `m13-tournaments` into `main`, on 2026-12-28, 19:33 UTC. It has to come after the database: the new app asks it for each person's tournaments as soon as it opens.
+5. ✅ **You** create a tournament from Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in. Tried on 2026-12-28, and it worked.
 
 Taking real money for one is a sale, like the plan: the refund rule and the invoices come first ([BILLING.md](BILLING.md)).
+
+## 23. Be found in Google
+
+Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH.md).
+
+1. **Claude** puts the app online by merging `be-found` into `main`. It also brings Torneios to the menu.
+2. **Claude** asks 5aside.site for each page the way Google, WhatsApp and the AI assistants do. If Cloudflare refuses one of the assistants, it's a setting in your account: open **5aside.site**, then **Security → Settings**, and look for the one about AI bots.
+3. **You** send yourself the link of your tournament in WhatsApp: its name, day and place should show. A link you've already sent can keep the old look for a while.
+4. **You** tell Google the site exists, once:
+   - Open [Google Search Console](https://search.google.com/search-console) and add a property of the type **Domain**: `5aside.site`. Google gives you a text that starts with `google-site-verification=`.
+   - In Cloudflare, open **5aside.site → DNS → Records → Add record**. Type **TXT**, name `@`, and that text as the content. Save it, and go back to Google and press **Verify**. If it says no, try again some minutes later.
+   - In **Sitemaps**, write `https://5aside.site/sitemap.xml` and submit it.
+   - At the top, search for `https://5aside.site/futebol-5`, then press **Request indexing**. Do the same for `https://5aside.site/organizar-torneio-futebol-5` and `https://5aside.site/`.
+5. **You** do the same for Bing, which ChatGPT and Copilot also use: in [Bing Webmaster Tools](https://www.bing.com/webmasters), choose to import from Google Search Console.
+6. **You**, if you want: `www.5aside.site` opens the same site today. Google is told which one counts, so it's only tidier to send people to the short one: in Cloudflare, **Rules → Redirect Rules**, with the ready-made rule "Redirect from WWW to root".

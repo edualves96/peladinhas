@@ -213,7 +213,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** someone without a team creates a tournament with 10 teams, some that aren't on 5aside accept, a Gestor activates it, and a phone without an account follows it to the winner.
 
-**Status (2026-12-28): built and tested on this computer, not online yet.** A whole tournament was played in the browser, from creating it without a team to the winner. What's left is step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online), and then a real tournament. The rules, and parts 2 (M14) and 3 (M15), are in [TOURNAMENTS.md](TOURNAMENTS.md).
+**Status (2026-12-28): live.** The alert sender, the database and the app are online. A whole tournament was played in the browser on this computer, from creating it without a team to the winner. The owner tried it online the same day, and it worked (step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online)). The rules, and parts 2 (M14) and 3 (M15), are in [TOURNAMENTS.md](TOURNAMENTS.md).
 
 ## Not in the MVP
 

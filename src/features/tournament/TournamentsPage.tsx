@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
+import { LoadingScreen, Notice, SectionLabel, TabScreen } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPlus } from '@/components/icons'
 import { claimTournamentTeam } from '@/data/liveTournaments'
@@ -9,7 +9,7 @@ import { useMyTeams } from '@/data/queries'
 import { useMyTournaments, useTournamentAction } from './hooks'
 import { TournamentLink } from './MyTournaments'
 
-/** Every tournament of mine. With `invite`, someone accepted it without an account and has just logged in: now it's kept here. */
+/** Torneios, one of the main screens: every tournament of mine. With `invite`, someone accepted it without an account and has just logged in: now it's kept here. */
 export function TournamentsPage({ invite }: { invite?: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -29,13 +29,14 @@ export function TournamentsPage({ invite }: { invite?: string }) {
     { label: t('tournament.mine'), list: query.data.filter((x) => x.mine) },
     { label: t('tournament.playing'), list: query.data.filter((x) => !x.mine) },
   ]
-  const back = (
-    <Link to="/" aria-label={t('common.back')} className={backLinkClass}>
-      <BackIcon />
-    </Link>
-  )
   return (
-    <DetailScreen header={<PageHeader title={t('tournament.title')} back={back} />}>
+    <TabScreen
+      header={
+        <header className="px-4 pb-2.5 pt-4">
+          <h1 className="m-0 font-display text-[28px] font-bold leading-none lg:text-[32px]">{t('tournament.title')}</h1>
+        </header>
+      }
+    >
       {claim.isSuccess && (
         <Notice>
           {t('tournament.claimed')}
@@ -52,7 +53,7 @@ export function TournamentsPage({ invite }: { invite?: string }) {
       )}
       <ErrorNotice error={claim.error} />
       {query.data.length === 0 && <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.intro')}</p>}
-      <Link to="/torneios/novo" className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-bold text-bg hover:bg-accent-hover">
+      <Link to="/torneios/novo" className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-bold text-bg hover:bg-accent-hover lg:self-start lg:px-6">
         <IconPlus size={18} />
         {t('tournament.create')}
       </Link>
@@ -67,6 +68,6 @@ export function TournamentsPage({ invite }: { invite?: string }) {
             </section>
           ),
       )}
-    </DetailScreen>
+    </TabScreen>
   )
 }

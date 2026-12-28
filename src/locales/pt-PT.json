@@ -769,7 +769,10 @@
     "heroText": "A app para organizar o futebol 5 da tua equipa, no telemóvel ou no computador.",
     "point1": "Respondes Vou, Talvez ou Não vou num toque.",
     "point2": "Falta gente? Encontra jogadores perto do campo.",
-    "point3": "Equipas equilibradas e contas do campo sem confusão."
+    "point3": "Equipas equilibradas e contas do campo sem confusão.",
+    "about": "Sobre a 5aside",
+    "aboutApp": "Como funciona",
+    "aboutTournaments": "Organizar um torneio"
   },
   "noTeam": {
     "intro": "Falta a equipa. Cria a tua ou entra numa com um convite.",
