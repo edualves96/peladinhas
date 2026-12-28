@@ -13,7 +13,10 @@ import { longDate } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { against } from './against'
 
-/** "Como ficou?": the score of a match, who played for my team and who scored. Captain and admin only. */
+/** Until my team has its word on the result, writing it closes the match. After that it only corrects it. */
+const isClosing = (score: MatchVM['score']) => !score?.mine && !score?.closed
+
+/** "Fechar jogo": the score of a match, who played for my team and who scored. Captain and admin only. */
 export function ResultPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
@@ -39,7 +42,7 @@ export function ResultPage({ eventId }: { eventId: string }) {
             : null
   const header = (
     <PageHeader
-      title={t('result.title')}
+      title={t(isClosing(match?.score) ? 'result.close' : 'result.title')}
       back={
         <Link to="/jogo/$eventId" params={{ eventId }} aria-label={t('common.back')} className={backLinkClass}>
           <BackIcon />
@@ -166,11 +169,11 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
           {t('result.noScorer', { count: us - scored })}
         </p>
       )}
-      {!closed && <p className="m-0 text-xs leading-snug text-muted">{t(linked ? 'result.linkedNote' : match.opponent ? 'result.aloneNote' : 'result.nobodyNote', { opponent })}</p>}
+      {!closed && !theirWord && <p className="m-0 text-xs leading-snug text-muted">{t(linked ? 'result.linkedNote' : match.opponent ? 'result.aloneNote' : 'result.nobodyNote', { opponent })}</p>}
       {stale ? <div role="alert">{stale}</div> : <ErrorNotice error={save.error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <PrimaryButton type="submit" disabled={!online || !!stale || save.isPending}>
-        {t('result.save')}
+        {t(isClosing(result) ? 'result.close' : 'result.save')}
       </PrimaryButton>
       <SecondaryButton type="button" onClick={() => void navigate({ to: '/jogo/$eventId', params: { eventId: game.id }, replace: true })}>
         {t('profilePage.cancel')}
