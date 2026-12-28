@@ -203,11 +203,23 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-28): live.** The alert sender, the database and the app are online. Still to be tried there: a search with a second team, and its alerts on a real phone (step 20 of [HOSTED-SETUP.md](HOSTED-SETUP.md#20-put-finding-an-opponent-online)). It needs several teams on 5aside in the same area to be useful. The rules are in [MATCHES.md](MATCHES.md).
 
+## M13 — Tournaments, part 1: create and play (the start of v4)
+
+- Anyone with an account creates a tournament, with or without a team: league, knockout, or groups and then knockout, with up to 32 teams.
+- Teams enter with a name the organiser types and an invite link, on 5aside or not.
+- The app draws the matches and sets the times. The organiser writes the results, and the tables and the knockout update.
+- Prizes, and a public page that anyone with the link can follow without an account.
+- "Pedir ativação" to publish it, activated by a Gestor, and a record of every tournament in the dashboard.
+
+**Done when:** someone without a team creates a tournament with 10 teams, some that aren't on 5aside accept, a Gestor activates it, and a phone without an account follows it to the winner.
+
+**Status (2026-12-28): planned, not started.** The rules, and parts 2 (M14) and 3 (M15), are in [TOURNAMENTS.md](TOURNAMENTS.md).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
-- **v4:** tournaments.
+- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14. Part 3, entry fees and the matches inside each team, is M15.
 - **Later:** English, Google login, chat (never 😄).
 
 ## Decisions to make along the way (each has a default)

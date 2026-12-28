@@ -70,7 +70,7 @@ Last updated 2026-12-25.
 - **Pitch rental is tracking only** (who has paid, who owes). The app never holds or moves money between members. The rules are [below](#pitch-money).
 - **Team size:** up to 15 members. Extra places cost €3/month for each pack of 5.
 - **Guests** (one-off players with no account) don't count towards the limit and don't need an account.
-- **Tournaments (v4):** 5aside teams get a discount on entry.
+- **Tournaments (v4):** the organiser pays €10 for one with up to 10 teams, and €1 more for every 2 extra teams. Decided on 2026-12-28, in [TOURNAMENTS.md](TOURNAMENTS.md).
 - **Why one payer:** Stripe's EEA card rate is about 1.5% + €0.25 per charge.
   - Ten €1 charges cost about €2.65 in fees.
   - One €10 charge costs about €0.40.
@@ -136,7 +136,7 @@ Decided by the owner on 2026-12-25, for M6:
 | MVP | Teams, members and roles, invite link, games and trainings (repeating), attendance poll, generic polls, find a player nearby, push notifications, pitch-money tracking, team balancing |
 | v2 | Billing: trial, €10/month, extra slots, split shown to members |
 | v3 | Matches against other teams: challenge, accept, result, scorers, player stats |
-| v4 | Tournaments: league, groups or knockout, referees, scorers, tables, entry fees with a 5aside discount |
+| v4 | Tournaments: league, groups or knockout, results, tables, prizes, a public page, scorers, referees, and who has paid the organiser |
 
 ## Stack
 
