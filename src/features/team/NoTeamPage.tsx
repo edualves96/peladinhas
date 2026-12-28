@@ -7,11 +7,13 @@ import { IconChevron } from '@/components/icons'
 import { ErrorText, Logo, SecondaryButton, TextInput } from '@/components/ui'
 import { challengeCodeIn } from '@/data/matches'
 import { normaliseCode } from '@/data/teams'
+import { tournamentInviteIn } from '@/data/tournaments'
 import { useMatchSettings } from '@/data/queries'
 import { GuestPayments } from '@/features/money/GuestPayments'
 import { BellLink } from '@/features/notifications/BellLink'
 import { PushPrompt } from '@/features/notifications/PushSettings'
 import { MyInvites } from '@/features/players/MyInvites'
+import { MyTournaments, TournamentsLink } from '@/features/tournament/MyTournaments'
 import { IS_DEMO } from '@/lib/demoMode'
 
 /** Início, Equipa and Pagamentos before having a team: create one, or join with an invite. */
@@ -27,6 +29,9 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
     // Someone may paste another team's challenge here.
     const challenge = IS_DEMO ? null : challengeCodeIn(code)
     if (challenge) return void navigate({ to: '/desafio/$code', params: { code: challenge } })
+    // Or a tournament's invite.
+    const tournament = IS_DEMO ? null : tournamentInviteIn(code)
+    if (tournament) return void navigate({ to: '/torneio/equipa/$code', params: { code: tournament } })
     const clean = normaliseCode(code)
     setError(!clean)
     if (clean) void navigate({ to: '/convite/$code', params: { code: clean } })
@@ -47,6 +52,7 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
     <TabScreen header={header}>
       {tab === 'home' && <MyInvites />}
       {tab !== 'team' && <GuestPayments onlyOwed={tab === 'home'} />}
+      {tab === 'home' && !IS_DEMO && <MyTournaments />}
       {tab === 'home' && !IS_DEMO && <PushPrompt />}
       <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
         <Panel aria-labelledby="create-team">
@@ -78,6 +84,7 @@ export function NoTeamPage({ tab }: { tab: 'home' | 'team' | 'money' }) {
         </Panel>
       </div>
       {tab === 'home' && <OpenHint />}
+      {tab === 'home' && !IS_DEMO && <TournamentsLink />}
     </TabScreen>
   )
 }

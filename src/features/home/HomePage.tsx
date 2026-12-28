@@ -20,6 +20,7 @@ import { MyInvites } from '@/features/players/MyInvites'
 import { PollsSection } from '@/features/polls/PollsSection'
 import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { TeamSwitcher } from '@/features/team/TeamSwitcher'
+import { MyTournaments } from '@/features/tournament/MyTournaments'
 import { IS_DEMO } from '@/lib/demoMode'
 import { dayOfMonth, euros, monthShort, time, weekdayShort } from '@/lib/format'
 
@@ -96,6 +97,7 @@ function WithTeam() {
               ))}
             </section>
           )}
+          {!IS_DEMO && <MyTournaments />}
           <MoneyCard />
           <GuestPayments onlyOwed />
           <PollsSection />

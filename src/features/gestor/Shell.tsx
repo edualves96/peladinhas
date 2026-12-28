@@ -8,6 +8,7 @@ import { planDay } from '@/features/plan/text'
 const TABS = [
   { to: '/gestor', name: 'home' },
   { to: '/gestor/equipas', name: 'teams' },
+  { to: '/gestor/torneios', name: 'tournaments' },
   { to: '/gestor/registo', name: 'log' },
   { to: '/gestor/gestores', name: 'people' },
 ] as const

@@ -17,10 +17,10 @@ export function LogPage({ role }: { role: ManagerRole }) {
 }
 
 function logText(t: TFunction, entry: LogEntry): string {
-  const what = planText(t, { months: entry.months ?? 0, packs: entry.packs ?? 0 })
+  const what = entry.places ? t('tournament.upTo', { count: entry.places }) : planText(t, { months: entry.months ?? 0, packs: entry.packs ?? 0 })
   const text = t(`gestor.logText.${entry.action}`, { what, amount: euros(entry.cents ?? 0), person: entry.person })
-  if (entry.action === 'refunded' && !entry.cents) return t('gestor.logUndone')
-  if (entry.action === 'activated') return `${text} · ${entry.cents ? euros(entry.cents) : t('plan.offer')}`
+  if ((entry.action === 'refunded' || entry.action === 'tournament_refunded') && !entry.cents) return t('gestor.logUndone')
+  if (['activated', 'tournament_activated', 'tournament_more'].includes(entry.action)) return `${text} · ${entry.cents ? euros(entry.cents) : t('plan.offer')}`
   return entry.action === 'freed' && entry.packs ? `${text}, ${what}` : text
 }
 
@@ -42,6 +42,14 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
                 ) : (
                   entry.team
                 )}
+                {' · '}
+              </>
+            )}
+            {withTeam && entry.tournament && entry.tournamentId && (
+              <>
+                <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="text-accent hover:text-accent-hover">
+                  {entry.tournament}
+                </Link>
                 {' · '}
               </>
             )}
