@@ -454,7 +454,7 @@ declare
   v_asked uuid[];
 begin
   if v_room <= 0 then
-    raise exception 'too_many_teams' using errcode = 'P0001';
+    raise exception 'too_many_asked' using errcode = 'P0001';
   end if;
   with asked as (
     insert into private.match_invites as i (match_id, team_id, status, by_search, created_at)

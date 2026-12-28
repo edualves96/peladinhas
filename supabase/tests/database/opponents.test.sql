@@ -254,7 +254,7 @@ select pg_temp.act_as(13), pg_temp.open_at('t5', 1);
 select pg_temp.act_as(14), pg_temp.open_at('t6', 1);
 select pg_temp.act_as(1);
 select is(pg_temp.ask('g', 't4', 't5', 't6'), 2, 'only 5 can be waiting: the rest are skipped');
-select throws_ok($$ select pg_temp.ask('g', 't6') $$, 'P0001', 'too_many_teams', 'and a sixth is refused');
+select throws_ok($$ select pg_temp.ask('g', 't6') $$, 'P0001', 'too_many_asked', 'and a sixth is refused');
 select is(pg_temp.asked('g'), 'Alfa pending, Beta pending, Delta pending, Epsilon pending, Os Outros pending', 'five it is');
 
 -- Taking one back.

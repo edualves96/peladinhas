@@ -35,6 +35,7 @@ export type AlertType =
   | 'match_change_proposed'
   | 'match_change_declined'
   | 'match_left'
+  | 'challenge_taken'
   | 'result_missing'
   | 'result_written'
   | 'result_disputed'
@@ -86,7 +87,7 @@ export interface AlertPayload {
   packs?: number
   cents?: number
   free?: boolean
-  /** Matches only: the other team, and whether they were the ones who cancelled. */
+  /** Matches only: the other team, null while it isn't known, and whether they were the ones who cancelled. */
   opponent?: string | null
   by_opponent?: boolean
   /** A challenge's link, for the team that gets it. */
@@ -263,6 +264,8 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     case 'match_accepted':
       return { title: `Desafio aceite: ${teams}`, body: `${capital(place)}. O jogo já está nas duas equipas.` }
     case 'match_declined':
+      // Several teams were asked, and none of them can.
+      if (!opponent) return { title: `${team}: ainda sem adversário para ${start.day}`, body: `As equipas que desafiaste para as ${start.time} não podem. Procura outras, ou manda o link a quem conheces.` }
       return { title: `Desafio recusado: ${teams}`, body: `${capital(place)}. Podes mandar o link a outra equipa.` }
     case 'match_change_proposed':
     case 'match_change_declined': {
@@ -274,6 +277,8 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     }
     case 'match_left':
       return { title: `${teams}: a outra equipa fechou`, body: `Já não está na 5aside, mas o jogo de ${start.day}, ${start.time} continua marcado. Confirma com eles se ainda se joga.` }
+    case 'challenge_taken':
+      return { title: `Desafio fechado: ${opponent} × ${team}`, body: `Outra equipa aceitou primeiro o jogo de ${start.day}, ${start.time}. Fica para a próxima.` }
     case 'result_missing':
       return { title: `Como ficou? ${teams}`, body: 'Escreve o resultado, quem jogou e quem marcou.' }
     case 'result_written':
