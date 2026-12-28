@@ -311,6 +311,6 @@ In this order. Until step 4, the live app kept working as it was. Rehearsed on t
 2. ✅ **Claude** updates the live database (migration `20261228155822_tournaments`). Done on 2026-12-28, 17:10 UTC.
 3. ✅ **Claude** checks the live database against the tested one, and that someone without an account can only call the three functions of the public page and the invites. Done on 2026-12-28: the two are the same, and there are as many teams, people and events as before.
 4. ✅ **Claude** puts the app online by merging `m13-tournaments` into `main`, on 2026-12-28, 19:33 UTC. It has to come after the database: the new app asks it for each person's tournaments as soon as it opens.
-5. **You** create a tournament from Perfil → Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in.
+5. ✅ **You** create a tournament from Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in. Tried on 2026-12-28, and it worked.
 
 Taking real money for one is a sale, like the plan: the refund rule and the invoices come first ([BILLING.md](BILLING.md)).

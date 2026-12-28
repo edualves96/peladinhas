@@ -34,6 +34,13 @@ export const IconTeam = (p: IconProps) => (
     <path d="M16.5 14.6c2.6.2 4.5 2.1 4.5 4.9" />
   </Icon>
 )
+export const IconCup = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 4h10v5.5a5 5 0 0 1-10 0z" />
+    <path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5" />
+    <path d="M12 14.5V20M8.5 20h7" />
+  </Icon>
+)
 export const IconWallet = (p: IconProps) => (
   <Icon {...p}>
     <rect x="3" y="6" width="18" height="13" rx="2.5" />
