@@ -327,7 +327,7 @@ Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH
    - Google shows a text that starts with `google-site-verification=`. Copy it, and leave that window open.
    - In Cloudflare, in the account that has 5aside.site, open **5aside.site → DNS → Records → Add record**. Type **TXT**, name `@`, and that text as the content. Save it. Don't touch the records that are already there.
    - Go back to Google and press **Verify**. If it says no, wait some minutes and press it again. ✅ Verified on 2026-12-28. The TXT record has to stay in Cloudflare: without it, Google takes the access away.
-   - In **Sitemaps**, on the left, write `https://5aside.site/sitemap.xml` and press **Submit**.
+   - In **Sitemaps**, on the left, write `https://5aside.site/sitemap.xml` and press **Submit**. ✅ Submitted on 2026-12-28.
    - In the bar at the top, write `https://5aside.site/futebol-5`, press Enter, then **Request indexing**. Do the same for `https://5aside.site/organizar-torneio-futebol-5` and `https://5aside.site/`.
 5. **You** do the same for Bing, which ChatGPT and Copilot also use: in [Bing Webmaster Tools](https://www.bing.com/webmasters), choose to import from Google Search Console.
 6. **You**, if you want: `www.5aside.site` opens the same site today. Google is told which one counts, so it's only tidier to send people to the short one: in Cloudflare, **Rules → Redirect Rules**, with the ready-made rule "Redirect from WWW to root".
