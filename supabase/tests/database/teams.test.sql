@@ -25,8 +25,9 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 -- ---------- nothing is open to logged-out visitors ----------
 select is_empty(
   $$ select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute') $$,
-  'logged-out visitors can''t call any of our functions');
+     where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')
+       and p.proname <> all (array['tournament_page', 'tournament_invite', 'accept_tournament_invite']) $$,
+  'logged-out visitors can''t call any of our functions, besides the tournaments'' public ones');
 select is_empty(
   $$ select c.relname::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity $$,

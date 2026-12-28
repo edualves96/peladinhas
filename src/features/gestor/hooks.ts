@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getLog, getManagedTeam, getManagedTeams, getManagers, getStats } from '@/data/liveManagers'
+import { getLog, getManagedTeam, getManagedTeams, getManagedTournament, getManagedTournaments, getManagers, getStats } from '@/data/liveManagers'
 import { useUserKey, withoutRefused } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 
@@ -12,6 +12,8 @@ function useGestorQuery<T>(name: string[], queryFn: () => Promise<T>) {
 export const useStats = () => useGestorQuery(['stats'], getStats)
 export const useManagedTeams = () => useGestorQuery(['teams'], getManagedTeams)
 export const useManagedTeam = (teamId: string) => useGestorQuery(['team', teamId], () => getManagedTeam(teamId))
+export const useManagedTournaments = () => useGestorQuery(['tournaments'], getManagedTournaments)
+export const useManagedTournament = (id: string) => useGestorQuery(['tournament', id], () => getManagedTournament(id))
 export const useLog = () => useGestorQuery(['log'], getLog)
 export const useManagers = () => useGestorQuery(['managers'], getManagers)
 

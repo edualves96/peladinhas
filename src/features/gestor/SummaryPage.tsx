@@ -3,10 +3,10 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionLabel } from '@/components/bits'
 import { IconChevron } from '@/components/icons'
-import type { ManagedTeam, ManagerRole, Metric, Stats } from '@/data/managers'
+import type { ManagedTeam, ManagedTournament, ManagerRole, Metric, Stats } from '@/data/managers'
 import { planDay, planText } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
-import { useManagedTeams, useStats } from './hooks'
+import { useManagedTeams, useManagedTournaments, useStats } from './hooks'
 import { OffNotice, Shell } from './Shell'
 import { BLUE, count, Figure, LIME, WeekChart } from './WeekChart'
 
@@ -17,10 +17,12 @@ const ALERT_WEEKS = 8
 export function SummaryPage({ role }: { role: ManagerRole }) {
   const stats = useStats()
   const teams = useManagedTeams()
+  const tournaments = useManagedTournaments()
   return (
     <Shell page="home" role={role} query={stats}>
       {stats.data && !stats.data.launched && <OffNotice launchDay={stats.data.launchDay} />}
       {teams.data && <Requests teams={teams.data.filter((team) => team.request)} />}
+      {tournaments.data && <TournamentRequests tournaments={tournaments.data.filter((x) => x.request)} />}
       {stats.data && <Numbers stats={stats.data} />}
     </Shell>
   )
@@ -41,6 +43,31 @@ function Requests({ teams }: { teams: ManagedTeam[] }) {
                 <span className="block truncate text-[15px] font-bold">{plan.team.name}</span>
                 <span className="mt-0.5 block text-sm">{t('gestor.asks', { what: planText(t, request!), amount: euros(request!.cents) })}</span>
                 <span className="mt-0.5 block text-xs text-muted">{t('gestor.askedOn', { name: admin.name, when: relativeDay(request!.askedAt) })}</span>
+              </span>
+              <IconChevron className="shrink-0 text-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Tournaments waiting to be published, or for more places. */
+function TournamentRequests({ tournaments }: { tournaments: ManagedTournament[] }) {
+  const { t } = useTranslation()
+  if (tournaments.length === 0) return null
+  return (
+    <section aria-labelledby="torneios-pedidos" className="flex flex-col gap-2">
+      <SectionLabel id="torneios-pedidos">{t('gestor.tournament.requests')}</SectionLabel>
+      <ul className="m-0 grid list-none gap-2 p-0 lg:grid-cols-2">
+        {tournaments.map(({ id, name, organiser, request }) => (
+          <li key={id}>
+            <Link to="/gestor/torneios/$id" params={{ id }} className="flex h-full items-center gap-3 rounded-xl border border-accent bg-surface p-3 hover:bg-surface-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold">{name}</span>
+                <span className="mt-0.5 block text-sm">{t('gestor.asks', { what: t('gestor.upTo', { count: request!.places }), amount: euros(request!.cents) })}</span>
+                <span className="mt-0.5 block text-xs text-muted">{t('gestor.askedOn', { name: organiser, when: relativeDay(request!.createdAt) })}</span>
               </span>
               <IconChevron className="shrink-0 text-muted" />
             </Link>
@@ -103,6 +130,11 @@ function Numbers({ stats }: { stats: Stats }) {
         {chart('pitches')}
         {chart('invites')}
       </Group>
+      <Group title={t('gestor.groups.tournaments')}>
+        {chart('tournaments')}
+        {chart('published')}
+        {chart('finished')}
+      </Group>
       <Group title={t('gestor.groups.alerts')}>
         {alerts('sent', LIME)}
         {alerts('failed', DANGER)}
@@ -121,14 +153,23 @@ function Numbers({ stats }: { stats: Stats }) {
           format={euros}
           className="sm:col-span-2 lg:col-span-3"
         />
+        <WeekChart
+          title={t('gestor.metric.tournament_money')}
+          value={euros(of('tournament_money').total)}
+          caption={of('tournament_refunded').total > 0 ? t('gestor.moneyBack', { amount: euros(of('tournament_refunded').total) }) : t('gestor.tournament.moneyText')}
+          weeks={stats.weeks}
+          series={[{ label: '', color: LIME, values: values('tournament_money') }]}
+          format={euros}
+          className="sm:col-span-2 lg:col-span-3"
+        />
       </Group>
       <Table stats={stats} />
     </>
   )
 }
 
-const COLUMNS: Metric[] = ['teams', 'people', 'games', 'answers', 'polls', 'pitches', 'invites', 'sent', 'failed', 'by_hand', 'stripe', 'refunded']
-const MONEY: Metric[] = ['by_hand', 'stripe', 'refunded']
+const COLUMNS: Metric[] = ['teams', 'people', 'games', 'answers', 'polls', 'pitches', 'invites', 'tournaments', 'published', 'finished', 'sent', 'failed', 'by_hand', 'stripe', 'refunded', 'tournament_money', 'tournament_refunded']
+const MONEY: Metric[] = ['by_hand', 'stripe', 'refunded', 'tournament_money', 'tournament_refunded']
 
 /** Every number in the charts, for whoever can't see or point at them. */
 function Table({ stats }: { stats: Stats }) {

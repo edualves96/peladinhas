@@ -40,6 +40,8 @@ export type AlertType =
   | 'result_written'
   | 'result_disputed'
   | 'result_confirmed'
+  | 'tournament_requested'
+  | 'tournament_published'
 
 /** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, by private.challenge_payload() for a challenge, or by private.queue_plan_reminders(), private.request_plan() and private.activate_plan() for the plan. */
 export interface AlertPayload {
@@ -101,6 +103,11 @@ export interface AlertPayload {
   them?: number
   was_us?: number
   was_them?: number
+  /** Tournaments only: its name, which one, for how many teams, and whether it was already published and this is for more. The last day comes in last_day. */
+  tournament?: string
+  tournament_id?: string
+  places?: number
+  more?: boolean
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -184,6 +191,15 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     const split = cents > 0 ? ' Se quiseres, divide o valor pela equipa na app.' : ''
     if (months === 0) return { title: `${team}: ${bought(payload)} até ${shortDay(last_day)}`, body: `Já podes convidar mais gente.${split}` }
     return { title: `${team}: plano ativo até ${shortDay(last_day)}`, body: `Ficou ativado: ${bought(payload)}.${split}` }
+  }
+  if (type === 'tournament_requested') {
+    const { tournament, by, places, cents = 0, more } = payload
+    return { title: `Torneio ${tournament}: pedem até ${places} equipas`, body: `${by} quer ${more ? 'mais lugares' : 'publicar'}: ${euros(cents)}. Combina o pagamento por email e depois ${more ? 'dá-os' : 'publica-o'} no painel.` }
+  }
+  if (type === 'tournament_published') {
+    const { tournament, places, more, last_day = '' } = payload
+    if (more) return { title: `${tournament}: já cabem ${places} equipas`, body: 'Podes juntar mais equipas até haver o primeiro resultado.' }
+    return { title: `${tournament}: o torneio está no ar`, body: `Manda o link da página a toda a gente. Dá para escrever resultados até ${shortDay(last_day)}.` }
   }
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
@@ -291,7 +307,7 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
 }
 
 /** Where a tap leads, inside the app. */
-export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string, challenge?: string) =>
+export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string, challenge?: string, tournament?: string) =>
   eventId
     ? `/jogo/${eventId}`
     : pollId
@@ -303,4 +319,6 @@ export const alertPath = (type: AlertType, eventId: string | null, pollId?: stri
             type === 'plan_requested' ? `/gestor/equipas/${planTeamId}` : `/plano/${planTeamId}`
           : challenge
             ? `/desafio/${challenge}`
-            : '/notificacoes'
+            : tournament
+              ? type === 'tournament_requested' ? `/gestor/torneios/${tournament}` : `/torneios/${tournament}`
+              : '/notificacoes'

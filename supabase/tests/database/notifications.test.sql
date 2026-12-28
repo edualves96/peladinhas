@@ -82,8 +82,9 @@ select table_privs_are('private', t, r, array[]::text[], r || ' can''t touch ' |
   from unnest(array['notification_queue', 'push_subscriptions']) t, unnest(array['anon', 'authenticated', 'service_role']) r;
 select is_empty(
   $$ select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute') $$,
-  'logged-out visitors can''t call any of our functions');
+     where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')
+       and p.proname <> all (array['tournament_page', 'tournament_invite', 'accept_tournament_invite']) $$,
+  'logged-out visitors can''t call any of our functions, besides the tournaments'' public ones');
 select is_empty(
   $$ select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'private') and has_function_privilege('authenticated', p.oid, 'execute')

@@ -1,8 +1,10 @@
 import { supabase } from '@/lib/supabase'
 import { done, must } from './live'
 import { toPlan, toRequest, type PlanRow, type RequestRow } from './livePlan'
-import type { Activation, LogEntry, ManagedTeam, ManagedTeamDetail, Manager, Stats } from './managers'
+import { camel } from './liveTournaments'
+import type { Activation, LogEntry, ManagedTeam, ManagedTeamDetail, ManagedTournament, ManagedTournamentDetail, Manager, Stats, TournamentActivation, TournamentPayment } from './managers'
 import { RefusedError } from './teams'
+import type { TournamentRequestVM } from './tournaments'
 
 // The dashboard, from the real database. Every one of these checks there who's asking.
 
@@ -13,10 +15,9 @@ interface TeamRow extends PlanRow {
   request: RequestRow | null
 }
 
-type LogRow = Omit<LogEntry, 'teamId'> & { team_id: string | null }
 
 const toTeam = (row: TeamRow): ManagedTeam => ({ plan: toPlan(row), city: row.city, createdAt: row.created_at, admin: row.admin, request: row.request && toRequest(row.request) })
-const toLog = ({ team_id, ...row }: LogRow): LogEntry => ({ ...row, teamId: team_id })
+const toLog = (row: object) => camel<LogEntry>(row)
 
 export async function getStats(): Promise<Stats> {
   const { launch_day, active_teams, active_people, ...row } = must(await supabase.rpc('manager_stats')) as unknown as Omit<Stats, 'launchDay' | 'activeTeams' | 'activePeople'> & {
@@ -33,11 +34,11 @@ export async function getManagedTeam(teamId: string): Promise<ManagedTeamDetail>
   const result = await supabase.rpc('manager_team', { p_team_id: teamId })
   // 22P02: the link has something that isn't an id at all.
   if (result.error?.code === '22P02') throw new RefusedError('team_not_found')
-  const row = must(result) as unknown as TeamRow & { launched: boolean; log: LogRow[] }
+  const row = must(result) as unknown as TeamRow & { launched: boolean; log: object[] }
   return { ...toTeam(row), launched: row.launched, log: row.log.map(toLog) }
 }
 
-export const getLog = async () => (must(await supabase.rpc('manager_log')) as unknown as LogRow[]).map(toLog)
+export const getLog = async () => (must(await supabase.rpc('manager_log')) as unknown as object[]).map(toLog)
 
 /** 'already' when this same activation had gone through before. */
 export const activatePlan = async ({ id, teamId, months, packs, free, cents, note, requestId }: Activation) =>
@@ -52,3 +53,26 @@ export const dismissRequest = async (requestId: string) => done(await supabase.r
 export const getManagers = async (): Promise<Manager[]> => must(await supabase.rpc('list_managers')).map((m) => ({ id: m.id, name: m.name, email: m.email, isOwner: m.is_owner }))
 export const addManager = async (email: string) => done(await supabase.rpc('add_manager', { p_email: email }))
 export const removeManager = async (userId: string) => done(await supabase.rpc('remove_manager', { p_user_id: userId }))
+
+// ---------- tournaments ----------
+
+type TournamentRow = object & { request: object | null }
+
+const toTournament = <T extends ManagedTournament>({ request, ...row }: TournamentRow): T => ({ ...camel<object>(row), request: request && camel<TournamentRequestVM>(request) }) as T
+
+export const getManagedTournaments = async () => (must(await supabase.rpc('manager_tournaments')) as unknown as TournamentRow[]).map((row) => toTournament<ManagedTournament>(row))
+
+export async function getManagedTournament(id: string): Promise<ManagedTournamentDetail> {
+  const result = await supabase.rpc('manager_tournament', { p_id: id })
+  if (result.error?.code === '22P02') throw new RefusedError('tournament_not_found')
+  const { payments, log, ...row } = must(result) as unknown as TournamentRow & { payments: object[]; log: object[] }
+  return { ...toTournament<ManagedTournamentDetail>(row), payments: payments.map((p) => camel<TournamentPayment>(p)), log: log.map(toLog) }
+}
+
+/** 'already' when this same activation had gone through before. */
+export const activateTournament = async ({ id, tournamentId, places, cents, note, requestId }: TournamentActivation) =>
+  must(await supabase.rpc('activate_tournament', { p_id: id, p_tournament_id: tournamentId, p_teams: places, p_cents: cents, p_note: note, p_request_id: requestId ?? undefined })) as 'done' | 'already'
+
+export const dismissTournamentRequest = async (requestId: string) => done(await supabase.rpc('dismiss_tournament_request', { p_request_id: requestId }))
+export const refundTournament = async (paymentId: string, cents: number, note: string) => done(await supabase.rpc('refund_tournament', { p_payment_id: paymentId, p_cents: cents, p_note: note }))
+export const stopTournament = async (tournamentId: string, stopped: boolean, note: string) => done(await supabase.rpc('stop_tournament', { p_tournament_id: tournamentId, p_stopped: stopped, p_note: note }))

@@ -185,7 +185,7 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
 const step = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-soft hover:bg-line hover:text-ink disabled:opacity-40'
 
 /** One team's goals, with the name above. Without onChange it's only shown. */
-function Goals({ label, value, onChange }: { label: string; value: number; onChange?: (value: number) => void }) {
+export function Goals({ label, value, onChange }: { label: string; value: number; onChange?: (value: number) => void }) {
   const { t } = useTranslation()
   return (
     <div role="group" aria-label={t('result.goalsOf', { name: label })} className="flex min-w-0 flex-col items-center justify-between gap-1 rounded-[14px] border border-line bg-surface px-1.5 py-3">

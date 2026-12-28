@@ -208,8 +208,23 @@ describe('alertText', () => {
     expect(alertPath('push_on', null)).toBe('/notificacoes')
   })
 
+  it('tells the Gestores about a tournament, and the organiser when it is published', () => {
+    const tournament = { tournament: 'Taça de Verão', tournament_id: 't', starts_at: '2026-12-28T12:00:00+00:00' }
+    expect(alertText('tournament_requested', { ...tournament, by: 'Ana', places: 12, cents: 1100, more: false })).toEqual({
+      title: 'Torneio Taça de Verão: pedem até 12 equipas',
+      body: 'Ana quer publicar: €11. Combina o pagamento por email e depois publica-o no painel.',
+    })
+    expect(alertText('tournament_published', { ...tournament, places: 12, more: false, last_day: '2027-06-28' })).toEqual({
+      title: 'Taça de Verão: o torneio está no ar',
+      body: 'Manda o link da página a toda a gente. Dá para escrever resultados até 28 jun.',
+    })
+    expect(alertText('tournament_published', { ...tournament, places: 16, more: true, last_day: '2027-06-28' }).title).toBe('Taça de Verão: já cabem 16 equipas')
+  })
+
   it('opens a request in the dashboard, because a Gestor is not in the team', () => {
     expect(alertPath('plan_requested', null, null, null, 'team')).toBe('/gestor/equipas/team')
+    expect(alertPath('tournament_requested', null, null, null, undefined, undefined, 't')).toBe('/gestor/torneios/t')
+    expect(alertPath('tournament_published', null, null, null, undefined, undefined, 't')).toBe('/torneios/t')
   })
 })
 

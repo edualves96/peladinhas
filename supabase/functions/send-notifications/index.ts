@@ -67,20 +67,21 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   const { title, body } = text
   const plan_team = item.payload.team_id
   const challenge = item.payload.code
-  const path = alertPath(type, event_id, poll_id, expense_id, plan_team, challenge)
+  const tournament = item.payload.tournament_id
+  const path = alertPath(type, event_id, poll_id, expense_id, plan_team, challenge, tournament)
 
-  // Either an email or a notification, except for the plan: that goes both ways. The email goes first, because
+  // Either an email or a notification, except for the plan and the tournaments: those go both ways. The email goes first, because
   // it's the one that can be tried again without arriving twice.
   let emailed: Result | undefined
   if (email) {
-    const sent = await sendEmail(id, email, title, body, path, type === 'plan_requested' ? 'request' : plan_team ? 'plan' : 'alert')
+    const sent = await sendEmail(id, email, title, body, path, type === 'plan_requested' || type === 'tournament_requested' ? 'request' : plan_team ? 'plan' : tournament ? 'tournament' : 'alert')
     emailed = sent.result === 'sent' ? { id, outcome: 'email' } : { id, outcome: sent.result === 'retry' ? 'retry' : 'failed', error: sent.error }
     if (devices.length === 0 || emailed.outcome === 'retry') return emailed
   }
 
   // A newer alert about the same game, poll or payment takes the older one's place on the lock screen.
   // Except what says something else: who's missing, which side someone is on, and what each player answered.
-  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? challenge ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
+  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? challenge ?? tournament ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
   const urgent = !['event_created', 'poll_created', 'expense_created'].includes(type)
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)

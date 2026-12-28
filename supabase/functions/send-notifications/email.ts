@@ -8,6 +8,7 @@ const WHY = {
   /** Alerts about the plan always go by email: to the team's admin, or to the Gestores when a team asks for it. */
   plan: 'Recebes este email porque és admin da equipa.',
   request: 'Recebes este email porque geres a 5aside.',
+  tournament: 'Recebes este email porque organizas o torneio.',
 }
 
 /** Same look as the login code (supabase/templates/login_code.html). */

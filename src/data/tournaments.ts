@@ -1,0 +1,238 @@
+// Tournaments (M13): whoever organises one prepares it, and anyone with the link follows it, even without an account.
+// The draw, the times, the tables and who goes through are all worked out in the database (docs/TOURNAMENTS.md): here
+// they're only shown. They exist only in the real app.
+
+export const FORMATS = ['league', 'knockout', 'groups'] as const
+export type TournamentFormat = (typeof FORMATS)[number]
+
+/**
+ * draft: being prepared. asked: waiting for a Gestor to publish it. live: published, and results can be written.
+ * finished: every match has a result. ended: its 6 months are over. stopped: a Gestor took it off the air.
+ */
+export type TournamentState = 'draft' | 'asked' | 'live' | 'finished' | 'ended' | 'cancelled' | 'stopped' | 'deleted'
+
+export interface TournamentTeamVM {
+  id: string
+  name: string
+  /** From 1. Null when there are no groups, or no draw yet. */
+  group: number | null
+  /** It left the tournament. */
+  left: boolean
+}
+
+export interface TournamentMatchVM {
+  id: string
+  number: number
+  stage: 'table' | 'knockout' | 'third'
+  /** In a table, the round. In the knockout, how many teams are left: 2 is the final. */
+  round: number
+  group: number | null
+  /** Null until it's known who plays. Then homeFrom says where they come from: "W7", "L7" or "1A". */
+  home: string | null
+  away: string | null
+  homeFrom: string | null
+  awayFrom: string | null
+  startsAt: string
+  pitch: number
+  homeGoals: number | null
+  awayGoals: number | null
+  homePens: number | null
+  awayPens: number | null
+  noShow: 'home' | 'away' | null
+  /** Goes back when saving, so that two people never write over each other without seeing it. */
+  version: number
+}
+
+export interface TableRowVM {
+  team: string
+  group: number
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goalsFor: number
+  goalsAgainst: number
+  points: number
+  /** The same for teams that nothing separates. */
+  place: number
+}
+
+/** What everyone may see. */
+export interface TournamentVM {
+  /** Of the public page. Null until it's published. */
+  code: string | null
+  name: string
+  venue: string
+  address: string
+  startsOn: string
+  format: TournamentFormat
+  groupCount: number
+  /** How many go through from each group. */
+  through: number
+  state: TournamentState
+  /** Goes up with every change. */
+  revision: number
+  /** The last day of the 6 months. Null until it's published. */
+  lastDay: string | null
+  /** The first is for the first place. */
+  prizes: string[]
+  teams: TournamentTeamVM[]
+  /** In the order they're played. */
+  matches: TournamentMatchVM[]
+  table: TableRowVM[]
+  /** Team ids by place, as soon as they're known. */
+  podium: Partial<Record<string, string>>
+}
+
+export interface TournamentRequestVM {
+  id: string
+  places: number
+  cents: number
+  createdAt: string
+}
+
+/** How to play it, and when. */
+export interface TournamentPlan {
+  format: TournamentFormat
+  /** A league: everyone meets once or twice. */
+  legs: number
+  groupCount: number
+  through: number
+  thirdPlace: boolean
+  startsOn: string
+  firstTime: string
+  /** When the day's last match can start. */
+  lastTime: string
+  /** A round each week, instead of one day after the other. */
+  weekly: boolean
+  pitches: number
+  matchMinutes: number
+  gapMinutes: number
+}
+
+/** The same, for whoever organises it. */
+export interface MyTournamentVM extends TournamentVM, TournamentPlan {
+  id: string
+  drawn: boolean
+  /** How many teams fit: what was paid or asked for, and 32 before that. */
+  places: number
+  request: TournamentRequestVM | null
+  /** By team. */
+  invites: Partial<Record<string, { code: string; acceptedBy: string | null; confirmed: boolean }>>
+  /** Teams that nothing separates, where it matters who's ahead. */
+  level: string[][]
+}
+
+/** One of mine: I organise it, or my team is in it. */
+export interface TournamentSummary {
+  id: string
+  code: string | null
+  name: string
+  venue: string
+  startsOn: string
+  state: TournamentState
+  mine: boolean
+  teams: number
+  /** The team I accepted the invite for. */
+  team: string | null
+}
+
+export interface TournamentInviteVM {
+  tournament: string
+  venue: string
+  address: string
+  startsOn: string
+  organiser: string
+  team: string
+  accepted: boolean
+  /** left: the team is out. */
+  state: TournamentState | 'left'
+  code: string | null
+}
+
+export interface TournamentDetails {
+  name: string
+  venue: string
+  address: string
+  startsOn: string
+}
+
+export interface TournamentResultInput {
+  home: number
+  away: number
+  homePens: number | null
+  awayPens: number | null
+  noShow: 'home' | 'away' | null
+  version: number
+}
+
+export const MAX_TEAMS = 32
+export const MIN_PLACES = 10
+export const MAX_PRIZES = 10
+export const GROUP_COUNTS = [2, 4, 8]
+export const THROUGH_COUNTS = [1, 2, 4]
+
+/** The same as private.tournament_cents(): €10 for up to 10 teams, and €1 for every 2 after that. */
+export const tournamentCents = (teams: number) => 1000 + 100 * Math.ceil((Math.max(teams, MIN_PLACES) - MIN_PLACES) / 2)
+
+/** The places that can be paid for, from the fewest that fit these teams. */
+export function placesFrom(teams: number): number[] {
+  const first = Math.max(MIN_PLACES, teams + (teams % 2))
+  return Array.from({ length: Math.max(0, (MAX_TEAMS - first) / 2 + 1) }, (_, i) => first + 2 * i)
+}
+
+/** The same as private.tournament_fits(): in groups, each has at least 3 teams, and someone goes out. */
+export const fits = (format: TournamentFormat, teams: number, groupCount: number, through: number) => {
+  const smallest = Math.floor(teams / groupCount)
+  return teams >= 2 && teams <= MAX_TEAMS && (format !== 'groups' || (smallest >= 3 && through < smallest))
+}
+
+const pairs = (teams: number) => (teams * (teams - 1)) / 2
+
+/** How many matches it takes, before the draw. */
+export function matchCount({ format, legs, groupCount, through, thirdPlace }: Pick<TournamentPlan, 'format' | 'legs' | 'groupCount' | 'through' | 'thirdPlace'>, teams: number): number {
+  if (format === 'league') return pairs(teams) * legs
+  const inGroups = format === 'groups' ? Array.from({ length: groupCount }, (_, i) => pairs(Math.floor((teams + groupCount - 1 - i) / groupCount))).reduce((sum, n) => sum + n, 0) : 0
+  const left = format === 'groups' ? groupCount * through : teams
+  // With 3 teams, one goes straight to the final, so there's nobody to play for the third place.
+  return inGroups + left - 1 + (thirdPlace && left >= 4 ? 1 : 0)
+}
+
+export const isPlayed = (match: TournamentMatchVM) => match.homeGoals !== null
+
+/** Published and not over, so results can be written. */
+export const isWritable = (state: TournamentState) => state === 'live' || state === 'finished'
+
+/** Still being prepared, or running: anything can be changed that a result doesn't close. */
+export const isOpenTournament = (state: TournamentState) => ['draft', 'asked', 'live', 'finished'].includes(state)
+
+/** Which team won, also on penalties. Null for a draw, or without a result. */
+export function winnerOf(match: TournamentMatchVM): 'home' | 'away' | null {
+  const difference = (match.homeGoals ?? 0) - (match.awayGoals ?? 0) || (match.homePens ?? 0) - (match.awayPens ?? 0)
+  return difference === 0 ? null : difference > 0 ? 'home' : 'away'
+}
+
+export const groupLetter = (group: number) => 'ABCDEFGH'[group - 1] ?? '?'
+
+/** The groups there are: 1 for a league, none for a knockout or before the draw. */
+export const groupsOf = (tournament: TournamentVM) => [...new Set(tournament.table.map((row) => row.group))].sort((a, b) => a - b)
+
+/** The knockout, from the first round to the final, which brings the third place's match along. */
+export function knockoutRounds(matches: TournamentMatchVM[]): { round: number; matches: TournamentMatchVM[] }[] {
+  const knockout = matches.filter((m) => m.stage !== 'table')
+  const rounds = [...new Set(knockout.map((m) => m.round))].sort((a, b) => b - a)
+  return rounds.map((round) => ({ round, matches: knockout.filter((m) => m.round === round).sort((a, b) => Number(a.stage === 'third') - Number(b.stage === 'third') || a.number - b.number) }))
+}
+
+/** What was typed in the box: a team on each line, or separated by commas. */
+export const teamNames = (text: string) =>
+  text
+    .split(/[\n,;]+/)
+    .map((name) => name.trim().replace(/\s+/g, ' '))
+    .filter(Boolean)
+
+/** The code in a team's invite to a tournament that someone pasted, or null when it's something else. */
+export const tournamentInviteIn = (text: string) => /\/torneio\/equipa\/([A-Za-z0-9]+)/.exec(text)?.[1] ?? null
+
+export const tournamentLink = (code: string) => `${window.location.origin}${import.meta.env.BASE_URL}torneio/${code}`
+export const teamInviteLink = (code: string) => `${window.location.origin}${import.meta.env.BASE_URL}torneio/equipa/${code}`

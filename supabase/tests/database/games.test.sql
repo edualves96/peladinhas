@@ -55,8 +55,9 @@ select is_empty(
   'the app can only call the functions meant for it, not the helpers behind them');
 select is_empty(
   $$ select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute') $$,
-  'logged-out visitors can''t call any of our functions');
+     where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')
+       and p.proname <> all (array['tournament_page', 'tournament_invite', 'accept_tournament_invite']) $$,
+  'logged-out visitors can''t call any of our functions, besides the tournaments'' public ones');
 
 -- ---------- who creates games ----------
 select pg_temp.act_as(3);

@@ -41,6 +41,10 @@ The owner can change any of these.
 - **What the database refuses is shown at the top of the team's page,** which refreshes at the same time: usually another Gestor has just changed the same team.
 - Launch day and "payments by Stripe are on" are still set in the database ([BILLING.md](BILLING.md)), not in the dashboard.
 
+### Tournaments (M13)
+
+**Torneios** lists every tournament there ever was, with who organises it, and is where one is published. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#details-filled-in-while-planning-and-building-to-be-confirmed-by-the-owner). Its money is shown apart from the plans'.
+
 ## How it's built
 
 - **The rule lives in the database.** Every function checks who's asking (`private.require_manager()`, `private.require_owner()`). Hiding the page is only for tidiness.

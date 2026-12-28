@@ -27,6 +27,7 @@ import { ProfilePage } from '@/features/profile/ProfilePage'
 import { CreateTeamPage } from '@/features/team/CreateTeamPage'
 import { InvitePage } from '@/features/team/InvitePage'
 import { TeamPage } from '@/features/team/TeamPage'
+import { LazyTournament } from '@/features/tournament/LazyTournament'
 import { IS_DEMO } from '@/lib/demoMode'
 
 const rootRoute = createRootRoute({
@@ -145,7 +146,7 @@ const splitPlanRoute = createRoute({
 })
 const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute, planRoute, splitPlanRoute] as const
 
-/** Alerts, matches against other teams and the dashboard are real only: the demo sends no alerts, and has no other teams and nobody to run it. */
+/** Alerts, matches against other teams, tournaments and the dashboard are real only: the demo sends no alerts, and has no other teams and nobody to run it. */
 const createRealRoutes = () => {
   const managedTeamRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -194,8 +195,54 @@ const createRealRoutes = () => {
       return <TeamAreaPage key={teamId} teamId={teamId} />
     },
   })
+  // The two that open without an account: see isPublic in RootLayout.
+  const tournamentRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/torneio/$code',
+    component: () => <LazyTournament screen={{ name: 'public', code: tournamentRoute.useParams().code }} />,
+  })
+  const tournamentInviteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/torneio/equipa/$code',
+    component: () => <LazyTournament screen={{ name: 'invite', code: tournamentInviteRoute.useParams().code }} />,
+  })
+  const myTournamentsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/torneios',
+    // Whoever accepted an invite without an account comes here to keep it in one.
+    validateSearch: (search: Record<string, unknown>): { convite?: string } => (typeof search.convite === 'string' ? { convite: search.convite } : {}),
+    component: () => <LazyTournament screen={{ name: 'list', invite: myTournamentsRoute.useSearch().convite }} />,
+  })
+  const myTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id', component: () => <LazyTournament screen={{ name: 'one', id: myTournamentRoute.useParams().id }} /> })
+  const editTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/editar', component: () => <LazyTournament screen={{ name: 'edit', id: editTournamentRoute.useParams().id }} /> })
+  const tournamentTeamsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/equipas', component: () => <LazyTournament screen={{ name: 'teams', id: tournamentTeamsRoute.useParams().id }} /> })
+  const tournamentMatchesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/jogos', component: () => <LazyTournament screen={{ name: 'matches', id: tournamentMatchesRoute.useParams().id }} /> })
+  const prizesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/premios', component: () => <LazyTournament screen={{ name: 'prizes', id: prizesRoute.useParams().id }} /> })
+  const publishRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/publicar', component: () => <LazyTournament screen={{ name: 'publish', id: publishRoute.useParams().id }} /> })
+  const tournamentMatchRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/torneios/$id/jogo/$matchId',
+    component: function TournamentMatch() {
+      const { id, matchId } = tournamentMatchRoute.useParams()
+      return <LazyTournament screen={{ name: 'match', id, matchId }} />
+    },
+  })
+  const managedTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/gestor/torneios/$id', component: () => <LazyGestor page={{ name: 'tournament', id: managedTournamentRoute.useParams().id }} /> })
   return [
     challengeRoute,
+    tournamentRoute,
+    tournamentInviteRoute,
+    myTournamentsRoute,
+    createRoute({ getParentRoute: () => rootRoute, path: '/torneios/novo', component: () => <LazyTournament screen={{ name: 'new' }} /> }),
+    myTournamentRoute,
+    editTournamentRoute,
+    tournamentTeamsRoute,
+    tournamentMatchesRoute,
+    prizesRoute,
+    publishRoute,
+    tournamentMatchRoute,
+    managedTournamentRoute,
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor/torneios', component: () => <LazyGestor page={{ name: 'tournaments' }} /> }),
     resultRoute,
     findOpponentRoute,
     openTeamRoute,

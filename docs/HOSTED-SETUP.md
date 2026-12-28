@@ -31,6 +31,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 19. [Put the results online](#19-put-the-results-online) (M11: Claude, with one confirmation from you)
 20. [Put finding an opponent online](#20-put-finding-an-opponent-online) (M12: Claude, with one confirmation from you)
 21. [Put "Fechar jogo" online](#21-put-fechar-jogo-online) (Claude)
+22. [Put tournaments online](#22-put-tournaments-online) (M13: Claude, with one confirmation from you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -301,3 +302,15 @@ Nothing changes in the database.
 1. ✅ **Claude** updates the sender, `send-notifications`: two alerts now ask to close the match and to check who scored. Done on 2026-12-28, 11:53 UTC (version 12): what's online is the tested code, letter for letter.
 2. ✅ **Claude** puts the app online by merging `close-match` into `main`, on 2026-12-28.
 3. **You** close a match from Início. The other captain's alert only happens when their team is on 5aside and accepted the match, so trying it takes a second team.
+
+## 22. Put tournaments online
+
+In this order. Until the last step, the live app keeps working as it is. Rehearsed on this computer on 2026-12-28: the new sender on today's database, today's app on the new database, and an installed app updating itself, in 2 to 4 seconds.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any.
+2. **Claude** updates the live database (migration `20261228155822_tournaments`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes.
+3. **Claude** checks the live database against the tested one, and that someone without an account can only call the three functions of the public page and the invites.
+4. **Claude** puts the app online by merging `m13-tournaments` into `main`. It has to come after the database: the new app asks it for each person's tournaments as soon as it opens.
+5. **You** create a tournament from Perfil → Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in.
+
+Taking real money for one is a sale, like the plan: the refund rule and the invoices come first ([BILLING.md](BILLING.md)).
