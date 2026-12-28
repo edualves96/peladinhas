@@ -56,6 +56,9 @@ export const demoMatches = (): MatchesApi => {
     accept: refused,
     decline: refused,
     getMyChallenges: () => Promise.resolve([]),
+    saveResult: refused,
+    confirmResult: refused,
+    getTeamResults: refused,
   }
 }
 

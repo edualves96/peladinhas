@@ -10,6 +10,8 @@ import { HomePage } from '@/features/home/HomePage'
 import { AreaPage } from '@/features/map/AreaPage'
 import { PitchMapPage } from '@/features/map/PitchMapPage'
 import { ChallengePage } from '@/features/match/ChallengePage'
+import { ResultPage } from '@/features/match/ResultPage'
+import { ResultsPage } from '@/features/match/ResultsPage'
 import { PaymentPage } from '@/features/money/PaymentPage'
 import { PaymentsPage } from '@/features/money/PaymentsPage'
 import { RecordPaymentPage } from '@/features/money/RecordPaymentPage'
@@ -138,7 +140,7 @@ const splitPlanRoute = createRoute({
 })
 const liveRoutes = [homeRoute, teamRoute, newTeamRoute, inviteRoute, profileRoute, areaRoute, newGameRoute, gameRoute, editGameRoute, findRoute, pitchMapRoute, sidesRoute, pollRoute, newPollRoute, paymentsRoute, paymentRoute, recordPaymentRoute, planRoute, splitPlanRoute] as const
 
-/** Alerts, challenges and the dashboard are real only: the demo sends no alerts, and has no other teams and nobody to run it. */
+/** Alerts, matches against other teams and the dashboard are real only: the demo sends no alerts, and has no other teams and nobody to run it. */
 const createRealRoutes = () => {
   const managedTeamRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -155,8 +157,18 @@ const createRealRoutes = () => {
       return <ChallengePage key={code} code={code} />
     },
   })
+  const resultRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/jogo/$eventId/resultado',
+    component: function Result() {
+      const { eventId } = resultRoute.useParams()
+      return <ResultPage key={eventId} eventId={eventId} />
+    },
+  })
   return [
     challengeRoute,
+    resultRoute,
+    createRoute({ getParentRoute: () => rootRoute, path: '/equipa/resultados', component: ResultsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/equipas', component: () => <LazyGestor page={{ name: 'teams' }} /> }),

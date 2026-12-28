@@ -35,6 +35,10 @@ export type AlertType =
   | 'match_change_proposed'
   | 'match_change_declined'
   | 'match_left'
+  | 'result_missing'
+  | 'result_written'
+  | 'result_disputed'
+  | 'result_confirmed'
 
 /** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, by private.challenge_payload() for a challenge, or by private.queue_plan_reminders(), private.request_plan() and private.activate_plan() for the plan. */
 export interface AlertPayload {
@@ -91,6 +95,11 @@ export interface AlertPayload {
   new_starts_at?: string
   new_venue?: string
   proposal?: string
+  /** A match's score as the other team wrote it, with whoever gets the alert first, and what their own team had written if it's something else. */
+  us?: number
+  them?: number
+  was_us?: number
+  was_them?: number
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -184,6 +193,8 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   /** "Quintas FC", or "Quintas FC × Domingueiros" when it's a match. */
   const teams = opponent ? `${team} × ${opponent}` : team
   const against = opponent ? ` contra ${opponent}` : ''
+  /** "Quintas FC 5–3 Domingueiros" */
+  const score = `${team} ${payload.us}–${payload.them} ${opponent}`
   const until = deadline === starts_at ? 'Responde antes do início.' : `Responde até ${when(deadline).day}, ${when(deadline).time}.`
 
   switch (type) {
@@ -263,6 +274,14 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     }
     case 'match_left':
       return { title: `${teams}: a outra equipa fechou`, body: `Já não está na 5aside, mas o jogo de ${start.day}, ${start.time} continua marcado. Confirma com eles se ainda se joga.` }
+    case 'result_missing':
+      return { title: `Como ficou? ${teams}`, body: 'Escreve o resultado, quem jogou e quem marcou.' }
+    case 'result_written':
+      return { title: `Resultado por confirmar: ${score}`, body: `Jogo de ${start.day}. Foi assim? Sem resposta em 48 horas, fica a contar.` }
+    case 'result_disputed':
+      return { title: `Resultado por acertar: ${teams}`, body: `Para a outra equipa ficou ${payload.us}–${payload.them}. A tua escreveu ${payload.was_us}–${payload.was_them}. Fica por confirmar até dizerem o mesmo.` }
+    case 'result_confirmed':
+      return { title: `Resultado confirmado: ${score}`, body: `Jogo de ${start.day}. Já conta para as duas equipas.` }
   }
 }
 

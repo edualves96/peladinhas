@@ -7,6 +7,7 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { MAX_PACKS, planState } from '@/data/plan'
 import { useMyTeams, useSetRating, useTeamAction, useTeamData, useTeamPlan } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
+import { TeamResults } from '@/features/match/PlayedMatches'
 import { PlanNotice } from '@/features/plan/PlanNotice'
 import { planDay } from '@/features/plan/text'
 import { PollsSection } from '@/features/polls/PollsSection'
@@ -125,6 +126,8 @@ export function TeamPage() {
       {IS_DEMO && canSimulateJoins && <SimulateJoins />}
 
       <PollsSection from="team" />
+
+      {!IS_DEMO && <TeamResults teamId={teamId} isStaff={role.isStaff} />}
 
       <section aria-labelledby="mem" className="flex flex-col">
         <div className="mb-1.5 flex items-baseline justify-between">

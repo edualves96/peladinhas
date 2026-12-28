@@ -17,7 +17,7 @@ const REFUSALS = [
   'no_area', 'adults_only', 'pitch_not_marked', 'game_complete', 'too_many_searches', 'too_many_invites', 'player_unavailable', 'no_invite',
   'game_over', 'side_empty',
   'team_paused', 'plan_off', 'no_consent', 'bad_plan', 'paid_far_ahead', 'too_many_packs', 'too_many_tries', 'payment_not_found', 'payment_refunded', 'payments_unavailable', 'too_many_requests',
-  'match_linked', 'match_cancelled', 'match_changed', 'bad_opponent', 'too_many_challenges', 'challenge_not_found', 'challenge_taken', 'challenge_cancelled', 'own_challenge', 'opponent_unavailable',
+  'match_linked', 'match_cancelled', 'match_changed', 'bad_opponent', 'too_many_challenges', 'challenge_not_found', 'challenge_taken', 'challenge_cancelled', 'own_challenge', 'opponent_unavailable', 'bad_result', 'result_closed', 'too_many_scorers',
   'not_manager', 'person_not_found', 'team_not_found', 'request_closed', 'team_is_free', 'nothing_to_end',
 ]
 

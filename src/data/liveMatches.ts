@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { GameInput } from './games'
 import { done, must } from './live'
-import type { ChallengeVM, MatchesApi } from './matches'
+import { toTeamResults, type ChallengeVM, type MatchesApi } from './matches'
 
 // Matches between teams from the real database. It only answers through functions, so nobody reads the other team's rows.
 
@@ -57,4 +57,9 @@ export const liveMatches: MatchesApi = {
   decline: async (code, teamId) => done(await supabase.rpc('decline_challenge', { p_code: code, p_team_id: teamId })),
   getMyChallenges: async () =>
     must(await supabase.rpc('my_challenges')).map((c) => ({ code: c.code, teamId: c.team_id, team: c.team, opponent: c.opponent, startsAt: c.starts_at, venue: c.venue })),
+
+  saveResult: async (gameId, { us, them, players, version }) =>
+    done(await supabase.rpc('save_match_result', { p_event_id: gameId, p_us: us, p_them: them, p_players: players, p_version: version })),
+  confirmResult: async (gameId, us, them) => done(await supabase.rpc('confirm_match_result', { p_event_id: gameId, p_us: us, p_them: them })),
+  getTeamResults: async (teamId) => toTeamResults(must(await supabase.rpc('team_results', { p_team_id: teamId }))),
 }
