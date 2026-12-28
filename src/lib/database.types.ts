@@ -583,8 +583,14 @@ isOneToOne: false
 "answer_player_invite":
 { Args: { "p_accept": boolean,"p_event_id": string }; Returns: string
                            },
+"block_team":
+{ Args: { "p_code": string,"p_team_id": string }; Returns: undefined
+                           },
 "challenge_preview":
 { Args: { "p_code": string }; Returns: Json
+                           },
+"challenge_teams":
+{ Args: { "p_event_id": string,"p_team_ids": (string)[] }; Returns: number
                            },
 "claim_notifications":
 { Args: { "p_key": string }; Returns: Json
@@ -627,6 +633,11 @@ isOneToOne: false
               "event_id": string,"match": Json
             }[]
                            },
+"find_opponents":
+{ Args: { "p_event_id": string }; Returns: {
+              "city": string,"id": string,"level": string,"matches": number,"name": string,"up_to_km": number
+            }[]
+                           },
 "find_players":
 { Args: { "p_event_id": string,"p_radius_km": number }; Returns: {
               "games": number,"name": string,"position": string,"up_to_km": number,"user_id": string
@@ -637,6 +648,9 @@ isOneToOne: false
                            },
 "forget_match_area":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"forget_open_area":
+{ Args: { "p_team_id": string }; Returns: undefined
                            },
 "forget_push_device":
 { Args: { "p_endpoint": string }; Returns: undefined
@@ -672,6 +686,11 @@ isOneToOne: false
 "manager_teams":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"match_contacts":
+{ Args: { "p_event_id": string }; Returns: {
+              "name": string,"phone": string
+            }[]
+                           },
 "my_challenges":
 { Args: Record<PropertyKey, never>; Returns: {
               "code": string,"opponent": string,"starts_at": string,"team": string,"team_id": string,"venue": string
@@ -692,6 +711,9 @@ isOneToOne: false
                            },
 "new_team_plan":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"open_team_settings":
+{ Args: { "p_team_id": string }; Returns: Json
                            },
 "past_opponents":
 { Args: { "p_team_id": string }; Returns: {
@@ -767,11 +789,20 @@ isOneToOne: false
 "save_match_settings":
 { Args: { "p_adult"?: boolean,"p_days": (number)[],"p_max_distance_km": number,"p_open": boolean }; Returns: undefined
                            },
+"save_open_area":
+{ Args: { "p_area": string,"p_lat": number,"p_lon": number,"p_team_id": string }; Returns: undefined
+                           },
+"save_open_team":
+{ Args: { "p_adult"?: boolean,"p_days": (number)[],"p_level": string,"p_max_distance_km": number,"p_open": boolean,"p_team_id": string }; Returns: undefined
+                           },
 "save_plan_session":
 { Args: { "p_payment_id": string,"p_session_id": string,"p_url": string }; Returns: undefined
                            },
 "save_push_device":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_welcome"?: boolean }; Returns: boolean
+                           },
+"save_staff_phone":
+{ Args: { "p_phone"?: string,"p_team_id": string }; Returns: undefined
                            },
 "save_vapid_keys":
 { Args: { "p_key": string,"p_private": string,"p_public": string }; Returns: string
@@ -814,6 +845,9 @@ isOneToOne: false
 "transfer_admin":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
                            },
+"unblock_team":
+{ Args: { "p_blocked_id": string,"p_team_id": string }; Returns: undefined
+                           },
 "update_event":
 { Args: { "p_address": string,"p_cost_cents": number,"p_date": string,"p_deadline_hours": number,"p_duration_minutes": number,"p_event_id": string,"p_min_players": number,"p_scope": string,"p_time": string,"p_venue": string }; Returns: undefined
                            },
@@ -824,6 +858,9 @@ isOneToOne: false
 { Args: { "p_age_seconds"?: number,"p_option_id": string,"p_poll_id": string }; Returns: {
               "answered_at": string,"option_id": string
             }[]
+                           },
+"withdraw_challenge":
+{ Args: { "p_event_id": string,"p_team_id": string }; Returns: undefined
                            },
 "withdraw_match_change":
 { Args: { "p_event_id": string }; Returns: undefined

@@ -81,7 +81,7 @@ Only the captain and the admin use any of this. It's included in the €10 a mon
 
 1. **Being found:** in **Equipa → Desafios**, the captain or the admin marks the team's area, chooses the level, the distance and the days, and switches on **Aberta a desafios**.
 2. **Looking for a team:** book a match "Contra outra equipa" and leave the name empty. Players can already answer. The match says "adversário por definir".
-3. On the match, **Encontrar adversário** shows the open teams that could play that day, within 5, 10 or 20 km of the pitch. **Desafiar** sends that team's captain and admin an alert. The first time, it asks for the team's level and to confirm everyone is an adult.
+3. On the match, **Encontrar adversário** shows the open teams that could play that day, within 5, 10 or 20 km of the pitch. **Desafiar** sends that team's captain and admin an alert. The first time, it asks for the team's level and to confirm everyone is an adult. When nobody is found, it shows the challenge link instead, to bring in a team they know.
 4. The challenged team sees the day, pitch, price, and the other team's name, city, level and matches played. They accept, refuse, or choose not to get any more from that team.
 5. When one accepts, the match is theirs. The others get an alert that it's taken, and the two captains see each other's phone number, if they added one.
 
