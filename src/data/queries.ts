@@ -15,7 +15,7 @@ import { livePlan } from './livePlan'
 import { livePlayers } from './livePlayers'
 import { livePolls } from './livePolls'
 import { getManagerRole } from './managerRole'
-import type { MatchesApi } from './matches'
+import type { MatchesApi, OpenTeamInput, OpenTeamVM } from './matches'
 import { withMyStatus, withUnsentClaim, type MoneyApi, type PaymentDetailVM, type PaymentsVM, type PaymentVM } from './money'
 import { getAlerts, isAbout, markAlertsRead, remindGame, type AlertsAbout } from './notifications'
 import { createOutbox, gameVotes, outboxKey, paidClaims, pollVotes, type GameVote, type PaidClaim, type Pending, type PollVote } from './outbox'
@@ -206,6 +206,41 @@ export const useMyChallenges = () => {
 export const useTeamResults = (teamId: string) => {
   const key = useUserKey()
   return withoutRefused(useQuery({ ...options, enabled: teamId !== '' && !IS_DEMO, queryKey: [...key, 'results', teamId], queryFn: () => matches().getTeamResults(teamId) }))
+}
+
+/** "Aberta a desafios". Never kept on the device: it has a phone number, and it's only for whoever is captain or admin now. */
+export const useOpenTeam = (teamId: string, enabled = true) => {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ ...options, enabled: enabled && teamId !== '' && !IS_DEMO, meta: { saved: false }, queryKey: [...key, 'open-team', teamId], queryFn: () => matches().getOpenTeam(teamId) }))
+}
+
+/** Shown at once, so days can be tapped one after the other. */
+export function useSaveOpenTeam(teamId: string) {
+  const queryClient = useQueryClient()
+  const key = [...useUserKey(), 'open-team', teamId]
+  return useMutation({
+    scope: { id: `open-team ${teamId}` },
+    mutationFn: (input: OpenTeamInput) => matches().saveOpenTeam(teamId, input),
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      queryClient.setQueryData<OpenTeamVM>(key, (old) => old && { ...old, ...input, adult: old.adult || input.adult })
+    },
+    onSettled: () => {
+      if (queryClient.isMutating() === 1) return queryClient.invalidateQueries({ queryKey: ['app'] })
+    },
+  })
+}
+
+/** Teams open to challenges near this match's pitch. Like useFindPlayers: not saved, and not asked again by itself. */
+export const useFindOpponents = (gameId: string, enabled: boolean) => {
+  const key = useUserKey()
+  return useQuery({ ...options, enabled: enabled && !IS_DEMO, queryKey: [...key, 'find-teams', gameId], queryFn: () => matches().findOpponents(gameId), staleTime: 60_000, gcTime: 60_000, refetchOnWindowFocus: false, refetchOnReconnect: false, meta: { saved: false } })
+}
+
+/** The other team's numbers. Never kept on the device: they're only for these days. */
+export const useMatchContacts = (gameId: string, enabled: boolean) => {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ ...live, enabled: enabled && !IS_DEMO, meta: { saved: false }, queryKey: [...key, 'contacts', gameId], queryFn: () => matches().getContacts(gameId) }))
 }
 
 /** Runs one change to a match, then refreshes what's on screen. */

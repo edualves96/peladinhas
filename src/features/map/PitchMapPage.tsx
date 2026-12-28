@@ -13,8 +13,8 @@ import { LazyMap } from './LazyMap'
 import { PlaceSearch } from './PlaceSearch'
 import { LISBON } from './places'
 
-/** The captain or the admin marks the pitch on the map. Once: every game there uses it. */
-export function PitchMapPage({ eventId }: { eventId: string }) {
+/** The captain or the admin marks the pitch on the map. Once: every game there uses it. forOpponent: they were looking for one, and go back to that. */
+export function PitchMapPage({ eventId, forOpponent = false }: { eventId: string; forOpponent?: boolean }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
   const online = useOnline() || IS_DEMO
@@ -25,7 +25,7 @@ export function PitchMapPage({ eventId }: { eventId: string }) {
     <PageHeader
       title={t('pitchMap.title')}
       back={
-        <Link to="/jogo/$eventId" params={{ eventId }} aria-label={t('common.back')} className={backLinkClass}>
+        <Link to={forOpponent ? '/jogo/$eventId/adversario' : '/jogo/$eventId'} params={{ eventId }} aria-label={t('common.back')} className={backLinkClass}>
           <BackIcon />
         </Link>
       }
@@ -33,10 +33,10 @@ export function PitchMapPage({ eventId }: { eventId: string }) {
   )
   // A copy saved before pitches could be marked doesn't say which pitch it is: wait for a fresh one.
   if (!game.venue.id) return <DetailScreen header={header}>{t(online && !detail.isError ? 'app.loading' : 'offline.needed')}</DetailScreen>
-  return <Mark key={game.venue.id} game={game} venueId={game.venue.id} header={header} />
+  return <Mark key={game.venue.id} game={game} venueId={game.venue.id} header={header} forOpponent={forOpponent} />
 }
 
-function Mark({ game, venueId, header }: { game: GameVM; venueId: string; header: ReactNode }) {
+function Mark({ game, venueId, header, forOpponent }: { game: GameVM; venueId: string; header: ReactNode; forOpponent: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline() || IS_DEMO
@@ -48,7 +48,7 @@ function Mark({ game, venueId, header }: { game: GameVM; venueId: string; header
     point &&
     mark.mutate([point], {
       // Usually they came here because someone is missing: straight on to the search.
-      onSuccess: () => void navigate({ to: canFindPlayers(game) ? '/jogo/$eventId/encontrar' : '/jogo/$eventId', params: { eventId: game.id }, replace: true }),
+      onSuccess: () => void navigate({ to: forOpponent ? '/jogo/$eventId/adversario' : canFindPlayers(game) ? '/jogo/$eventId/encontrar' : '/jogo/$eventId', params: { eventId: game.id }, replace: true }),
     })
 
   return (

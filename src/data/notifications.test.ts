@@ -37,6 +37,16 @@ describe('alertText', () => {
       title: 'Mudança recusada: Quintas FC × Domingueiros',
       body: 'Continua marcado para qui 24 dez, 21:00 · Campo do Bairro. O pedido era sex 25 dez, 20:00 · Campo Novo.',
     })
+    // A match that was offered to several teams has no opponent until one accepts.
+    expect(alertText('match_declined', { ...game, opponent: null })).toEqual({
+      title: 'Quintas FC: ainda sem adversário para qui 24 dez',
+      body: 'As equipas que desafiaste para as 21:00 não podem. Procura outras, ou manda o link a quem conheces.',
+    })
+    expect(alertText('challenge_taken', { team: 'Quintas FC', opponent: 'Domingueiros', kind: 'game', starts_at: game.starts_at, venue: game.venue, code: 'ABCD2345' })).toEqual({
+      title: 'Desafio fechado: Domingueiros × Quintas FC',
+      body: 'Outra equipa aceitou primeiro o jogo de qui 24 dez, 21:00. Fica para a próxima.',
+    })
+    expect(alertText('event_created', { ...game, opponent: null }).title).toBe('Quintas FC: novo jogo')
     expect(alertText('match_left', match).body).toContain('o jogo de qui 24 dez, 21:00 continua marcado')
   })
 
@@ -194,6 +204,7 @@ describe('alertText', () => {
     expect(alertPath('plan_ending', null, null, null, 'team')).toBe('/plano/team')
     expect(alertPath('plan_activated', null, null, null, 'team')).toBe('/plano/team')
     expect(alertPath('match_challenged', null, null, null, undefined, 'ABCD2345')).toBe('/desafio/ABCD2345')
+    expect(alertPath('challenge_taken', null, null, null, undefined, 'ABCD2345')).toBe('/desafio/ABCD2345')
     expect(alertPath('push_on', null)).toBe('/notificacoes')
   })
 

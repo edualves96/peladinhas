@@ -1,4 +1,5 @@
 import type { GameInput } from './games'
+import type { Point } from './players'
 
 // Matches against another team (M10). Each team has its own game, with its own answers and guests. This is what
 // they share, and what one may know about the other: name, city, captain and how many are going (docs/MATCHES.md).
@@ -41,8 +42,26 @@ export interface MatchResultVM {
   theirScorers: ScorerVM[]
 }
 
+/** How seriously a team plays, for whoever thinks of playing against it (M12). */
+export const LEVELS = ['casual', 'medium', 'competitive'] as const
+export type Level = (typeof LEVELS)[number]
+
+/** How far a team's usual area is from the pitch. As with players, it never says more than this. */
+export const TEAM_BANDS = [5, 10, 20] as const
+export type TeamBand = (typeof TEAM_BANDS)[number]
+
+/** How many teams can be thinking about the same match. The first to accept gets it. */
+export const MAX_ASKED = 5
+
+export interface AskedTeamVM {
+  id: string
+  name: string
+  status: 'pending' | 'declined'
+}
+
 export interface MatchVM {
-  opponent: string
+  /** Null while nobody knows who it's against. For a title, use against(). */
+  opponent: string | null
   /** Both teams have it. Before that it's only in ours, and whoever has the link can accept. */
   linked: boolean
   city: string | null
@@ -56,6 +75,8 @@ export interface MatchVM {
   /** The team it was picked for, if any, and whether it said no. */
   invitedId?: string | null
   declined?: boolean
+  /** Without an opponent yet: the teams that were asked, apart from the ones it was taken back from. Captain and admin only. */
+  asked?: AskedTeamVM[]
   /** Captain and admin only. */
   change?: MatchChangeVM
   /**
@@ -68,7 +89,7 @@ export interface MatchVM {
 /** A match that was played, for "Resultados". */
 export interface PlayedMatchVM {
   gameId: string
-  opponent: string
+  opponent: string | null
   startsAt: string
   endsAt: string
   /** Null while nobody wrote the score. */
@@ -99,7 +120,52 @@ export interface OpponentVM {
   city: string
 }
 
-/** Who it's against. The id is only for a team picked from the ones already played. */
+/** "Aberta a desafios": only the team's captain and admin see this. */
+export interface OpenTeamVM {
+  team: string
+  /** Null until they choose one. */
+  area: string | null
+  /** About 1 km around where they said. */
+  point: Point | null
+  level: Level | null
+  /** Someone has said that everyone in the team is 18 or older. */
+  adult: boolean
+  open: boolean
+  maxKm: TeamBand
+  /** 0 = Monday. */
+  days: number[]
+  /** My own number, for the other team's captain and admin. Not the captain's if I'm the admin. */
+  phone: string | null
+  blocked: { id: string; name: string }[]
+}
+
+export interface OpenTeamInput {
+  open: boolean
+  level: Level
+  maxKm: TeamBand
+  days: number[]
+  /** They've just said so. Asked each time it's switched on. */
+  adult: boolean
+}
+
+/** A team that could play this match: all that's shown before it accepts. */
+export interface FoundTeamVM {
+  id: string
+  name: string
+  city: string
+  level: Level
+  /** Played on 5aside. */
+  matches: number
+  upToKm: TeamBand
+}
+
+/** The other team's captain or admin, if they shared their number. */
+export interface ContactVM {
+  name: string
+  phone: string
+}
+
+/** Who it's against. The id is only for a team picked from the ones already played. Without a name, nobody yet. */
 export interface OpponentInput {
   name: string
   id: string | null
@@ -113,20 +179,24 @@ interface OpenChallengeVM {
   terms: string
   team: string
   city: string
-  captain: string
+  /** Null when it was found by searching: names are only shown once it's accepted. */
+  captain: string | null
+  /** Only when it was found by searching. */
+  level?: Level | null
+  matches?: number
   startsAt: string
   endsAt: string
   venue: string
   address: string
   costCents: number
   /** The teams I can say yes for. */
-  teams: { id: string; name: string; invited: boolean }[]
+  teams: { id: string; name: string; invited: boolean; upToKm?: TeamBand }[]
   /** I'm in some other team, even if I can't say yes for it. */
   playsElsewhere: boolean
 }
 
 /** What opening the link shows. */
-export type ChallengeVM = OpenChallengeVM | { state: 'not_found' | 'taken' | 'cancelled' | 'started'; gameId?: string }
+export type ChallengeVM = OpenChallengeVM | { state: 'not_found' | 'taken' | 'cancelled' | 'started' | 'withdrawn'; gameId?: string }
 
 /** A challenge that waits for an answer from a team I run. */
 export interface MyChallengeVM {
@@ -155,11 +225,26 @@ export interface MatchesApi {
   /** The other team's score is right. It's about the one on the screen, with my team first. */
   confirmResult(gameId: string, us: number, them: number): Promise<void>
   getTeamResults(teamId: string): Promise<TeamResultsVM>
+  getOpenTeam(teamId: string): Promise<OpenTeamVM>
+  saveTeamArea(teamId: string, area: string, at: Point): Promise<void>
+  forgetTeamArea(teamId: string): Promise<void>
+  saveOpenTeam(teamId: string, input: OpenTeamInput): Promise<void>
+  /** Mine, or null to take it away. */
+  savePhone(teamId: string, phone: string | null): Promise<void>
+  unblock(teamId: string, blockedId: string): Promise<void>
+  /** Teams open to challenges near this match's pitch, nearest first. Each search counts. */
+  findOpponents(gameId: string): Promise<FoundTeamVM[]>
+  challenge(gameId: string, teamIds: string[]): Promise<number>
+  takeBack(gameId: string, teamId: string): Promise<void>
+  /** Says no to everything that team asked, and neither finds the other again. */
+  block(teamId: string, code: string): Promise<void>
+  /** From the moment a match is accepted until the day after it's played. */
+  getContacts(gameId: string): Promise<ContactVM[]>
 }
 
 /** What event_matches() returns for one game. */
 interface MatchRow {
-  opponent: string
+  opponent: string | null
   linked: boolean
   city: string | null
   captain: string | null
@@ -168,6 +253,7 @@ interface MatchRow {
   code?: string
   invited?: string | null
   declined?: boolean
+  teams?: AskedTeamVM[]
   change?: { id: string; mine: boolean; starts_at: string; ends_at: string; venue: string | null; address: string | null }
   result?: {
     state: MatchResultVM['state']
@@ -189,11 +275,12 @@ function toResult({ their_us, their_them, counts_at: countsAt, their_scorers: th
 }
 
 export function toMatch(row: unknown): MatchVM {
-  const { cancelled_by_opponent: cancelledByOpponent, invited: invitedId, change, result, ...rest } = row as MatchRow
+  const { cancelled_by_opponent: cancelledByOpponent, invited: invitedId, teams: asked, change, result, ...rest } = row as MatchRow
   return {
     ...rest,
     cancelledByOpponent,
     invitedId,
+    asked,
     change: change && { id: change.id, mine: change.mine, startsAt: change.starts_at, endsAt: change.ends_at, venue: change.venue, address: change.address },
     score: result && toResult(result),
   }
@@ -202,7 +289,7 @@ export function toMatch(row: unknown): MatchVM {
 /** What team_results() returns. */
 interface TeamResultsRow {
   record: TeamResultsVM['record']
-  matches: { event_id: string; opponent: string; starts_at: string; ends_at: string; state: MatchResultVM['state'] | null; us: number | null; them: number | null; mine: boolean }[]
+  matches: { event_id: string; opponent: string | null; starts_at: string; ends_at: string; state: MatchResultVM['state'] | null; us: number | null; them: number | null; mine: boolean }[]
   players: TeamResultsVM['players']
 }
 
@@ -230,6 +317,21 @@ export function recentMatches(matches: PlayedMatchVM[], isStaff: boolean, now = 
   const latest = matches.find((m) => m.result)
   return matches.filter((m) => (isStaff && resultStep(m.result) && since(m) < 7 * DAY) || (m === latest && since(m) < 3 * DAY))
 }
+
+/** What open_team_settings() returns. */
+interface OpenTeamRow extends Omit<OpenTeamVM, 'point' | 'maxKm'> {
+  lat: number | null
+  lon: number | null
+  max_km: TeamBand
+}
+
+export function toOpenTeam(row: unknown): OpenTeamVM {
+  const { lat, lon, max_km: maxKm, ...rest } = row as OpenTeamRow
+  return { ...rest, maxKm, point: lat === null || lon === null ? null : { lat, lon } }
+}
+
+/** How many more teams can be challenged to this match now. */
+export const placesToAsk = (match: MatchVM) => MAX_ASKED - (match.asked?.filter((a) => a.status === 'pending').length ?? (match.invitedId ? 1 : 0))
 
 /** The code in a challenge's link, wherever it is in a pasted message. Null when there's no such link. */
 export const challengeCodeIn = (text: string): string | null => /\/desafio\/([a-z0-9]+)/i.exec(text)?.[1]?.toUpperCase() ?? null

@@ -115,11 +115,15 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `private.matches` | `code`, `home_team_id`, `away_team_id`, `home_name`, `away_name`, `invited_team_id`, `declined`, `cancelled_by_home`, `proposal_id`, `proposed_*` | What two teams share. The app can't read it: `event_matches()` shows each team its part |
+| `private.matches` | `code`, `home_team_id`, `away_team_id`, `home_name`, `away_name`, `cancelled_by_home`, `proposal_id`, `proposed_*` | What two teams share. The app can't read it: `event_matches()` shows each team its part |
 | `events.match_id` | | One game per team in each match. A match is linked when both exist |
 | `notifications.match_id` | | Only for a challenge, which isn't about a game the team has yet |
 | `private.match_scores` (M11) | `match_id`, `by_home`, `home_goals`, `away_goals`, `said_at`, `lineup_saved` | What each team says the score was. At most two rows per match |
 | `private.match_players` (M11) | `event_id`, `user_id` or `guest_id`, `goals` | Who played for each team. The other team only gets the names of who scored |
+| `private.match_invites` (M12) | `match_id`, `team_id`, `status`, `by_search` | The teams a match was offered to: pending, accepted, declined, withdrawn or taken |
+| `private.open_teams` (M12) | `team_id`, `area_label`, `lat`, `lon` (2 decimals), `level`, `adult_at`, `open`, `max_distance_km` (5/10/20), `available_days` | "Aberta a desafios". Only the team's captain and admin see it |
+| `private.blocked_teams` (M12) | `team_id`, `blocked_team_id` | Neither one finds the other. Only the team that blocked knows |
+| `private.staff_phones` (M12) | `team_id`, `user_id`, `phone` | Each captain's and admin's own number. Deleted when they stop being one |
 
 ## Security (Row Level Security)
 
@@ -287,6 +291,8 @@ The rules, and how it's built, are in [MATCHES.md](MATCHES.md#how-its-built).
 - **Apps that haven't updated yet** get the same rules, because they live in the functions those apps already call.
 - **Whether a score counts is never stored** (M11). `private.match_result()` works it out from what each team said and the time, so nothing has to run when the 48 hours end.
 - **Player numbers** (M11) come from `team_results()`, which only answers the team's own members.
+- **Finding an opponent** (M12) follows the same privacy rules as finding a player: about 1 km kept, only a distance range shown, and one weekly limit of 5 pitches for both searches.
+- **The other team's phone number** (M12) comes from `match_contacts()` and isn't saved on the device.
 
 ## Testing and CI
 

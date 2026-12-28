@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { challengeCodeIn, currentChallenges, halfOf, recentMatches, resultStep, toMatch, toTeamResults, type MyChallengeVM, type PlayedMatchVM } from './matches'
+import { challengeCodeIn, currentChallenges, halfOf, placesToAsk, recentMatches, resultStep, toMatch, toOpenTeam, toTeamResults, type MyChallengeVM, type PlayedMatchVM } from './matches'
 
 describe('challengeCodeIn', () => {
   it('finds the code in a link, however it was pasted', () => {
@@ -39,6 +39,32 @@ describe('toMatch', () => {
       address: null,
     })
   })
+})
+
+describe('a match without an opponent', () => {
+  const read = (more: object) => toMatch({ opponent: null, linked: false, city: null, captain: null, code: 'ABCD2345', invited: null, declined: false, ...more })
+  const team = (id: string, status: 'pending' | 'declined') => ({ id, name: `Equipa ${id}`, status })
+
+  it('says who was asked', () => {
+    expect(read({})).toMatchObject({ opponent: null, linked: false, asked: undefined })
+    expect(read({ teams: [team('a', 'pending')] }).asked).toEqual([team('a', 'pending')])
+  })
+
+  it('can wait for up to 5 teams, and one that said no leaves its place', () => {
+    expect(placesToAsk(read({}))).toBe(5)
+    expect(placesToAsk(read({ teams: [team('a', 'pending'), team('b', 'declined'), team('c', 'pending')] }))).toBe(3)
+    expect(placesToAsk(read({ teams: ['a', 'b', 'c', 'd', 'e'].map((id) => team(id, 'pending')) }))).toBe(0)
+  })
+
+  it('counts a team that was picked by name', () => {
+    expect(placesToAsk(read({ opponent: 'Domingueiros', invited: 'd' }))).toBe(4)
+  })
+})
+
+it('toOpenTeam reads the settings, with or without an area', () => {
+  const row = { team: 'Quintas FC', area: null, lat: null, lon: null, level: null, adult: false, open: false, max_km: 10, days: [0, 1], phone: null, blocked: [] }
+  expect(toOpenTeam(row)).toEqual({ team: 'Quintas FC', area: null, point: null, level: null, adult: false, open: false, maxKm: 10, days: [0, 1], phone: null, blocked: [] })
+  expect(toOpenTeam({ ...row, area: 'Alvalade', lat: 38.75, lon: -9.15 })).toMatchObject({ area: 'Alvalade', point: { lat: 38.75, lon: -9.15 } })
 })
 
 it('halfOf gives whole cents', () => {

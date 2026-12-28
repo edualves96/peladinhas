@@ -21,6 +21,7 @@ export function ChallengePage({ code }: { code: string }) {
   const challenge = useChallenge(code)
   const accept = useMatchAction((api, teamId: string, terms: string) => api.accept(code, teamId, terms))
   const decline = useMatchAction((api, teamId: string) => api.decline(code, teamId))
+  const block = useMatchAction((api, teamId: string) => api.block(teamId, code))
   const switchTeam = useSwitchTeam()
   // Kept up to date from here, so the game's page and Início already know the team when they open.
   useMyTeams()
@@ -57,7 +58,7 @@ export function ChallengePage({ code }: { code: string }) {
   }
 
   const team = c.teams.find((x) => x.id === chosen) ?? c.teams[0]
-  const busy = !online || accept.isPending || decline.isPending
+  const busy = !online || accept.isPending || decline.isPending || block.isPending
   const seeGame = c.gameId && (
     <Link to="/jogo/$eventId" params={{ eventId: c.gameId }} className={`${linkButton} bg-accent font-bold text-bg hover:bg-accent-hover`}>
       {t('challenge.seeGame')}
@@ -86,7 +87,7 @@ export function ChallengePage({ code }: { code: string }) {
           <h1 id="desafio-equipa" className="m-0 mt-1.5 break-words font-display text-4xl font-bold leading-none">
             {c.team}
           </h1>
-          <p className="m-0 mt-2.5 text-sm text-soft">{[c.city, t('match.captain', { name: c.captain })].filter(Boolean).join(' · ')}</p>
+          <p className="m-0 mt-2.5 text-sm text-soft">{[c.city, c.captain && t('match.captain', { name: c.captain }), c.level && t(`openTeam.level.${c.level}`), c.matches !== undefined && (c.matches > 0 ? t('opponents.matches', { count: c.matches }) : t('opponents.noMatches'))].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="mt-5 flex flex-col gap-2.5 border-t border-line pt-4 text-[15px]">
           <div className="flex items-center gap-2.5 font-semibold">
@@ -95,7 +96,10 @@ export function ChallengePage({ code }: { code: string }) {
           </div>
           <div className="flex items-start gap-2.5">
             <IconPin className="mt-0.5 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 break-words">{[c.venue, c.address].filter(Boolean).join(' · ')}</span>
+            <span className="min-w-0 flex-1 break-words">
+              {[c.venue, c.address].filter(Boolean).join(' · ')}
+              {team?.upToKm && <span className="mt-0.5 block text-[13px] text-muted">{t(`challenge.band.${team.upToKm}`)}</span>}
+            </span>
             <a href={mapUrl({ name: c.venue, address: c.address })} target="_blank" rel="noreferrer" className="-my-2 shrink-0 py-2 text-[13px] font-semibold text-accent hover:text-accent-hover">
               {t('game.map')}
             </a>
@@ -127,7 +131,7 @@ export function ChallengePage({ code }: { code: string }) {
               ))}
             </fieldset>
           )}
-          <ErrorNotice error={accept.error ?? decline.error} />
+          <ErrorNotice error={accept.error ?? decline.error ?? block.error} />
           {!online && <p className="m-0 text-center text-sm text-warn-ink">{t('offline.needed')}</p>}
           <div className="flex flex-col gap-2">
             {c.gameId ? (
@@ -142,9 +146,19 @@ export function ChallengePage({ code }: { code: string }) {
             <p className="m-0 text-center text-xs leading-relaxed text-muted">{t('challenge.acceptNote', { team: team.name })}</p>
           </div>
           {team.invited ? (
-            <button type="button" disabled={busy} onClick={() => say(false)} className={`${plainLink} disabled:opacity-50`}>
-              {t('challenge.decline')}
-            </button>
+            <>
+              <button type="button" disabled={busy} onClick={() => say(false)} className={`${plainLink} disabled:opacity-50`}>
+                {t('challenge.decline')}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => window.confirm(t('challenge.confirmBlock', { team: c.team })) && block.mutate([team.id], { onSuccess: () => void navigate({ to: '/', replace: true }) })}
+                className="min-h-11 text-[13px] font-semibold text-soft underline-offset-4 hover:text-ink hover:underline disabled:opacity-50"
+              >
+                {t('challenge.block')}
+              </button>
+            </>
           ) : (
             !c.gameId && goHome
           )}

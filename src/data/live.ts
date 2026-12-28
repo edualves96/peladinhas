@@ -18,6 +18,7 @@ const REFUSALS = [
   'game_over', 'side_empty',
   'team_paused', 'plan_off', 'no_consent', 'bad_plan', 'paid_far_ahead', 'too_many_packs', 'too_many_tries', 'payment_not_found', 'payment_refunded', 'payments_unavailable', 'too_many_requests',
   'match_linked', 'match_cancelled', 'match_changed', 'bad_opponent', 'too_many_challenges', 'challenge_not_found', 'challenge_taken', 'challenge_cancelled', 'own_challenge', 'opponent_unavailable', 'bad_result', 'result_closed', 'too_many_scorers',
+  'team_not_ready', 'too_many_asked', 'team_unavailable', 'challenge_withdrawn',
   'not_manager', 'person_not_found', 'team_not_found', 'request_closed', 'team_is_free', 'nothing_to_end',
 ]
 

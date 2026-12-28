@@ -10,8 +10,11 @@ import { HomePage } from '@/features/home/HomePage'
 import { AreaPage } from '@/features/map/AreaPage'
 import { PitchMapPage } from '@/features/map/PitchMapPage'
 import { ChallengePage } from '@/features/match/ChallengePage'
+import { FindOpponentPage } from '@/features/match/FindOpponentPage'
+import { OpenTeamPage } from '@/features/match/OpenTeamPage'
 import { ResultPage } from '@/features/match/ResultPage'
 import { ResultsPage } from '@/features/match/ResultsPage'
+import { TeamAreaPage } from '@/features/match/TeamAreaPage'
 import { PaymentPage } from '@/features/money/PaymentPage'
 import { PaymentsPage } from '@/features/money/PaymentsPage'
 import { RecordPaymentPage } from '@/features/money/RecordPaymentPage'
@@ -81,8 +84,10 @@ const findRoute = createRoute({
 const pitchMapRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/jogo/$eventId/mapa',
+  // Whoever came from the search for another team goes back to it afterwards.
+  validateSearch: (search: Record<string, unknown>): { para?: 'adversario' } => (search.para === 'adversario' ? { para: search.para } : {}),
   component: function PitchMap() {
-    return <PitchMapPage eventId={pitchMapRoute.useParams().eventId} />
+    return <PitchMapPage eventId={pitchMapRoute.useParams().eventId} forOpponent={pitchMapRoute.useSearch().para === 'adversario'} />
   },
 })
 const sidesRoute = createRoute({
@@ -165,9 +170,36 @@ const createRealRoutes = () => {
       return <ResultPage key={eventId} eventId={eventId} />
     },
   })
+  const findOpponentRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/jogo/$eventId/adversario',
+    component: function FindOpponent() {
+      const { eventId } = findOpponentRoute.useParams()
+      return <FindOpponentPage key={eventId} eventId={eventId} />
+    },
+  })
+  const openTeamRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/desafios/$teamId',
+    component: function OpenTeam() {
+      const { teamId } = openTeamRoute.useParams()
+      return <OpenTeamPage key={teamId} teamId={teamId} />
+    },
+  })
+  const teamAreaRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/desafios/$teamId/zona',
+    component: function TeamArea() {
+      const { teamId } = teamAreaRoute.useParams()
+      return <TeamAreaPage key={teamId} teamId={teamId} />
+    },
+  })
   return [
     challengeRoute,
     resultRoute,
+    findOpponentRoute,
+    openTeamRoute,
+    teamAreaRoute,
     createRoute({ getParentRoute: () => rootRoute, path: '/equipa/resultados', component: ResultsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
