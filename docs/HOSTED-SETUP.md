@@ -305,12 +305,12 @@ Nothing changes in the database.
 
 ## 22. Put tournaments online
 
-In this order. Until the last step, the live app keeps working as it is. Rehearsed on this computer on 2026-12-28: the new sender on today's database, today's app on the new database, and an installed app updating itself, in 2 to 4 seconds.
+In this order. Until step 4, the live app kept working as it was. Rehearsed on this computer on 2026-12-28: the new sender on today's database, today's app on the new database, and an installed app updating itself, in 2 to 4 seconds.
 
-1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any.
-2. **Claude** updates the live database (migration `20261228155822_tournaments`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes.
-3. **Claude** checks the live database against the tested one, and that someone without an account can only call the three functions of the public page and the invites.
-4. **Claude** puts the app online by merging `m13-tournaments` into `main`. It has to come after the database: the new app asks it for each person's tournaments as soon as it opens.
+1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any. Done on 2026-12-28, 17:00 UTC (version 13): what's online is the tested code, letter for letter.
+2. ✅ **Claude** updates the live database (migration `20261228155822_tournaments`). Done on 2026-12-28, 17:10 UTC.
+3. ✅ **Claude** checks the live database against the tested one, and that someone without an account can only call the three functions of the public page and the invites. Done on 2026-12-28: the two are the same, and there are as many teams, people and events as before.
+4. ✅ **Claude** puts the app online by merging `m13-tournaments` into `main`, on 2026-12-28, 19:33 UTC. It has to come after the database: the new app asks it for each person's tournaments as soon as it opens.
 5. **You** create a tournament from Perfil → Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in.
 
 Taking real money for one is a sale, like the plan: the refund rule and the invoices come first ([BILLING.md](BILLING.md)).

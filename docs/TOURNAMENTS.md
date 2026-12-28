@@ -8,7 +8,7 @@ Version 4 of the app, in three parts:
 | 2. People | M14 | Scorers, helpers who write results (such as referees), and alerts |
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
 
-**Status (2026-12-28): part 1 is built and tested on this computer. It isn't online yet:** that takes step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online). Parts 2 and 3 aren't started.
+**Status (2026-12-28): part 1 is live.** Still to be tried there: a real tournament (step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online)). Parts 2 and 3 aren't started.
 
 ## The rules (decided by the owner, 2026-12-28)
 
