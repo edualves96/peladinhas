@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PUBLIC_PAGES } from '../src/lib/addresses'
+import { isAppAddress, PUBLIC_PAGES } from '../src/lib/addresses'
 import { llmsTxt, pageHtml, PAGES, sitemapXml } from './pages'
 
 const fonts = { text: '/assets/a.woff2', titles: '/assets/b.woff2' }
@@ -29,7 +29,7 @@ describe('the public pages', () => {
   it('only link to addresses that exist, and only show pictures that exist', () => {
     for (const { html } of all) {
       const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!)
-      expect(links.filter((href) => href !== '/' && !PUBLIC_PAGES.some((path) => path === href))).toEqual([])
+      expect(links.filter((href) => !isAppAddress(href) && !PUBLIC_PAGES.some((path) => path === href))).toEqual([])
       const pictures = [...html.matchAll(/\/imagens\/([\w.-]+)/g)].map((m) => m[1]!)
       expect(pictures.filter((name) => !existsSync(`site/images/${name}`))).toEqual([])
     }

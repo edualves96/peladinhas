@@ -25,7 +25,7 @@ interface Page {
 const image = (name: string, alt: string, width = 390, height = 640) =>
   `<img src="/imagens/${name}.webp" alt="${alt}" width="${width}" height="${height}" loading="lazy" decoding="async">`
 
-const start = (text: string) => `<p><a class="button" href="/">${text}</a></p>`
+const start = (text: string, href = '/') => `<p><a class="button" href="${href}">${text}</a></p>`
 
 const groupGames: Page = {
   path: '/futebol-5',
@@ -73,7 +73,7 @@ ${image('equipas', 'Ecrã da 5aside com os jogadores divididos em duas equipas e
 <p>Não precisas de ter equipa. Lê <a href="/organizar-torneio-futebol-5">como organizar um torneio de futebol 5</a>: formatos, número de jogos, horas de campo e regras.</p>
 `,
   questions: [
-    { q: 'Quanto custa a 5aside?', a: `Por agora, usar a 5aside com a tua equipa é grátis. Nos torneios: ${PRICE.charAt(0).toLowerCase()}${PRICE.slice(1)}` },
+    { q: 'Quanto custa a 5aside?', a: `Por agora, usar a 5aside com a tua equipa é grátis, e avisamos-te antes de haver qualquer cobrança. Nos torneios: ${PRICE.charAt(0).toLowerCase()}${PRICE.slice(1)}` },
     { q: 'Tenho de instalar alguma coisa?', a: 'Não. Abres 5aside.site no browser e entras com o teu email. Se quiseres um ícone no ecrã principal, instalas a app a partir do próprio site, no Android, no iPhone ou no computador.' },
     { q: 'Preciso de uma palavra-passe?', a: 'Não. Escreves o teu email e recebes um código de 6 dígitos para entrar.' },
     { q: 'Também dá para futebol 6, futebol 7 e futsal?', a: 'Dá. O capitão diz quantos jogadores são precisos em cada jogo, e cada um escolhe a sua posição de futebol ou de futsal.' },
@@ -122,9 +122,9 @@ const tournament: Page = {
 
 <h2>2. Faz as contas aos jogos e às horas</h2>
 <p>Numa liga, multiplica o número de equipas pelo mesmo número menos um, e divide por dois: 6 equipas fazem 6 × 5 ÷ 2 = 15 jogos. Em eliminatórias, o número de jogos é o de equipas menos um, mais o jogo do 3.º lugar.</p>
+<p class="small">Jogos de 30 minutos com 5 de intervalo. Nos grupos, passam os dois primeiros. Inclui o jogo do 3.º lugar nas eliminatórias.</p>
 <div class="scroll" role="region" aria-label="Jogos e horas de campo" tabindex="0">
 <table>
-<caption>Jogos de 30 minutos com 5 de intervalo. Nos grupos, passam os dois primeiros. Inclui o jogo do 3.º lugar nas eliminatórias.</caption>
 <thead><tr><th scope="col">Equipas</th><th scope="col">Formato</th><th scope="col">Jogos</th><th scope="col">Com 1 campo</th><th scope="col">Com 2 campos</th></tr></thead>
 <tbody>
 ${SIZES.map(([teams, format, matches, one, two]) => `<tr><td>${teams}</td><td>${format}</td><td>${matches}</td><td>${hours(one)}</td><td>${hours(two)}</td></tr>`).join('\n')}
@@ -164,7 +164,7 @@ ${SIZES.map(([teams, format, matches, one, two]) => `<tr><td>${teams}</td><td>${
 <li>Uma página com jogos, resultados, classificação e prémios, que se abre sem conta.</li>
 </ul>
 <p>${PRICE}</p>
-${start('Criar um torneio')}
+${start('Criar um torneio', '/torneios')}
 </div>
 ${image('torneio', 'Página de um torneio na 5aside, com os jogos, os resultados e a classificação')}
 </div>
@@ -196,7 +196,7 @@ h3{margin:28px 0 6px;font-size:18px}
 p,li{color:#c9d1dc}
 p{margin:0 0 14px}
 .lead{font-size:19px}
-.small,caption,footer{color:#98a2b3;font-size:14px}
+.small,footer{color:#98a2b3;font-size:14px}
 strong{color:#f1f3f6}
 ul,ol{margin:0 0 14px;padding-left:22px}
 li{margin:8px 0}
@@ -212,11 +212,12 @@ a:focus-visible,.scroll:focus-visible{outline:2px solid #c8f03c;outline-offset:3
 img{display:block;width:100%;max-width:270px;height:auto;margin:8px auto;border:1px solid #262d38;border-radius:18px}
 .scroll{overflow-x:auto;margin:0 0 14px;border:1px solid #262d38;border-radius:14px;background:#151a21}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-caption{padding:12px 14px;text-align:left}
-th,td{padding:10px 14px;border-top:1px solid #262d38;text-align:left}
+th,td{padding:10px 14px;text-align:left}
+td{border-top:1px solid #262d38}
 th{color:#98a2b3;font-size:13px;line-height:1.3;vertical-align:bottom}
 td{color:#f1f3f6;white-space:nowrap}
 @media (max-width:480px){table{font-size:14px}th{font-size:12px}th,td{padding:9px 7px}th:first-child,td:first-child{padding-left:12px}}
+@media (max-width:380px){table{font-size:13px}th,td{padding:9px 4px}th:first-child,td:first-child{padding-left:9px}}
 .faq h3{margin-top:22px}
 footer{margin-top:56px;padding-top:20px;padding-bottom:36px;border-top:1px solid #262d38}
 footer a{margin-right:18px;display:inline-block;padding:11px 0}
@@ -309,7 +310,7 @@ export const llmsTxt = `# 5aside
 
 > App em português (de Portugal) para organizar futebol 5 entre amigos e torneios de futebol 5. Funciona no browser e pode ser instalada no Android, no iPhone e no computador. Entra-se com o email, sem palavra-passe.
 
-- Para equipas: marcar jogos e treinos, responder quem vai, lembretes, sondagens, equipas equilibradas, dividir o preço do campo, encontrar jogadores perto e jogar contra outras equipas. Por agora é grátis.
+- Para equipas: marcar jogos e treinos, responder quem vai, lembretes, sondagens, equipas equilibradas, dividir o preço do campo, encontrar jogadores perto e jogar contra outras equipas. Por agora é grátis, e quem usa é avisado antes de haver qualquer cobrança.
 - Para torneios: liga, eliminatórias, ou grupos e eliminatórias, com 2 a 32 equipas. ${PRICE} Não é preciso ter equipa.
 - A 5aside nunca recebe o dinheiro do campo nem o das inscrições: só mostra quem já pagou o campo.
 - Também serve para futebol 6, futebol 7 e futsal.
