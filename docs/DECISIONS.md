@@ -273,8 +273,19 @@ Each player picks one:
 - **The captain can change the minimum** for each game (default 10; 12 for 6-a-side, 14 for 7-a-side).
 - Login is a **6-digit email code**, not a magic link, so it works inside the installed app on iPhone. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Public pages, contact and sponsors
+
+Asked for by the owner on 2026-12-28: a free team draw, a home page that explains the app, a contact and a privacy page, and a page for sponsors. Not in the app stores for now: the app installs from the site.
+
+To be confirmed by the owner:
+
+- **The public address is `contacto@5aside.site`**, forwarded to the owner's inbox. Their own address never appears on the site.
+- **What a sponsor gets, and that nothing shows inside the app** ([SPONSORS.md](SPONSORS.md)).
+- **The free draw keeps nothing** and never asks for an account.
+
 ## Still open
 
+- Whose name goes on the privacy page ([PRIVACY.md](PRIVACY.md)). It can't go live without one.
 - Whether a published tournament can show up in Google. For now it doesn't ([SEARCH.md](SEARCH.md#what-stays-out-of-google)).
 - How refunds work in the first 14 days ([BILLING.md](BILLING.md#refunds-one-point-still-open)).
 

@@ -1,0 +1,80 @@
+import { mailto, type Page } from '../page.ts'
+
+/** Who answers for the data, by law: the owner's own name, as they want it public. Nothing goes live while it's empty. */
+const OWNER = ''
+if (!OWNER && process.env.CI) throw new Error('site/pages/privacy.ts: write the name of who answers for the data before going live')
+
+const out = (href: string, text: string) => `<a href="${href}" rel="noopener">${text}</a>`
+
+// Only what the app does today, checked against the database (docs/PRIVACY.md says where each fact comes from).
+// Change both when the app starts keeping something new, and before turning payments on.
+export const privacy: Page = {
+  path: '/privacidade',
+  label: 'Privacidade',
+  kind: 'WebPage',
+  title: 'Privacidade: o que guardamos e quem vê | 5aside',
+  description: 'Que dados a 5aside guarda, para que servem, quem os vê, onde ficam e como pedes para os ver ou apagar. Não vendemos dados.',
+  updated: '2026-12-28',
+  h1: 'Privacidade',
+  body: `
+<p class="lead">Guardamos o que é preciso para organizar os teus jogos, e mais nada. Não vendemos dados, não mostramos anúncios personalizados e não usamos ferramentas que te sigam na internet.</p>
+<p class="small">Atualizado em 28 de dezembro de 2026.</p>
+
+<h2>Quem trata os teus dados</h2>
+<p>A 5aside é um projeto pessoal de <strong>${OWNER || '[nome por preencher]'}</strong>, em Portugal, que é responsável pelos teus dados. Para qualquer assunto: ${mailto('Os meus dados')}.</p>
+
+<h2>O que guardamos e quem vê</h2>
+<h3>A tua conta</h3>
+<p>O email, para entrares e para os avisos importantes, e o nome e a posição que escolheres. As pessoas das tuas equipas veem o nome e a posição, mas não o email. O email do admin de uma equipa é visto também por quem gere a 5aside, para tratar do plano.</p>
+<h3>A vida da equipa</h3>
+<p>Os jogos, quem vai, quem levou convidados, as respostas às sondagens, os lados de cada jogo, os marcadores e as contas do campo: quem pagou, quanto e quem falta. Toda a equipa vê isto. Num jogo entre equipas, a outra equipa vê o nome da tua, o nome do capitão, quantos vão, o resultado e quem marcou.</p>
+<h3>A nota do capitão</h3>
+<p>O capitão pode dar uma nota de 1 a 10 a cada jogador, para fazer equipas equilibradas. Na app, só o capitão e o admin da equipa a veem.</p>
+<h3>A tua zona, só se quiseres</h3>
+<p>Se ligares «Aberto para jogo», guardamos o nome da zona e um ponto aproximado, com cerca de 1 km de margem. Não é a tua morada. Quem procura jogadores vê o teu nome, a posição, quantos jogos fizeste e uma distância como «2 a 5 km», nunca o ponto no mapa. É só para maiores de 18 anos. Desligas quando quiseres e deixas de aparecer; em «Apagar a minha zona», apagas também o ponto.</p>
+<p>Uma equipa que procura adversários também guarda uma zona aproximada. E guardamos os últimos sítios onde cada pessoa procurou, para ninguém usar as procuras para descobrir onde alguém mora.</p>
+<h3>O teu telefone, só se quiseres</h3>
+<p>O capitão e o admin podem juntar um número para um jogo contra outra equipa. Só o capitão e o admin da outra equipa o veem, desde que o jogo é aceite até ao dia seguinte.</p>
+<h3>Notificações</h3>
+<p>Se as ligares, guardamos o endereço que o teu browser nos dá para as enviar. As notificações dentro da app apagam-se ao fim de 60 dias.</p>
+<h3>Torneios</h3>
+<p>A página de um torneio publicado é aberta a quem tiver o link: nome, campo, equipas, jogos e resultados. Pedimos aos motores de busca que não a mostrem. Quem recebe um convite vê o nome do organizador. Quem aceita sem conta deixa só o nome que escreve, e o organizador vê-o.</p>
+
+<h2>Se não tens conta</h2>
+<p>Alguém de uma equipa pode escrever o teu nome como convidado de um jogo, ou o da tua equipa num torneio. Se quiseres que o tiremos, escreve-nos. No <a href="/sorteio-de-equipas">sorteio de equipas</a>, os nomes ficam no teu browser e nunca chegam até nós.</p>
+
+<h2>O que fica no teu telemóvel ou computador</h2>
+<p>A sessão, para não entrares de cada vez, e uma cópia dos teus jogos, para a app abrir sem rede. É preciso para a app funcionar. Não há cookies de publicidade nem de estatística.</p>
+
+<h2>Porque o podemos fazer</h2>
+<ul>
+<li><strong>Para te dar a app que pediste:</strong> conta, equipas, jogos, contas do campo e torneios.</li>
+<li><strong>Porque disseste que sim:</strong> a zona, o telefone e as notificações. Podes mudar de ideias quando quiseres.</li>
+<li><strong>Para proteger a app e quem a usa:</strong> limites às procuras e registos técnicos contra abusos.</li>
+</ul>
+
+<h2>Empresas que nos ajudam</h2>
+<ul>
+<li><strong>Supabase:</strong> a base de dados, que está na Irlanda.</li>
+<li><strong>Cloudflare:</strong> entrega o site. Tal como a Supabase, recebe o endereço IP de quem o abre, o que acontece em qualquer site.</li>
+<li><strong>Resend:</strong> envia os emails, como o do código para entrar. Guarda os registos de envio nos Estados Unidos.</li>
+<li><strong>Google, Apple, Mozilla ou Microsoft:</strong> entregam as notificações, conforme o teu browser.</li>
+<li><strong>OpenFreeMap e Photon:</strong> o mapa e a procura de moradas. Quando os usas, recebem o teu endereço IP e o que procuras, mas não quem és na 5aside.</li>
+</ul>
+<p>A Supabase, a Cloudflare e a Resend trabalham também fora da União Europeia. Nesses casos, os dados seguem com as cláusulas de proteção aprovadas pela Comissão Europeia.</p>
+
+<h2>Durante quanto tempo</h2>
+<p>Enquanto tiveres conta. Quando a apagamos, desaparecem o email, a posição, as respostas, os votos, a nota, a zona, o telefone e as notificações. O teu nome pode continuar escrito nas contas de jogos já divididas, em torneios que organizaste e no registo dos planos que pediste, porque fazem falta às outras pessoas ou às contas da 5aside. Se também o quiseres tirar daí, diz-nos.</p>
+
+<h2>Os teus direitos</h2>
+<p>Podes pedir uma cópia dos teus dados, corrigi-los, apagá-los, levá-los para outro sítio, ou opor-te a que os usemos. É grátis, e respondemos no prazo de um mês.</p>
+<ul>
+<li><strong>Corrigir:</strong> o nome e a posição mudam-se na app, em Perfil.</li>
+<li><strong>Apagar a conta ou pedir uma cópia:</strong> ${mailto('Apagar a minha conta', 'escreve-nos')} do email com que entras na app. Se és admin ou capitão de uma equipa, combinamos primeiro quem fica no teu lugar.</li>
+<li><strong>Reclamar:</strong> se achares que não tratámos bem os teus dados, podes queixar-te à ${out('https://www.cnpd.pt/', 'Comissão Nacional de Proteção de Dados')}.</li>
+</ul>
+
+<h2>Se isto mudar</h2>
+<p>Atualizamos esta página e a data lá em cima. Se for uma mudança importante, avisamos-te na app antes.</p>
+`,
+}

@@ -13,5 +13,6 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["vite.config.ts", "pwa-assets.config.ts", "site"]
+  "include": ["vite.config.ts", "pwa-assets.config.ts", "site"],
+  "exclude": ["site/browser"]
 }

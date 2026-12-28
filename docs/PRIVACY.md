@@ -1,0 +1,35 @@
+# Privacy page
+
+What `/privacidade` says, where each fact comes from, and what to do when someone writes. Asked for by the owner on 2026-12-28.
+
+The page is `site/pages/privacy.ts`. It's a **first version, written from what the app does. Someone qualified should check it**, above all before the app takes money. The app has no terms page yet.
+
+**It can't go live without a name.** The law asks who answers for the data. The name goes in `OWNER`, at the top of the file. While it's empty, the build on Cloudflare and on GitHub stops with an error, and the live site stays as it was.
+
+## Where the facts come from
+
+| The page says | Checked in |
+|---|---|
+| Teammates see the name and position, never the email | the rules of `profiles`, which has no email |
+| Only the captain and the admin see the score, in the app | the rules of `member_ratings` |
+| Only an approximate area is kept, never shown | `player_locations`: 2 decimals, and only its owner can read it |
+| The phone shows until the day after the match | `match_contacts()` |
+| Notifications are deleted after 60 days | the nightly job `clean-notifications` |
+| The last places searched are kept | `private.player_searches`. They go when that person searches again a week later, so the page gives no number of days |
+| The database is in Ireland | step 1 of [HOSTED-SETUP.md](HOSTED-SETUP.md) |
+| Resend keeps its records in the United States | [Resend's documentation](https://resend.com/docs/dashboard/domains/regions): choosing Ireland only changes where emails are sent from |
+| No advertising or statistics cookies | the live site sets no cookies, and the app loads nothing from other companies except the map |
+
+Change the page, and the date on it, **before** the app starts keeping something new. Payments with Stripe are one of those: it isn't on the page, because it's off.
+
+## When someone writes
+
+Answer within a month. Reply only to the email they log in with: that's how you know it's them.
+
+**To delete an account:**
+
+1. If they're the admin or the captain of a team, that has to pass to someone else first, in the app. Until then, Supabase refuses and shows an error.
+2. In Supabase, open **Authentication → Users**, find the email and delete the user. Everything that is only theirs goes with it. Tried on this computer on 2026-12-28.
+3. Their name can still be written in shared costs, in tournaments they organised and in the records of plans. If they ask for that too, ask Claude to remove it.
+
+**To send someone a copy of their data:** ask Claude for it. There's no button yet. It includes the captain's score: people have the right to see what is kept about them, so a captain shouldn't count on a score staying secret for ever.

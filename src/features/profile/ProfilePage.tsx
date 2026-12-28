@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, SectionLabel, TabScreen } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { InstallButton } from '@/components/InstallButton'
+import { SiteLinks } from '@/components/SiteLinks'
 import { IconChart, IconChevron } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, Switch, TextInput } from '@/components/ui'
 import { useCurrentProfile } from '@/app/profileContext'
@@ -127,6 +128,7 @@ export function ProfilePage() {
             {t('profilePage.reset')}
           </button>
         )}
+        <SiteLinks pages={['/contacto', '/privacidade', '/patrocinios']} className="text-[13px] text-muted" />
       </div>
     </TabScreen>
   )

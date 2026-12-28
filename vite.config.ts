@@ -30,9 +30,9 @@ export default defineConfig(({ mode }) => {
           // Only Latin font files: Portuguese (and later English) never need the Greek/Cyrillic ones.
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
           // Downloaded when they open, and no use without a connection: the map, which is bigger than the rest
-          // of the app, and the dashboard, which only the people who run it can open. Nor the pages that aren't the app:
+          // of the app, and the dashboard, which only the people who run it can open. Nor the pages that aren't the app, with their pictures:
           // one of those would stop every update, because lib/rightFile.ts takes them for a broken copy of it.
-          globIgnores: ['assets/MapView-*', 'assets/maplibre-*', 'assets/GestorArea-*', ...PUBLIC_PAGES.map((path) => `${path.slice(1)}.html`)],
+          globIgnores: ['assets/MapView-*', 'assets/maplibre-*', 'assets/GestorArea-*', 'imagens/**', ...PUBLIC_PAGES.map((path) => `${path.slice(1)}.html`)],
           // Matches nothing, so every file gets a fingerprint of its content. An update then always
           // asks the server, never the browser's own copy, which could be a wrong answer it kept.
           dontCacheBustURLsMatching: /(?!)/,

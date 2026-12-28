@@ -24,74 +24,94 @@ function random(seed: number) {
   }
 }
 
-export function balanceSides(players: BalancePlayer[], seed = 0): Sides {
-  const rand = random(seed + 1)
+/** The players in even teams, in no particular order. Teams differ by one player at most. */
+function split(players: BalancePlayer[], count: number, rand: () => number): BalancePlayer[][] {
   // Jitter below 1 point: equal and near-equal scores come out in a different order per seed.
   const order = players
     .map((p) => ({ p, sortKey: p.score + rand() * 0.9 }))
     .sort((a, b) => b.sortKey - a.sortKey)
     .map((x) => x.p)
 
-  const half = Math.ceil(players.length / 2)
-  const a: BalancePlayer[] = []
-  const b: BalancePlayer[] = []
-  const total = (side: BalancePlayer[]) => side.reduce((sum, p) => sum + p.score, 0)
-  /** The side to fill: the preferred one, unless it already has its half. */
-  const pick = (preferA: boolean) => {
-    const first = preferA ? a : b
-    return first.length < half ? first : preferA ? b : a
-  }
+  const teams = Array.from({ length: count }, (): BalancePlayer[] => [])
+  const smallest = Math.floor(players.length / count)
+  const extra = players.length % count
+  const total = (team: BalancePlayer[]) => team.reduce((sum, p) => sum + p.score, 0)
+  const hasRoom = (team: BalancePlayer[]) => team.length < smallest || (team.length === smallest && teams.filter((x) => x.length > smallest).length < extra)
 
-  // Goalkeepers first, alternating, so each side gets one before anyone else is placed.
-  order.filter((p) => p.isGoalkeeper).forEach((p, i) => pick(i % 2 === 0).push(p))
-  // Then everyone else, each to the side with the lower total.
-  for (const p of order.filter((x) => !x.isGoalkeeper)) pick(total(a) <= total(b)).push(p)
+  // Goalkeepers first, one to each team before anyone else is placed.
+  order
+    .filter((p) => p.isGoalkeeper)
+    .forEach((p, i) => {
+      const from = i % count
+      ;[...teams.slice(from), ...teams.slice(0, from)].find(hasRoom)!.push(p)
+    })
+  // Then everyone else, each to the team with the lowest total.
+  for (const p of order.filter((x) => !x.isGoalkeeper)) {
+    teams.filter(hasRoom).reduce((lowest, team) => (total(team) < total(lowest) ? team : lowest)).push(p)
+  }
 
   // Swap rounds: like for like (keeper for keeper, outfield for outfield) when it narrows the gap.
-  // The gap is between the sides' average scores, which is what's on the pitch when one side
+  // The gap is between the teams' average scores, which is what's on the pitch when one team
   // has an extra player rotating in (11 players: 6 against 5).
-  const avgGap = (sumA: number, sumB: number) => Math.abs(sumA / Math.max(1, a.length) - sumB / Math.max(1, b.length))
-  for (let round = 0; round < 8; round++) {
-    const sumA = total(a)
-    const sumB = total(b)
-    let bestI = -1
-    let bestJ = -1
-    let bestGap = avgGap(sumA, sumB)
-    for (let i = 0; i < a.length; i++) {
-      for (let j = 0; j < b.length; j++) {
-        const x = a[i]!
-        const y = b[j]!
-        if (x.isGoalkeeper !== y.isGoalkeeper) continue
-        const gap = avgGap(sumA - x.score + y.score, sumB - y.score + x.score)
-        if (gap < bestGap - 1e-9) {
-          bestGap = gap
-          bestI = i
-          bestJ = j
-        }
-      }
-    }
-    if (bestI < 0) break
-    const x = a[bestI]!
-    a[bestI] = b[bestJ]!
-    b[bestJ] = x
+  const gapBetween = (sums: number[]) => {
+    const averages = sums.map((sum, i) => sum / Math.max(1, teams[i]!.length))
+    return Math.max(...averages) - Math.min(...averages)
   }
+  for (let round = 0; round < 8 * (count - 1); round++) {
+    const sums = teams.map(total)
+    let best: (() => void) | null = null
+    let bestGap = gapBetween(sums)
+    teams.forEach((a, m) =>
+      teams.slice(m + 1).forEach((b, k) => {
+        const n = m + 1 + k
+        a.forEach((x, i) =>
+          b.forEach((y, j) => {
+            if (x.isGoalkeeper !== y.isGoalkeeper) return
+            const gap = gapBetween(sums.map((sum, t) => (t === m ? sum - x.score + y.score : t === n ? sum - y.score + x.score : sum)))
+            if (gap >= bestGap - 1e-9) return
+            bestGap = gap
+            best = () => {
+              a[i] = y
+              b[j] = x
+            }
+          }),
+        )
+      }),
+    )
+    if (!best) break
+    ;(best as () => void)()
+  }
+  return teams
+}
 
+export function balanceSides(players: BalancePlayer[], seed = 0): Sides {
+  const rand = random(seed + 1)
+  const [a, b] = split(players, 2, rand)
   // Which of the two wears the bibs is a coin toss. Otherwise the best player always would, and everyone could tell.
   const [first, second] = rand() < 0.5 ? SIDES : [SIDES[1], SIDES[0]]
-  return Object.fromEntries([...a.map((p) => [p.id, first]), ...b.map((p) => [p.id, second])])
+  return Object.fromEntries([...a!.map((p) => [p.id, first]), ...b!.map((p) => [p.id, second])])
+}
+
+/** Any number of teams, for the free draw on the site (site/draw.ts). The order says nothing about who's stronger. */
+export function drawTeams(players: BalancePlayer[], count: number, seed: number): BalancePlayer[][] {
+  const rand = random(seed)
+  return split(players, count, rand)
+    .map((team) => ({ team, order: rand() }))
+    .sort((a, b) => a.order - b.order)
+    .map((x) => x.team)
 }
 
 /** A starting point of its own for each game. */
 export const seedOf = (gameId: string) => [...gameId].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 7)
 
 /** Who plays with the first player, whichever side has the bibs. */
-const split = (players: BalancePlayer[], sides: Sides) => players.filter((p) => sides[p.id] === sides[players[0]!.id]).map((p) => p.id).join()
+const together = (players: BalancePlayer[], sides: Sides) => players.filter((p) => sides[p.id] === sides[players[0]!.id]).map((p) => p.id).join()
 
 /** "Baralhar": the next fair split that isn't the one on screen, if there is another. */
 export function shuffleSides(players: BalancePlayer[], seed: number, current: Sides): { sides: Sides; seed: number } {
   for (let next = seed + 1; next <= seed + 30; next++) {
     const sides = balanceSides(players, next)
-    if (split(players, sides) !== split(players, current)) return { sides, seed: next }
+    if (together(players, sides) !== together(players, current)) return { sides, seed: next }
   }
   return { sides: balanceSides(players, seed + 1), seed: seed + 1 }
 }

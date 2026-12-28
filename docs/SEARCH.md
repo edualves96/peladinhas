@@ -8,13 +8,21 @@ Before this, every address answered with the same empty page: 5aside.site had no
 
 | Address | What it's for |
 |---|---|
-| `/` | The login, with a title, a description and a short text for whoever can't run the app |
+| `/` | The login and, below it, what 5aside does |
 | `/futebol-5` | What 5aside does for a group of friends |
 | `/organizar-torneio-futebol-5` | How to organise a tournament: formats, how many matches and hours, rules. Useful without 5aside too, because that's what people search for |
+| `/sorteio-de-equipas` | A free team draw, without an account |
+| `/patrocinios` | Sponsors, and tournaments and pitches 5aside supports ([SPONSORS.md](SPONSORS.md)) |
+| `/contacto` | Where to write to |
+| `/privacidade` | What's kept about people ([PRIVACY.md](PRIVACY.md)) |
 
-They're plain pages, written in `site/pages.ts` and made when the app is built. They open without the app and without an account, and the login page links to them.
+Except for the home page, they're plain pages, one file each in `site/pages/`, made when the app is built. They open without the app and without an account, and the login page links to them.
 
 `robots.txt`, `sitemap.xml` and `llms.txt` (a summary for AI assistants) are made from the same list.
+
+**The home page's text is in `index.html`**, so that it can be read without running the app. That page also answers for invites and tournaments, so the text is hidden until the login of the home page shows it. It never shows to whoever is logged in.
+
+**The team draw** (`site/browser/`) makes 2, 3 or 4 teams from a pasted list of names, with the app's own code for balanced sides (`src/data/balance.ts`). It runs in the browser: names are never sent or saved, and the levels never appear in the message for WhatsApp. That message ends with a link to the draw, which is how others find it.
 
 ## What stays out of Google
 
@@ -34,11 +42,12 @@ WhatsApp keeps a preview for a while, so a corrected name can take time to show.
 
 ## Changing a page
 
-- **Everything in it must be true of the app that day.** If prices change, or teams start paying, change `site/pages.ts` first: "por agora é grátis" is on `/futebol-5` and in `llms.txt`.
+- **Everything in it must be true of the app that day.** If prices change, or teams start paying, change these first: "por agora é grátis" is on `/futebol-5`, on the home page (`index.html`) and in `llms.txt` (`site/pages.ts`).
 - **Never** invent reviews, ratings or numbers of users.
 - Change `updated` when the text changes, and the date written on the tournament page.
 - The table of matches comes from the app's own draw (`private.tournament_fixtures` and `private.tournament_times`).
-- A new page goes in `PUBLIC_PAGES` (`src/lib/addresses.ts`) and in `site/pages.ts`. It can't start with an address of the app. The tests check both lists, the links, the pictures and the lengths.
+- A new page gets a file in `site/pages/`, and goes in `PUBLIC_PAGES` (`src/lib/addresses.ts`), in `site/pages.ts` and in `src/components/SiteLinks.tsx`. It can't start with an address of the app. The tests check both lists, the links, the pictures and the lengths.
+- Cloudflare hides email addresses in pages behind a script of its own. `mailto()` in `site/page.ts` asks it not to, so always use that. Never put one in `index.html`: a changed page would stop the app from updating.
 - The pictures are the app with made-up people. `site/share-image.html` is where the sharing picture comes from.
 
 **Two rules that protect the installed app.** The public pages can't be among the files the app saves, because an update would take them for a broken copy of itself and never install. And the service worker has to let those addresses through, or an installed app would answer them with the login. Both come from `PUBLIC_PAGES`.

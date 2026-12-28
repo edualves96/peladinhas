@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Notice, SectionLabel } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPin } from '@/components/icons'
+import { SiteLinks } from '@/components/SiteLinks'
 import { ErrorText, Logo, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { acceptTournamentInvite } from '@/data/liveTournaments'
 import { RefusedError } from '@/data/teams'
@@ -33,6 +34,7 @@ function PublicFrame({ title, children, wide = false }: { title: string; childre
         <Link to="/" className="font-semibold text-accent hover:text-accent-hover">
           {t('tournament.madeLink')}
         </Link>
+        <SiteLinks pages={['/privacidade', '/contacto']} />
       </footer>
     </div>
   )
