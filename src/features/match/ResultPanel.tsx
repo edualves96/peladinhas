@@ -24,7 +24,7 @@ export function ResultPanel({ detail: { game, team, role }, paused }: { detail: 
   if (!result && !canWrite && state === 'started') return null
 
   return (
-    <Panel aria-labelledby="resultado" className={canWrite && state === 'over' && resultStep(result) ? 'border-accent!' : ''}>
+    <Panel aria-labelledby="resultado" className={canWrite && resultStep(result) ? 'border-accent!' : ''}>
       <div className="flex items-center justify-between gap-3">
         <SectionLabel id="resultado">{t('result.title')}</SectionLabel>
         {result && <Standing state={result.state} />}
@@ -39,7 +39,7 @@ export function ResultPanel({ detail: { game, team, role }, paused }: { detail: 
         <>
           <p className="m-0 text-sm text-soft">{t(state === 'over' ? 'result.ask' : 'result.askEarly')}</p>
           <Link to="/jogo/$eventId/resultado" params={{ eventId: game.id }} className={primary}>
-            {t('result.write')}
+            {t('result.close')}
           </Link>
         </>
       ) : (
@@ -115,6 +115,7 @@ function Actions({ gameId, result }: { gameId: string; result: MatchResultVM }) 
         </button>
         {form(t(step === 'confirm' ? 'result.notSo' : 'result.changeOurs'))}
       </div>
+      {result.theirScorers.length > 0 && <p className="m-0 text-xs leading-snug text-muted">{t('result.theirScorersNote')}</p>}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <ErrorNotice error={confirm.error} />
     </>

@@ -47,11 +47,24 @@ It's included in the €10 a month. A paused team can't challenge or accept.
 
 ## Part 2, step by step
 
-1. When the match ends, the captain and the admin of both teams get an alert: "Como ficou?". It opens the match, with **Escrever resultado**.
+1. When the match ends, the captain and the admin of both teams get an alert: "Como ficou?". It opens the match, with **Fechar jogo**. The same button is on **Início** from the moment the match starts.
 2. Whoever gets there first writes the score, who played and who scored. Everyone who said "Vou" is already ticked.
-3. The other team's captain and admin get an alert, and tap **Confirmar**. Then it counts.
+3. That closes the match on their side (see below). The other team's captain and admin get an alert, check the score and who scored, and tap **Confirmar**. Then it counts, and it's closed for both.
 4. If the score is wrong, they tap **Não foi assim** and write theirs. Both teams see the two versions, marked "por confirmar", until one accepts the other's.
 5. **Equipa → Resultados** has the team's record, its past matches, and each player's matches and goals. **Início** shows the latest score to everyone for three days and, to the captain and the admin, the matches of the last week that wait for them.
+
+## Closing a match (asked for by the owner, 2026-12-28)
+
+Before this, a match stayed under "Próximo jogo" until its booked time was up, even with the result written. It looked as if the next one couldn't be booked.
+
+- **Fechar jogo** is writing the result: the score, who played and who scored. The captain or the admin can do it as soon as the match starts, without waiting for the booked time.
+- **Each team closes its own side.** The match then leaves "Próximo jogo" for that team and stays under "Resultados". For the other team it's still open until its captain or admin confirms, or writes another score.
+- **The other team's captain and admin** are asked to check the score and the scorers. **Confirmar** closes their side, and then they can write their own scorers.
+- **Each team writes its own scorers** (to be confirmed by the owner). If the other team's are wrong, only that team can correct them, and the screen says to talk to its captain. "Não foi assim" is only about the score.
+- **While a match is being played**, Início calls it "A decorrer" and shows **Marcar outro jogo** right there. Booking another was always possible, but the button was far down.
+- **Against a team that isn't on 5aside**, closing is final at once: there's nobody to alert.
+
+It's worked out in the app from the result that's already kept (`answering()` in `src/data/games.ts`), so the database didn't change.
 
 ## Details filled in while building part 2 (to be confirmed by the owner)
 

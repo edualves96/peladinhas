@@ -280,9 +280,9 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     case 'challenge_taken':
       return { title: `Desafio fechado: ${opponent} × ${team}`, body: `Outra equipa aceitou primeiro o jogo de ${start.day}, ${start.time}. Fica para a próxima.` }
     case 'result_missing':
-      return { title: `Como ficou? ${teams}`, body: 'Escreve o resultado, quem jogou e quem marcou.' }
+      return { title: `Como ficou? ${teams}`, body: 'Fecha o jogo: escreve o resultado, quem jogou e quem marcou.' }
     case 'result_written':
-      return { title: `Resultado por confirmar: ${score}`, body: `Jogo de ${start.day}. Foi assim? Sem resposta em 48 horas, fica a contar.` }
+      return { title: `Resultado por confirmar: ${score}`, body: `A outra equipa fechou o jogo de ${start.day}. Confirma o resultado e vê se quem marcou está certo. Sem resposta em 48 horas, fica a contar.` }
     case 'result_disputed':
       return { title: `Resultado por acertar: ${teams}`, body: `Para a outra equipa ficou ${payload.us}–${payload.them}. A tua escreveu ${payload.was_us}–${payload.was_them}. Fica por confirmar até dizerem o mesmo.` }
     case 'result_confirmed':

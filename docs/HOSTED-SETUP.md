@@ -30,6 +30,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 18. [Put matches between teams online](#18-put-matches-between-teams-online) (M10: Claude, with one confirmation from you)
 19. [Put the results online](#19-put-the-results-online) (M11: Claude, with one confirmation from you)
 20. [Put finding an opponent online](#20-put-finding-an-opponent-online) (M12: Claude, with one confirmation from you)
+21. [Put "Fechar jogo" online](#21-put-fechar-jogo-online) (Claude)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -292,3 +293,11 @@ In this order. Until the last step, the live app keeps working as it is.
 3. ✅ **Claude** checks the live database against the tested one. Done the same minute: what ran is the tested file, letter for letter, and the two databases are the same.
 4. ✅ **Claude** puts the app online by merging `m12-find-opponent` into `main`, on 2026-12-28. It has to come after the database: the new screens ask it for things the old one doesn't have.
 5. **You** open Equipa → Desafios, mark your team's area and switch on "Aberta a desafios". To try the search you need a second team, with another person as its admin and captain: your own teams don't appear in your searches.
+
+## 21. Put "Fechar jogo" online
+
+Nothing changes in the database.
+
+1. **Claude** updates the sender, `send-notifications`: two alerts now ask to close the match and to check who scored.
+2. **Claude** puts the app online by merging `close-match` into `main`.
+3. **You** close a match from Início. The other captain's alert only happens when their team is on 5aside and accepted the match, so trying it takes a second team.

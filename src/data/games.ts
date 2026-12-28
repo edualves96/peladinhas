@@ -148,10 +148,13 @@ export function withMyAnswer(game: GameVM, answer: Answer): GameVM {
   return { ...game, players: game.players.map((p) => (p.isMe ? { ...p, ...answer } : p)) }
 }
 
-/** open → late (still counts, marked) → started → over. Or cancelled. */
+/** My team closed the match: it wrote the result, or confirmed the other team's. */
+const isClosed = ({ match }: GameVM) => !!match?.score && (match.score.mine || match.score.state === 'final')
+
+/** open → late (still counts, marked) → started → over. Or cancelled. A match is over once it's closed, even before its time is up. */
 export function answering(game: GameVM, now = Date.now()): 'open' | 'late' | 'started' | 'over' | 'cancelled' {
   if (game.cancelled) return 'cancelled'
-  if (now >= new Date(game.endsAt).getTime()) return 'over'
+  if (now >= new Date(game.endsAt).getTime() || isClosed(game)) return 'over'
   if (now >= new Date(game.startsAt).getTime()) return 'started'
   return now > new Date(game.deadline).getTime() ? 'late' : 'open'
 }

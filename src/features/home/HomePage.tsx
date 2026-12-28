@@ -4,7 +4,7 @@ import { LoadingScreen, Panel, SectionLabel, SlotsBar, TabScreen } from '@/compo
 import { IconChevron, IconPlus } from '@/components/icons'
 import { InstallButton } from '@/components/InstallButton'
 import { Card, Logo } from '@/components/ui'
-import { myStatus, tally, type GameVM } from '@/data/games'
+import { answering, myStatus, tally, type GameVM } from '@/data/games'
 import { isGamePaused } from '@/data/plan'
 import { useGames, useMyTeams, useTeamData, useTeamPlan } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
@@ -36,7 +36,9 @@ function WithTeam() {
   const { t } = useTranslation()
   const games = useGames()
   if (!games.data) return <LoadingScreen query={games} />
-  const { team, role, games: list } = games.data
+  const { team, role } = games.data
+  // A match that my team has closed makes room for the next one. It's under "Resultados" from then on.
+  const list = games.data.games.filter((g) => answering(g) !== 'over')
   const next = list.find((g) => g.kind === 'game' && !g.cancelled) ?? list.find((g) => !g.cancelled)
   const later = list.filter((g) => g !== next).slice(0, 5)
 
@@ -62,7 +64,7 @@ function WithTeam() {
           <MyInvites />
           {!IS_DEMO && <RecentMatches teamId={team.id} isStaff={role.isStaff} />}
           {next ? (
-            <NextGameCard game={next} teamId={team.id} />
+            <NextGameCard game={next} teamId={team.id} isStaff={role.isStaff} />
           ) : (
             <Card className="flex flex-col gap-3">
               <p className="m-0 text-sm text-soft">{t(role.isStaff ? 'teamHome.noGames' : 'teamHome.noGamesMember')}</p>
@@ -106,15 +108,17 @@ function WithTeam() {
   )
 }
 
-function NextGameCard({ game, teamId }: { game: GameVM; teamId: string }) {
+function NextGameCard({ game, teamId, isStaff }: { game: GameVM; teamId: string; isStaff: boolean }) {
   const { t } = useTranslation()
   const { data: plan } = useTeamPlan(teamId)
   const { costEachCents } = tally(game)
+  const paused = isGamePaused(plan, game.startsAt)
+  const started = answering(game) === 'started'
   const details = [game.venue.address, costEachCents > 0 && t('teamHome.costEach', { amount: euros(costEachCents) })].filter(Boolean).join(' · ')
   return (
     <Panel aria-labelledby="pj">
       <div className="flex items-center justify-between gap-3">
-        <SectionLabel id="pj">{t(game.kind === 'game' ? 'teamHome.nextGame' : 'teamHome.nextTraining')}</SectionLabel>
+        <SectionLabel id="pj">{t(started ? 'teamHome.now' : game.kind === 'game' ? 'teamHome.nextGame' : 'teamHome.nextTraining')}</SectionLabel>
         <DeadlineLabel game={game} />
       </div>
       <div className="flex items-center gap-3">
@@ -132,7 +136,8 @@ function NextGameCard({ game, teamId }: { game: GameVM; teamId: string }) {
         </div>
       </div>
       <ChangeWaiting game={game} />
-      <AnswerPanel game={game} countLabel={t('teamHome.confirmedOf', { min: game.minPlayers })} breakdown paused={isGamePaused(plan, game.startsAt)} />
+      {started && isStaff && !paused && <WhilePlaying game={game} />}
+      <AnswerPanel game={game} countLabel={t('teamHome.confirmedOf', { min: game.minPlayers })} breakdown paused={paused} />
       <Link
         to="/jogo/$eventId"
         params={{ eventId: game.id }}
@@ -142,6 +147,32 @@ function NextGameCard({ game, teamId }: { game: GameVM; teamId: string }) {
         <IconChevron />
       </Link>
     </Panel>
+  )
+}
+
+const half = 'flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] px-2 py-2 text-center text-sm leading-tight'
+
+/** For the captain and the admin, from the start of a game: close it, if it's a match, and book the next one without waiting for it to end. */
+function WhilePlaying({ game }: { game: GameVM }) {
+  const { t } = useTranslation()
+  const close = `${half} bg-accent font-bold text-bg hover:bg-accent-hover`
+  return (
+    <div className={`grid gap-2 ${game.match ? 'grid-cols-2' : ''}`}>
+      {game.match &&
+        (game.match.score ? (
+          // The other team closed it first: its score and who scored are on the match's page.
+          <Link to="/jogo/$eventId" params={{ eventId: game.id }} className={close}>
+            {t('teamHome.confirmResult')}
+          </Link>
+        ) : (
+          <Link to="/jogo/$eventId/resultado" params={{ eventId: game.id }} className={close}>
+            {t('result.close')}
+          </Link>
+        ))}
+      <Link to="/jogo/novo" className={`${half} border border-line bg-surface font-semibold hover:border-muted`}>
+        {t('teamHome.scheduleAnother')}
+      </Link>
+    </div>
   )
 }
 
