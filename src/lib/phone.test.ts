@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePhone, showPhone, whatsappUrl } from './phone'
+import { isMobile, parsePhone, showPhone, whatsappUrl } from './phone'
 
 describe('phone numbers', () => {
   it('reads them however they are written', () => {
@@ -15,6 +15,8 @@ describe('phone numbers', () => {
   it('shows Portuguese ones without the country', () => {
     expect(showPhone('+351912345678')).toBe('912 345 678')
     expect(showPhone('+34612345678')).toBe('+34612345678')
+    expect(isMobile('+351912345678')).toBe(true)
+    expect(isMobile('+351213456789')).toBe(false)
     expect(whatsappUrl('+351912345678')).toBe('https://wa.me/351912345678')
   })
 })

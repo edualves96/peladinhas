@@ -10,4 +10,7 @@ export function parsePhone(text: string): string | null {
 /** "912 345 678", or the whole number when it's from another country. */
 export const showPhone = (phone: string) => phone.replace(/^\+351(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3')
 
+/** Portuguese numbers that start with 2 are at home, without WhatsApp. For other countries we can't tell. */
+export const isMobile = (phone: string) => !phone.startsWith('+3512')
+
 export const whatsappUrl = (phone: string) => `https://wa.me/${phone.slice(1)}`

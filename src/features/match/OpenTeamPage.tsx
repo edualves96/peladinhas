@@ -86,7 +86,7 @@ function Open({ teamId, saved }: { teamId: string; saved: OpenTeamVM }) {
           </h2>
           <p className="m-0 mt-1 text-xs leading-snug text-muted">{t('openTeam.text')}</p>
         </div>
-        {saved.area && <Switch on={open || asking} onChange={toggle} disabled={!online || save.isPending} labelledBy="aberta" />}
+        {saved.area && <Switch on={open} onChange={toggle} disabled={!online || save.isPending} labelledBy="aberta" />}
       </div>
       {!saved.area &&
         area(
@@ -202,7 +202,7 @@ function Phone({ teamId, saved }: { teamId: string; saved: string | null }) {
       </div>
       <form onSubmit={submit} className="flex gap-2" noValidate>
         <TextInput type="tel" inputMode="tel" autoComplete="tel" aria-label={t('openTeam.phoneLabel')} aria-invalid={wrong} placeholder={t('openTeam.phonePlaceholder')} maxLength={24} value={typed} onChange={(e) => setTyped(e.target.value)} className="min-w-0 flex-1" />
-        <SecondaryButton type="submit" disabled={!online || save.isPending || !typed.trim() || parsePhone(typed) === saved} className="!w-auto shrink-0">
+        <SecondaryButton type="submit" disabled={!online || save.isPending || !typed.trim() || (!!saved && parsePhone(typed) === saved)} className="!w-auto shrink-0">
           {t('openTeam.phoneSave')}
         </SecondaryButton>
       </form>

@@ -166,7 +166,7 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
           {t('result.noScorer', { count: us - scored })}
         </p>
       )}
-      {!closed && <p className="m-0 text-xs leading-snug text-muted">{t(linked ? 'result.linkedNote' : 'result.aloneNote', { opponent })}</p>}
+      {!closed && <p className="m-0 text-xs leading-snug text-muted">{t(linked ? 'result.linkedNote' : match.opponent ? 'result.aloneNote' : 'result.nobodyNote', { opponent })}</p>}
       {stale ? <div role="alert">{stale}</div> : <ErrorNotice error={save.error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <PrimaryButton type="submit" disabled={!online || !!stale || save.isPending}>

@@ -7,7 +7,7 @@ import { isOpen, type GameDetailVM, type GameVM } from '@/data/games'
 import { placesToAsk, type MatchChangeVM, type MatchVM } from '@/data/matches'
 import { useMatchAction, useMatchContacts } from '@/data/queries'
 import { longDate, time } from '@/lib/format'
-import { showPhone, whatsappUrl } from '@/lib/phone'
+import { isMobile, showPhone, whatsappUrl } from '@/lib/phone'
 import { useOnline } from '@/lib/useOnline'
 import { AskedTeams } from './AskedTeams'
 import { ChallengeLink } from './ChallengeLink'
@@ -48,7 +48,7 @@ function waitingText({ opponent, declined, invitedId, asked = [] }: MatchVM) {
   if (opponent) return { title: 'match.waiting', text: invitedId ? 'match.invitedText' : 'match.waitingText', stuck: false } as const
   if (asked.some((a) => a.status === 'pending')) return { title: 'match.waiting', text: 'match.askedText', stuck: false } as const
   if (asked.length > 0) return { title: 'match.nobodyTitle', text: 'match.nobodyText', stuck: true } as const
-  return { title: 'match.noOpponent', text: 'match.searchText', stuck: true } as const
+  return { title: 'match.searchTitle', text: 'match.searchText', stuck: true } as const
 }
 
 function Waiting({ detail: { game, team }, match, code, paused }: { detail: GameDetailVM; match: MatchVM; code: string; paused: boolean }) {
@@ -82,21 +82,25 @@ function Waiting({ detail: { game, team }, match, code, paused }: { detail: Game
 function Contacts({ gameId, teamId }: { gameId: string; teamId: string }) {
   const { t } = useTranslation()
   const contacts = useMatchContacts(gameId, true).data ?? []
-  const action = 'flex h-11 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface-2 px-3 text-[13px] font-semibold hover:border-muted'
+  const action = 'flex h-11 min-w-0 items-center justify-center rounded-[10px] border border-line bg-surface-2 px-2 text-sm font-semibold hover:border-muted'
   return (
     <div className="mt-1 flex flex-col gap-2 border-t border-line pt-2.5">
       {contacts.length > 0 && (
         <>
           <ul aria-label={t('match.contacts')} className="m-0 flex list-none flex-col gap-2 p-0">
             {contacts.map((c) => (
-              <li key={c.phone} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-[45%] flex-1 break-words text-sm font-semibold">{c.name}</span>
-                <a href={`tel:${c.phone}`} aria-label={t('match.call', { name: c.name })} className={action}>
-                  {showPhone(c.phone)}
-                </a>
-                <a href={whatsappUrl(c.phone)} target="_blank" rel="noreferrer" aria-label={t('match.whatsappTo', { name: c.name })} className={action}>
-                  {t('match.whatsapp')}
-                </a>
+              <li key={`${c.name} ${c.phone}`} className="flex flex-col gap-1.5">
+                <span className="break-words text-sm font-semibold">{c.name}</span>
+                <div className="grid auto-cols-fr grid-flow-col gap-2">
+                  <a href={`tel:${c.phone}`} aria-label={t('match.call', { name: c.name })} className={action}>
+                    {showPhone(c.phone)}
+                  </a>
+                  {isMobile(c.phone) && (
+                    <a href={whatsappUrl(c.phone)} target="_blank" rel="noreferrer" aria-label={t('match.whatsappTo', { name: c.name })} className={action}>
+                      {t('match.whatsapp')}
+                    </a>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
