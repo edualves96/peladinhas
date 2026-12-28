@@ -275,6 +275,7 @@ Each player picks one:
 
 ## Still open
 
+- Whether a published tournament can show up in Google. For now it doesn't ([SEARCH.md](SEARCH.md#what-stays-out-of-google)).
 - How refunds work in the first 14 days ([BILLING.md](BILLING.md#refunds-one-point-still-open)).
 
 The build plan is in [MVP-PLAN.md](MVP-PLAN.md).

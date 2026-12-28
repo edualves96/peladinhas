@@ -314,3 +314,17 @@ In this order. Until step 4, the live app kept working as it was. Rehearsed on t
 5. ✅ **You** create a tournament from Torneios, invite two teams by WhatsApp, and ask to publish it. Then publish it yourself in the dashboard, with €0, and open its page on a phone that isn't logged in. Tried on 2026-12-28, and it worked.
 
 Taking real money for one is a sale, like the plan: the refund rule and the invoices come first ([BILLING.md](BILLING.md)).
+
+## 23. Be found in Google
+
+Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH.md).
+
+1. **Claude** puts the app online by merging `be-found` into `main`. It also brings Torneios to the menu.
+2. **Claude** asks 5aside.site for each page the way Google, WhatsApp and the AI assistants do. If Cloudflare refuses one of the assistants, it's a setting in your account: open **5aside.site**, then **Security → Settings**, and look for the one about AI bots.
+3. **You** tell Google the site exists, once:
+   - Open [Google Search Console](https://search.google.com/search-console) and add a property of the type **Domain**: `5aside.site`. Google gives you a text that starts with `google-site-verification=`.
+   - In Cloudflare, open **5aside.site → DNS → Records → Add record**. Type **TXT**, name `@`, and that text as the content. Save it, and go back to Google and press **Verify**. If it says no, try again some minutes later.
+   - In **Sitemaps**, write `https://5aside.site/sitemap.xml` and submit it.
+   - At the top, search for `https://5aside.site/futebol-5`, then press **Request indexing**. Do the same for `https://5aside.site/organizar-torneio-futebol-5` and `https://5aside.site/`.
+4. **You** do the same for Bing, which ChatGPT and Copilot also use: in [Bing Webmaster Tools](https://www.bing.com/webmasters), choose to import from Google Search Console.
+5. **You**, if you want: `www.5aside.site` opens the same site today. Google is told which one counts, so it's only tidier to send people to the short one: in Cloudflare, **Rules → Redirect Rules**, with the ready-made rule "Redirect from WWW to root".

@@ -2,6 +2,7 @@
 import { clientsClaim } from 'workbox-core'
 import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { PUBLIC_PAGES } from './lib/addresses'
 import { isRightFile } from './lib/rightFile'
 
 declare let self: ServiceWorkerGlobalScope
@@ -21,7 +22,9 @@ precacheAndRoute(files)
 
 // Single-page app: every navigation is answered with the cached index.html.
 // It sits next to the service worker, which is under /peladinhas/ in the demo build.
-registerRoute(new NavigationRoute(createHandlerBoundToURL(new URL('index.html', self.registration.scope).pathname)))
+// The pages that aren't the app come from the server, and so do robots.txt and the like.
+const notTheApp = [new RegExp(`^(?:${PUBLIC_PAGES.join('|')})(?:\\.html|/)?(?:\\?|$)`), /^\/[\w-]+\.(?:txt|xml)$/, /^\/imagens\//]
+registerRoute(new NavigationRoute(createHandlerBoundToURL(new URL('index.html', self.registration.scope).pathname), { denylist: notTheApp }))
 
 // ---------- alerts (M3): written by supabase/functions/send-notifications ----------
 
