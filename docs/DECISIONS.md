@@ -91,7 +91,7 @@ What was filled in while building it, to be confirmed by the owner, is in [BILLI
 
 **The Gestor dashboard (decided by the owner, 2026-12-26).** For now nobody pays online, so the people who run the app activate plans by hand, in a page only they see. The owner chooses who they are. The seven rules, and what was filled in while building it, are in [GESTOR.md](GESTOR.md).
 
-**Matches between teams (decided by the owner, 2026-12-27).** Version 3 comes in three parts: challenge and play (M10), results (M11), and finding an opponent (M12). The eight rules, and what was filled in while building part 1, are in [MATCHES.md](MATCHES.md).
+**Matches between teams (decided by the owner, 2026-12-27).** Version 3 comes in three parts: challenge and play (M10), results (M11), and finding an opponent (M12). The eight rules, and what was filled in while building parts 1 and 2, are in [MATCHES.md](MATCHES.md).
 
 ## Pitch money
 

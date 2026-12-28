@@ -5,7 +5,7 @@ Version 3 of the app, in three parts:
 | Part | Milestone | What it adds |
 |---|---|---|
 | 1. Challenge and play | M10 ✅ | A link to challenge another team, accepting it, changing it, cancelling it, and the alerts |
-| 2. Results | M11 | The score, who scored, and each player's matches and goals |
+| 2. Results | M11 (built, not online yet) | The score, who scored, and each player's matches and goals |
 | 3. Find an opponent | M12 | Teams nearby that want to play. It needs more teams on 5aside first |
 
 ## The rules (accepted by the owner, 2026-12-27)
@@ -51,7 +51,7 @@ It's included in the €10 a month. A paused team can't challenge or accept.
 2. Whoever gets there first writes the score, who played and who scored. Everyone who said "Vou" is already ticked.
 3. The other team's captain and admin get an alert, and tap **Confirmar**. Then it counts.
 4. If the score is wrong, they tap **Não foi assim** and write theirs. Both teams see the two versions, marked "por confirmar", until one accepts the other's.
-5. **Equipa → Resultados** has the team's record, its past matches, and each player's matches and goals.
+5. **Equipa → Resultados** has the team's record, its past matches, and each player's matches and goals. **Início** shows the latest score to everyone for three days and, to the captain and the admin, the matches of the last week that wait for them.
 
 ## Details filled in while building part 2 (to be confirmed by the owner)
 
@@ -76,3 +76,4 @@ A match is **two linked games**, one in each team. Answers, guests, reminders, p
 - **Pitches** belong to each team. The accepting team gets its own copy, with the mark on the map. If it already has another pitch with the same name at another address, the copy's name says whose it is, so nobody goes to the wrong place.
 - **Each team's word on the score** is a row in `private.match_scores`. Whether it counts, waits or is in dispute is worked out from the two rows and the time (`private.match_result()`), never stored, so nothing has to run when the 48 hours end.
 - **Who played** is in `private.match_players`, one row per person with their goals, and each team only writes its own.
+- **Two people of the same team writing at once:** saving says which version was on the screen (`p_version`). If someone else wrote meanwhile, the database refuses, and the form shows what they wrote before anything is lost.
