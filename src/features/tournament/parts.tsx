@@ -6,7 +6,7 @@ import { IconLink, IconShare } from '@/components/icons'
 import { groupLetter, groupsOf, isPlayed, knockoutRounds, winnerOf, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
 import { dateValue, longDate, time } from '@/lib/format'
 import { shareLink } from '@/lib/share'
-import { goalsText, knockoutText, namesOf, placeText, roundText, sideText } from './text'
+import { dayText, goalsText, knockoutText, namesOf, placeText, roundText, sideText } from './text'
 
 // What both the public page and the organiser's screens show: matches, tables, the knockout and the prizes.
 
@@ -18,8 +18,8 @@ interface Shown {
   team?: string
 }
 
-/** One match: when and where, then the two teams, one above the other, and the score. */
-function MatchRow({ tournament, id, match, withRound, team }: Shown & { match: TournamentMatchVM; withRound: boolean }) {
+/** One match: when and where, then the two teams, one above the other, and the score. In the knockout the round is already above, so it says the day. */
+function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & { match: TournamentMatchVM; inKnockout?: boolean }) {
   const { t } = useTranslation()
   const names = namesOf(tournament)
   const winner = isPlayed(match) ? winnerOf(match) : null
@@ -45,11 +45,9 @@ function MatchRow({ tournament, id, match, withRound, team }: Shown & { match: T
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-[15px] leading-snug">
         {side('home')}
         {side('away')}
-        {withRound && (
-          <span className="text-xs text-muted">
-            {t('tournament.match', { number: match.number })} · {roundText(t, match, tournament.format)}
-          </span>
-        )}
+        <span className="text-xs text-muted">
+          {t('tournament.match', { number: match.number })} · {inKnockout ? dayText(dateValue(match.startsAt)) : roundText(t, match, tournament.format)}
+        </span>
       </span>
     </>
   )
@@ -74,7 +72,7 @@ export function MatchDays({ matches, ...shown }: Shown & { matches: TournamentMa
           .filter((m) => dateValue(m.startsAt) === day)
           .map((m) => (
             <li key={m.id}>
-              <MatchRow {...shown} match={m} withRound />
+              <MatchRow {...shown} match={m} />
             </li>
           ))}
       </ul>
@@ -82,30 +80,49 @@ export function MatchDays({ matches, ...shown }: Shown & { matches: TournamentMa
   ))
 }
 
+/** More than this, and what's still to play and the results take turns, or the results would be too far down. */
+const SHORT_LIST = 8
+
 /** What's still to play first, and then the results, the latest first. */
 export function MatchList(shown: Shown) {
   const { t } = useTranslation()
+  const [chosen, setChosen] = useState<'toPlay' | 'results'>('toPlay')
   const matches = shown.team ? shown.tournament.matches.filter((m) => m.home === shown.team || m.away === shown.team) : shown.tournament.matches
-  const [toPlay, played] = [matches.filter((m) => !isPlayed(m)), matches.filter(isPlayed)]
+  const lists = { toPlay: matches.filter((m) => !isPlayed(m)), results: matches.filter(isPlayed).toReversed() }
+  const parts = (['toPlay', 'results'] as const).filter((part) => lists[part].length > 0)
+  const takesTurns = parts.length > 1 && matches.length > SHORT_LIST
   return (
     <>
-      {toPlay.length > 0 && (
-        <section className="flex flex-col gap-2.5">
-          <SectionLabel>{t('tournament.toPlay')}</SectionLabel>
-          <MatchDays {...shown} matches={toPlay} />
-        </section>
+      {takesTurns && (
+        <div role="group" aria-label={t('tournament.matches')} className="grid grid-cols-2 gap-1.5 lg:max-w-sm">
+          {parts.map((part) => (
+            <button
+              key={part}
+              type="button"
+              aria-pressed={part === chosen}
+              onClick={() => setChosen(part)}
+              className={`h-11 rounded-[10px] border text-sm font-semibold ${part === chosen ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
+            >
+              {t(`tournament.${part}`)} ({lists[part].length})
+            </button>
+          ))}
+        </div>
       )}
-      {played.length > 0 && (
-        <section className="flex flex-col gap-2.5">
-          <SectionLabel>{t('tournament.results')}</SectionLabel>
-          <MatchDays {...shown} matches={played.toReversed()} />
-        </section>
-      )}
+      {parts
+        .filter((part) => !takesTurns || part === chosen)
+        .map((part) => (
+          <section key={part} aria-label={t(`tournament.${part}`)} className="flex flex-col gap-2.5">
+            {!takesTurns && <SectionLabel>{t(`tournament.${part}`)}</SectionLabel>}
+            <MatchDays {...shown} matches={lists[part]} />
+          </section>
+        ))}
     </>
   )
 }
 
 const COLUMNS = ['played', 'won', 'drawn', 'lost', 'difference', 'points'] as const
+/** On the narrowest phones the names need the room more than these do. */
+const narrow = (column: (typeof COLUMNS)[number]) => (['won', 'drawn', 'lost'].includes(column) ? 'max-[359px]:hidden' : '')
 
 /** One table for each group. The line under the last team that goes through is lime. */
 export function Tables({ tournament, team }: Shown) {
@@ -128,7 +145,7 @@ export function Tables({ tournament, team }: Shown) {
                     {t('tournament.team')}
                   </th>
                   {COLUMNS.map((column) => (
-                    <th key={column} scope="col" className="w-8 py-1.5 text-center font-semibold last:w-10 last:pr-2">
+                    <th key={column} scope="col" className={`w-8 py-1.5 text-center font-semibold last:w-10 last:pr-2 ${narrow(column)}`}>
                       <abbr title={t(`tournament.column.${column}.long`)} className="no-underline">
                         {t(`tournament.column.${column}.short`)}
                       </abbr>
@@ -139,15 +156,19 @@ export function Tables({ tournament, team }: Shown) {
               <tbody>
                 {rows.map((row, i) => (
                   <tr key={row.team} className={`border-t ${inGroups && i === tournament.through ? 'border-accent' : 'border-line'} ${left.has(row.team) ? 'text-muted' : ''}`}>
-                    <th scope="row" className={`break-words py-2 pl-3 pr-1 text-left font-semibold leading-tight ${row.team === team ? 'text-accent' : ''}`}>
-                      <span className="mr-1.5 inline-block w-4 text-right text-xs font-normal text-muted">{row.place}</span>
-                      {names.get(row.team)}
-                      {left.has(row.team) && <span className="text-xs font-normal"> · {t('tournament.left')}</span>}
+                    <th scope="row" className={`py-2 pl-3 pr-1 text-left font-semibold leading-tight ${row.team === team ? 'text-accent' : ''}`}>
+                      <span className="flex items-baseline gap-1.5">
+                        <span className="w-4 shrink-0 text-right text-xs font-normal text-muted">{row.place}</span>
+                        <span className="min-w-0 break-words">
+                          {names.get(row.team)}
+                          {left.has(row.team) && <span className="text-xs font-normal"> · {t('tournament.left')}</span>}
+                        </span>
+                      </span>
                     </th>
                     {COLUMNS.map((column) => {
                       const value = column === 'difference' ? row.goalsFor - row.goalsAgainst : row[column]
                       return (
-                        <td key={column} className={`py-2 text-center tabular-nums last:pr-2 ${column === 'points' ? 'font-bold' : 'text-soft'}`}>
+                        <td key={column} className={`py-2 text-center tabular-nums last:pr-2 ${narrow(column)} ${column === 'points' ? 'font-bold' : 'text-soft'}`}>
                           {column === 'difference' && value > 0 ? `+${value}` : value}
                         </td>
                       )
@@ -176,7 +197,7 @@ export function Knockout({ tournament, ...shown }: Shown) {
             {matches.map((m) => (
               <li key={m.id} className="flex flex-col gap-1">
                 {m.stage === 'third' && <span className="mt-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">{t('tournament.round.third')}</span>}
-                <MatchRow {...shown} tournament={tournament} match={m} withRound={false} />
+                <MatchRow {...shown} tournament={tournament} match={m} inKnockout />
               </li>
             ))}
           </ul>
@@ -237,7 +258,7 @@ export function LinkButtons({ text, url, sendLabel, plain = false }: { text: str
 /** Which part of a tournament is on screen. */
 export function Tabs<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (value: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 overflow-x-auto">
+    <div role="group" aria-label={label} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
       {options.map((o) => (
         <button
           key={o.value}

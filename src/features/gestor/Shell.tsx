@@ -25,7 +25,7 @@ export function Shell({ page, role, query, children }: { page: (typeof TABS)[num
           </Link>
           <h1 className="m-0 font-display text-[28px] font-bold leading-none">{t('gestor.title')}</h1>
         </header>
-        <nav aria-label={t('gestor.nav.label')} className="flex gap-1 overflow-x-auto px-4 py-2">
+        <nav aria-label={t('gestor.nav.label')} className="flex gap-1 overflow-x-auto [scrollbar-width:none] px-4 py-2">
           {TABS.filter((tab) => tab.name !== 'people' || role === 'owner').map((tab) => (
             <Link
               key={tab.name}

@@ -125,6 +125,18 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | `private.blocked_teams` (M12) | `team_id`, `blocked_team_id` | Neither one finds the other. Only the team that blocked knows |
 | `private.staff_phones` (M12) | `team_id`, `user_id`, `phone` | Each captain's and admin's own number. Deleted when they stop being one |
 
+### Tournaments (M13)
+
+All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-built).
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `private.tournaments` | `organiser_id`, `organiser_name`, `code`, `name`, `format`, `prizes`, `places`, `published_at`, `cancelled_at`, `stopped_at`, `deleted_at`, `revision` | Never really deleted: it's also the Gestores' record. `revision` goes up with every change, for the public page |
+| `private.tournament_teams` | `tournament_id`, `name`, `code`, `seat`, `group_no`, `accepted_at`, `accepted_by`, `user_id`, `withdrawn_at`, `tie_rank` | One row per team, on 5aside or not. `tie_rank` is the organiser's choice when teams are level in everything |
+| `private.tournament_matches` | `number`, `stage`, `round`, `home_id`, `away_id`, `home_from`, `away_from`, `starts_at`, `pitch`, goals, penalties, `no_show`, `version` | `home_from` and `away_from` say where a team comes from: "winner of match 7", "first of group A". Tables are never stored |
+| `private.tournament_requests` | `tournament_id`, `places`, `closed_at` | What organisers asked for while they can't pay online |
+| `private.tournament_payments` | `tournament_id`, `places`, `amount_cents`, `refunded_cents` | Apart from the plans' payments |
+
 ## Security (Row Level Security)
 
 - **Helper functions** live in `private`: `my_team_ids()`, `my_staff_team_ids()` (teams where you're admin or captain) and `my_teammate_ids()`. A game is visible to its team only: invited players go through functions instead (below).
@@ -156,7 +168,12 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | Split a payment for the plan | Whoever paid it, while they're in the team. If a Gestor activated it, the admin of that day |
 | See the app's numbers, every team with its admin's email, and activate or end plans | Gestores |
 | Choose the Gestores | The owner of the app |
+| Create a tournament | Anyone with an account who says they're 18 or older |
+| Change a tournament, write its results | Its organiser, for 6 months from publishing |
+| See a published tournament, open and accept an invite | Anyone with the link, without an account |
+| See every tournament there ever was, publish one or take it off the air | Gestores |
 
+- **Without an account** only three functions answer: `tournament_page()`, `tournament_invite()` and `accept_tournament_invite()`. Every test suite checks that there's no fourth. They need `grant usage on schema private to anon`, which is why every function in `private` has to be closed explicitly in its migration.
 - **Invited players read no team tables.** `my_game_invites()` gives them that game: team, who invited them, day, pitch, price, and how many are going, with no names. Once the game is full or the team removes them, only which game it was. `my_guest_payments()` gives them their own part of that pitch, and who to pay.
 - **Grants come first:** new hosted Supabase projects don't expose tables or functions to the app until they're granted. Each migration grants exactly what its own tables and functions need (`grant select, insert, update … to authenticated`, `grant execute … to authenticated`). RLS then picks the rows.
   - Functions need one more step: Postgres lets everyone run a new function by default. A migration that adds functions must first revoke `execute` on them from `public`, `anon` and `authenticated`, then grant only what the app calls.

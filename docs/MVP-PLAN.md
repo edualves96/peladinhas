@@ -209,11 +209,11 @@ Each milestone ends with something you can install and use. The real group start
 - Teams enter with a name the organiser types and an invite link, on 5aside or not.
 - The app draws the matches and sets the times. The organiser writes the results, and the tables and the knockout update.
 - Prizes, and a public page that anyone with the link can follow without an account.
-- "Pedir ativação" to publish it, activated by a Gestor, and a record of every tournament in the dashboard.
+- "Pedir para publicar", activated by a Gestor, and a record of every tournament in the dashboard.
 
 **Done when:** someone without a team creates a tournament with 10 teams, some that aren't on 5aside accept, a Gestor activates it, and a phone without an account follows it to the winner.
 
-**Status (2026-12-28): planned, not started.** The rules, and parts 2 (M14) and 3 (M15), are in [TOURNAMENTS.md](TOURNAMENTS.md).
+**Status (2026-12-28): built and tested on this computer, not online yet.** A whole tournament was played in the browser, from creating it without a team to the winner. What's left is step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online), and then a real tournament. The rules, and parts 2 (M14) and 3 (M15), are in [TOURNAMENTS.md](TOURNAMENTS.md).
 
 ## Not in the MVP
 

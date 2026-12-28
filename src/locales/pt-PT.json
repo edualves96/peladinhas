@@ -1058,6 +1058,7 @@
     "requests": "Pedidos de ativação",
     "noRequests": "Ninguém está à espera.",
     "asks": "Pede {{what}} · {{amount}}",
+    "upTo": "até {{count}} equipas",
     "askedOn": "{{name}}, {{when}}",
     "plans": "Planos",
     "groups": {
@@ -1346,7 +1347,6 @@
     "editShort": "Editar",
     "cancel": "Cancelar torneio",
     "cancelConfirm": "Cancelar o torneio? A página continua no ar, a dizer que foi cancelado. Podes voltar atrás.",
-    "cancelConfirmDraft": "Cancelar o torneio? Os convites deixam de funcionar. Podes voltar atrás.",
     "uncancel": "Afinal há torneio",
     "delete": "Apagar torneio",
     "deleteConfirm": "Apagar o torneio {{name}}? Não dá para voltar atrás.",
@@ -1355,6 +1355,11 @@
       "league": "Todos contra todos",
       "knockout": "Eliminatórias",
       "groups": "Grupos e eliminatórias"
+    },
+    "formatShort": {
+      "league": "Liga",
+      "knockout": "Eliminatórias",
+      "groups": "Grupos"
     },
     "formatText": {
       "league": "Cada equipa joga contra todas as outras. Ganha quem tiver mais pontos.",

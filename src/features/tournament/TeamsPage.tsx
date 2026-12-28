@@ -111,7 +111,12 @@ function TeamRow({ tournament, team, canRemove }: { tournament: MyTournamentVM; 
 
   function rename(event: FormEvent) {
     event.preventDefault()
-    act.mutate(() => renameTeam(team.id, name ?? ''), { onSuccess: () => setName(null) })
+    act.mutate(() => renameTeam(team.id, name ?? ''), {
+      onSuccess: () => {
+        setName(null)
+        setOpen(false)
+      },
+    })
   }
 
   return (

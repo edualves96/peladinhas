@@ -44,7 +44,7 @@ export function TournamentsPage({ role }: { role: ManagerRole }) {
             <Link to="/gestor/torneios/$id" params={{ id: x.id }} className={`flex h-full items-start gap-3 rounded-xl border bg-surface p-3 hover:border-muted ${x.request ? 'border-accent' : 'border-line'}`}>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-[15px] font-bold leading-snug">{x.name}</span>
-                <span className="mt-0.5 block text-sm">{x.request ? t('gestor.asks', { what: t('tournament.upTo', { count: x.request.places }), amount: euros(x.request.cents) }) : x.winner ? t('gestor.tournament.winner', { team: x.winner }) : t(`tournament.state.${x.state}`)}</span>
+                <span className="mt-0.5 block text-sm">{x.request ? t('gestor.asks', { what: t('gestor.upTo', { count: x.request.places }), amount: euros(x.request.cents) }) : x.winner ? t('gestor.tournament.winner', { team: x.winner }) : t(`tournament.state.${x.state}`)}</span>
                 <span className="mt-0.5 block break-words text-xs text-muted">{[dayText(x.startsOn), t('tournament.teams', { count: x.teams }), x.organiser].join(' · ')}</span>
               </span>
               {x.cents > 0 && <span className="shrink-0 text-sm font-semibold">{euros(x.cents)}</span>}

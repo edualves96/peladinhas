@@ -147,7 +147,7 @@ function Level({ tournament, teams }: { tournament: MyTournamentVM; teams: strin
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-semibold">{t(order.length === 0 ? 'tournament.levelFirst' : 'tournament.levelNext')}</span>
         {rest.map((team) => (
-          <SecondaryButton key={team} type="button" disabled={save.isPending} onClick={() => choose(team)}>
+          <SecondaryButton key={team} type="button" disabled={save.isPending} onClick={() => choose(team)} className="px-3 leading-tight">
             {names.get(team)}
           </SecondaryButton>
         ))}

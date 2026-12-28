@@ -121,7 +121,7 @@ function Asked({ tournament: { name, organiser, request } }: { tournament: Manag
     <section aria-labelledby="pedido" className="flex flex-col gap-2 rounded-[14px] border border-accent bg-surface p-3.5">
       <div>
         <h2 id="pedido" className="m-0 text-base font-bold">
-          {t('gestor.asks', { what: t('tournament.upTo', { count: request!.places }), amount: euros(request!.cents) })}
+          {t('gestor.asks', { what: t('gestor.upTo', { count: request!.places }), amount: euros(request!.cents) })}
         </h2>
         <p className="m-0 mt-0.5 text-xs text-muted">{t('gestor.askedOn', { name: organiser, when: relativeDay(request!.createdAt) })}</p>
       </div>
@@ -138,7 +138,7 @@ function Activate({ tournament, onDone }: { tournament: ManagedTournamentDetail;
   const { t } = useTranslation()
   // One for this form, kept if it's sent again after losing the connection. The next form has another.
   const [id] = useState(() => crypto.randomUUID())
-  const { state, places: paid, request, teams } = tournament
+  const { state, places: paid, request, teams, played } = tournament
   const isNew = paid === null || state === 'stopped'
   const sizes = placesFrom(teams).filter((n) => paid === null || (state === 'stopped' ? n >= paid : n > paid))
   const [places, setPlaces] = useState(request?.places ?? sizes[0] ?? 0)
@@ -146,7 +146,8 @@ function Activate({ tournament, onDone }: { tournament: ManagedTournamentDetail;
   const [note, setNote] = useState('')
   const [bad, setBad] = useState(false)
   const activate = useGestorAction(activateTournament)
-  if (['cancelled', 'ended', 'deleted'].includes(state) || sizes.length === 0) return null
+  // After the first result no team can come in, so more places would be of no use.
+  if (['cancelled', 'ended', 'deleted'].includes(state) || sizes.length === 0 || (!isNew && played > 0)) return null
   const price = tournamentCents(places) - (isNew ? 0 : tournamentCents(paid!))
   const cents = amount === null ? price : parseEuros(amount)
 

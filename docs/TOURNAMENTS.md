@@ -8,7 +8,7 @@ Version 4 of the app, in three parts:
 | 2. People | M14 | Scorers, helpers who write results (such as referees), and alerts |
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
 
-**Status (2026-12-28): the rules are decided. Nothing is built yet.**
+**Status (2026-12-28): part 1 is built and tested on this computer. It isn't online yet:** that takes step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online). Parts 2 and 3 aren't started.
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -35,23 +35,23 @@ Version 4 of the app, in three parts:
 
 An odd number pays like the next even one: 11 teams pay €11, like 12.
 
-## Two choices to confirm (the owner hasn't answered yet)
+## Two more choices (decided by the owner, 2026-12-28)
 
-1. **Accepting an invite takes one tap and a name, without an account** (suggested). Each team has its own link. Asking for a login first would lose captains who only came to say yes. The organiser sees who accepted, and can undo it or send a new link.
-2. **A 5aside team that enters also gets the tournament's matches inside its own team** (suggested, in part 3): on Início, with "Vou", reminders and the pitch money, like any other match. It's a good reason to register the team.
+1. **Accepting an invite takes one tap and a name, without an account.** Each team has its own link. Asking for a login first would lose captains who only came to say yes. The organiser sees who accepted, and can undo it or send a new link.
+2. **A 5aside team that enters also gets the tournament's matches inside its own team** (in part 3): on Início, with "Vou", reminders and the pitch money, like any other match. It's a good reason to register the team.
 
 ## Part 1, step by step
 
 1. Anyone with an account taps **Criar torneio**, from Início or Perfil, with or without a team: name, place, first day and format.
 2. They type the teams' names. Each one gets an invite link to send by WhatsApp.
-3. Whoever opens it sees the tournament and the team's name, writes their own name and taps **Aceitar**. Then the page offers **Registar a minha equipa na 5aside**.
-4. The organiser taps **Fazer os jogos**. The app draws the groups or the knockout and sets the times, from the first hour, the number of pitches and how long each match lasts. Everything can be changed by hand.
+3. Whoever opens it sees the tournament and the team's name, writes their own name and taps **Aceitar convite**. Then the page offers to keep the tournament in an account, and the app offers to register the team.
+4. The organiser taps **Sortear e marcar os jogos**. The app draws the groups or the knockout and sets the times, from the first hour, the number of pitches and how long each match lasts. Everything can be changed by hand.
 5. They write the prizes: "1.º: €200 e taça", "2.º: medalhas".
-6. They tap **Publicar** and see the price. While online payments are off, that asks for activation: the Gestores get an alert, agree on the payment and activate it in the dashboard.
+6. They open **Publicar** and see the price. While online payments are off, they tap **Pedir para publicar**: the Gestores get an alert, agree on the payment and activate it in the dashboard.
 7. The public page opens at 5aside.site/torneio/…: matches, tables, knockout and prizes.
 8. On the day, the organiser writes each score on the phone. The tables update, and winners move to the next round by themselves.
 
-## Details filled in while planning (to be confirmed by the owner)
+## Details filled in while planning and building (to be confirmed by the owner)
 
 **Before and after publishing**
 - **Invites work before paying,** because the organiser needs to know how many teams there are. Until it's published, whoever has an invite sees only the tournament's name, place, first day and organiser. The public page and the results open when it's published.
@@ -61,6 +61,9 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 - **The 6 months** count from publishing. After that nothing can be written, and the page stays up to be read.
 - **Cancelling:** the page says so, and stays up. The organiser can delete a tournament only before publishing it.
 - **The organiser must be 18 or older,** and says so when creating the first one.
+- **Asking to publish** can be changed by asking again, up to 5 times a day.
+- **A new invite link** closes the old one, and the team goes back to not having answered. That's how someone who accepted by mistake is undone.
+- **Whoever accepted can keep the tournament in their account,** through the same link. It then shows on Início and in Torneios. Only one account per invite.
 
 **How it's played**
 - **Points:** 3 for a win, 1 for a draw, 0 for a loss.
@@ -70,35 +73,40 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 - **Knockout:** one match for each tie. A draw is decided on penalties, and the organiser writes that score too. When the number of teams isn't 4, 8, 16 or 32, some skip the first round, chosen by the draw.
 - **Third-place match:** the organiser's choice.
 - **A team that doesn't show up** loses 3–0. If a team leaves the tournament, the matches it hasn't played are lost 3–0.
+- **When it's played:** on days in a row, from the first hour to the last, or one round a week. The app gives each team a rest between matches when it can. The organiser chooses the pitches (1 to 10) and the minutes, and can move any match by hand.
+- **Before the first result** the organiser can draw again, or swap two teams in the draw. After it, the teams and the draw don't change.
 - **A corrected score** updates the tables. In the knockout it can't change who went through once the next match has a result: that one has to be cleared first.
 
 **The page**
 - **The link can't be guessed,** and the page asks Google not to list it.
 - **It never shows** who accepted the invite, who has paid, emails or phone numbers.
-- **It refreshes by itself** while it's open.
+- **It refreshes by itself** every 30 seconds on match days, while it's on screen.
+- **It also opens without signal,** as it was the last time.
 - **Scorers (part 2):** only the names the organiser or a helper writes. If there are players under 18, the names start hidden.
 
 **For the Gestores**
 - **The record of every tournament:** name, organiser and their email, place, dates, format, teams, whether it's a draft, published, finished or cancelled, how much was paid and when, and who won. It stays after the tournament or the organiser's account is deleted, without the email in that last case.
 - **Never in it:** which teams have paid the organiser. Gestores don't see who owes whom in teams either.
-- **Activating** writes down how much was received, already filled in with the price. A Gestor can also take a tournament off the air, for a mistake or a refund.
+- **Activating** writes down how much was received, already filled in with the price. €0 is an offer.
+- **Taking a tournament off the air** closes its page and its invites, and the organiser can't write. Nothing is deleted, and it can come back. Writing down a refund is separate, and doesn't take it off the air by itself.
 - **The dashboard's numbers** get tournaments: how many were created, published and finished, and the money, separate from the plans.
 
 ## Before the first real charge
 
 Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILLING.md) also counts here: the refund rule, and how invoices are issued. Building and testing don't have to wait for it.
 
-## How it will be built
+## How it's built
 
-- **Its own tables, in the `private` schema:** the tournament, its teams, matches, prizes and payments. `private.matches` can't be reused: it's two linked games, one in each team, and here most teams won't be on 5aside.
+- **Its own tables, in the `private` schema:** the tournament with its prizes, its teams, matches, requests and payments. `private.matches` can't be reused: it's two linked games, one in each team, and here most teams won't be on 5aside.
 - **A team in a tournament is its own row,** with the name the organiser wrote. If the person registers a team on 5aside, the row points to it, and changing one name doesn't change the other.
 - **Tables are worked out from the results** each time, never stored, as with the results between teams. A knockout match knows where its teams come from ("winner of match 7", "first of group A").
 - **The price is set by the database,** never by the app. Payments have their own table: a plan payment always adds months or places to a team, and a tournament must never do that.
-- **"Pedir ativação" and activating** follow what teams already have (`private.plan_requests`, `private.manager_log`), with their own rows.
-- **People without an account.** Today a logged-out visitor can't call a single function in the database, and every test suite checks it. That becomes a short list: see a published tournament, open an invite, accept it. The tests check that it's exactly those. What isn't public (drafts, hidden names, who accepted) is left out by the database, not just by the screen.
-- **The public page is outside the login.** Today the app shows the login for every address when nobody is signed in.
-- **Many people watching at once** is new for this app. Before part 1 goes live, it's measured with a few hundred open pages. If needed, Cloudflare keeps each page for some seconds, so the database answers once for everyone.
+- **Asking to publish and activating** follow what teams already have. The requests have their own table, and the log is the same one (`private.manager_log`).
+- **People without an account.** Today a logged-out visitor can't call a single function in the database, and every test suite checks it. That's now a short list: see a published tournament (`tournament_page`), open an invite (`tournament_invite`) and accept it (`accept_tournament_invite`). The tests check that it's exactly those three. What isn't public (drafts, hidden names, who accepted) is left out by the database, not just by the screen.
+- **The public page and the invite are outside the login** (`isPublic` in `RootLayout.tsx`), with their own frame.
+- **Many people watching at once** is new for this app. The page says which version it already has, and the database answers "the same" in 14 bytes unless something changed. Measured on 2026-12-28 on this computer, with 32 teams and 64 matches: a whole page is 34 KB (4.5 KB compressed) and takes the database 9 ms, "the same" takes 0.2 ms, and it answers hundreds of whole pages a second. 500 open pages ask for about 17 a second. The free Supabase server is smaller than this computer, so it's worth watching on the first big day. If it's ever too much, Cloudflare can keep each page for some seconds.
 - **Two people writing the same result:** saving says which version was on the screen, as with matches between teams.
+- **The code** is downloaded apart from the rest of the app (`TournamentArea`, 13 KB compressed), and kept for when there's no signal.
 - **The demo** doesn't get tournaments, like matches between teams.
 
 ## When each part is done

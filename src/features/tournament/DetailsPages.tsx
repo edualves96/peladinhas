@@ -18,7 +18,7 @@ export function FormatChoice({ value, onChange }: { value: TournamentFormat; onC
   const { t } = useTranslation()
   return (
     <div>
-      <Choice label={t('tournament.format')} value={value} onChange={onChange} options={FORMATS.map((f) => ({ value: f, label: t(`tournament.formats.${f}`) }))} />
+      <Choice label={t('tournament.format')} value={value} onChange={onChange} options={FORMATS.map((f) => ({ value: f, label: t(`tournament.formatShort.${f}`) }))} />
       <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{t(`tournament.formatText.${value}`)}</p>
     </div>
   )
@@ -120,7 +120,7 @@ export function NewTournamentPage() {
   )
 }
 
-/** The details, and the ways out: cancel it, or delete it before it's published. */
+/** The details, and the way out: delete it before it's published, cancel it after. */
 export function EditTournamentPage({ id }: { id: string }) {
   const { t } = useTranslation()
   return (
@@ -153,23 +153,16 @@ function Edit({ tournament }: { tournament: MyTournamentVM }) {
       )}
       {(isOpenTournament(state) || cancelled) && (
         <section className="mt-3 flex flex-col gap-2 border-t border-line pt-4">
-          <SecondaryButton
-            type="button"
-            disabled={!online || cancel.isPending}
-            onClick={() => (cancelled || window.confirm(t(code ? 'tournament.cancelConfirm' : 'tournament.cancelConfirmDraft'))) && cancel.mutate(!cancelled, { onSuccess: goBack })}
-            className={cancelled ? '' : '!text-danger'}
-          >
-            {t(cancelled ? 'tournament.uncancel' : 'tournament.cancel')}
-          </SecondaryButton>
-          <ErrorNotice error={cancel.error} />
-          {!code && (
+          {code ? (
             <>
-              <SecondaryButton
-                type="button"
-                disabled={!online || remove.isPending}
-                onClick={() => window.confirm(t('tournament.deleteConfirm', { name })) && remove.mutate(undefined)}
-                className="!text-danger"
-              >
+              <SecondaryButton type="button" disabled={!online || cancel.isPending} onClick={() => (cancelled || window.confirm(t('tournament.cancelConfirm'))) && cancel.mutate(!cancelled, { onSuccess: goBack })} className={cancelled ? '' : '!text-danger'}>
+                {t(cancelled ? 'tournament.uncancel' : 'tournament.cancel')}
+              </SecondaryButton>
+              <ErrorNotice error={cancel.error} />
+            </>
+          ) : (
+            <>
+              <SecondaryButton type="button" disabled={!online || remove.isPending} onClick={() => window.confirm(t('tournament.deleteConfirm', { name })) && remove.mutate(undefined)} className="!text-danger">
                 {t('tournament.delete')}
               </SecondaryButton>
               <ErrorNotice error={remove.error} />

@@ -66,7 +66,7 @@ function TournamentRequests({ tournaments }: { tournaments: ManagedTournament[] 
             <Link to="/gestor/torneios/$id" params={{ id }} className="flex h-full items-center gap-3 rounded-xl border border-accent bg-surface p-3 hover:bg-surface-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-bold">{name}</span>
-                <span className="mt-0.5 block text-sm">{t('gestor.asks', { what: t('tournament.upTo', { count: request!.places }), amount: euros(request!.cents) })}</span>
+                <span className="mt-0.5 block text-sm">{t('gestor.asks', { what: t('gestor.upTo', { count: request!.places }), amount: euros(request!.cents) })}</span>
                 <span className="mt-0.5 block text-xs text-muted">{t('gestor.askedOn', { name: organiser, when: relativeDay(request!.createdAt) })}</span>
               </span>
               <IconChevron className="shrink-0 text-muted" />
