@@ -17,7 +17,7 @@ export const privacy: Page = {
   updated: '2026-12-28',
   h1: 'Privacidade',
   body: `
-<p class="lead">Guardamos o que é preciso para organizar os teus jogos, e mais nada. Não vendemos dados, não mostramos anúncios personalizados e não usamos ferramentas que te sigam na internet.</p>
+<p class="lead">Guardamos o que é preciso para organizar os teus jogos e manter a app segura. Não vendemos dados, não mostramos anúncios personalizados e não usamos ferramentas que te sigam na internet.</p>
 <p class="small">Atualizado em 28 de dezembro de 2026.</p>
 
 <h2>Quem trata os teus dados</h2>
@@ -25,7 +25,8 @@ export const privacy: Page = {
 
 <h2>O que guardamos e quem vê</h2>
 <h3>A tua conta</h3>
-<p>O email, para entrares e para os avisos importantes, e o nome e a posição que escolheres. As pessoas das tuas equipas veem o nome e a posição, mas não o email. O email do admin de uma equipa é visto também por quem gere a 5aside, para tratar do plano.</p>
+<p>O email, para entrares e para os avisos importantes, e o nome e a posição que escolheres. As pessoas das tuas equipas veem o nome e a posição, mas não o email. O email do admin de uma equipa e o de quem organiza um torneio são vistos também por quem gere a 5aside, para tratar dos planos e dos torneios.</p>
+<p>Por segurança, cada sessão aberta guarda o endereço IP e o browser ou telemóvel de onde entraste. Desaparece com a sessão.</p>
 <h3>A vida da equipa</h3>
 <p>Os jogos, quem vai, quem levou convidados, as respostas às sondagens, os lados de cada jogo, os marcadores e as contas do campo: quem pagou, quanto e quem falta. Toda a equipa vê isto. Num jogo entre equipas, a outra equipa vê o nome da tua, o nome do capitão, quantos vão, o resultado e quem marcou.</p>
 <h3>A nota do capitão</h3>
@@ -64,13 +65,13 @@ export const privacy: Page = {
 <p>A Supabase, a Cloudflare e a Resend trabalham também fora da União Europeia. Nesses casos, os dados seguem com as cláusulas de proteção aprovadas pela Comissão Europeia.</p>
 
 <h2>Durante quanto tempo</h2>
-<p>Enquanto tiveres conta. Quando a apagamos, desaparecem o email, a posição, as respostas, os votos, a nota, a zona, o telefone e as notificações. O teu nome pode continuar escrito nas contas de jogos já divididas, em torneios que organizaste e no registo dos planos que pediste, porque fazem falta às outras pessoas ou às contas da 5aside. Se também o quiseres tirar daí, diz-nos.</p>
+<p>Enquanto tiveres conta. Quando a apagamos, desaparecem o email, a posição, as respostas, os votos, a nota, a zona, o telefone e as notificações. O teu nome pode continuar escrito nas contas de jogos já divididas, em torneios que organizaste ou em que aceitaste um convite, e no registo dos planos que pediste, porque fazem falta às outras pessoas ou às contas da 5aside. Se também o quiseres tirar daí, diz-nos. Os registos técnicos das empresas acima, como os dos emails enviados, apagam-se nos prazos de cada uma.</p>
 
 <h2>Os teus direitos</h2>
 <p>Podes pedir uma cópia dos teus dados, corrigi-los, apagá-los, levá-los para outro sítio, ou opor-te a que os usemos. É grátis, e respondemos no prazo de um mês.</p>
 <ul>
 <li><strong>Corrigir:</strong> o nome e a posição mudam-se na app, em Perfil.</li>
-<li><strong>Apagar a conta ou pedir uma cópia:</strong> ${mailto('Apagar a minha conta', 'escreve-nos')} do email com que entras na app. Se és admin ou capitão de uma equipa, combinamos primeiro quem fica no teu lugar.</li>
+<li><strong>Apagar a conta ou pedir uma cópia:</strong> ${mailto('Apagar a minha conta', 'escreve-nos')} do email com que entras na app. Se és admin ou capitão de uma equipa, ou tens um torneio por acabar, combinamos primeiro como fica.</li>
 <li><strong>Reclamar:</strong> se achares que não tratámos bem os teus dados, podes queixar-te à ${out('https://www.cnpd.pt/', 'Comissão Nacional de Proteção de Dados')}.</li>
 </ul>
 

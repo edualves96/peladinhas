@@ -11,6 +11,8 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | The page says | Checked in |
 |---|---|
 | Teammates see the name and position, never the email | the rules of `profiles`, which has no email |
+| Each open session keeps the IP address and the browser | `auth.sessions`, which Supabase fills in. It goes when the person logs out or the account is deleted |
+| Whoever runs 5aside sees the emails of teams' admins and of tournaments' organisers | the dashboard's team and tournament screens |
 | Only the captain and the admin see the score, in the app | the rules of `member_ratings` |
 | Only an approximate area is kept, never shown | `player_locations`: 2 decimals, and only its owner can read it |
 | The phone shows until the day after the match | `match_contacts()` |
@@ -18,6 +20,7 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | The last places searched are kept | `private.player_searches`. They go when that person searches again a week later, so the page gives no number of days |
 | The database is in Ireland | step 1 of [HOSTED-SETUP.md](HOSTED-SETUP.md) |
 | Resend keeps its records in the United States | [Resend's documentation](https://resend.com/docs/dashboard/domains/regions): choosing Ireland only changes where emails are sent from |
+| Supabase and Resend follow the EU's rules for data that leaves the EU | their data agreements, which are part of their normal terms: [Supabase](https://supabase.com/terms), [Resend](https://resend.com/legal/dpa). There's nothing to sign |
 | No advertising or statistics cookies | the live site sets no cookies, and the app loads nothing from other companies except the map |
 
 Change the page, and the date on it, **before** the app starts keeping something new. Payments with Stripe are one of those: it isn't on the page, because it's off.
@@ -29,7 +32,8 @@ Answer within a month. Reply only to the email they log in with: that's how you 
 **To delete an account:**
 
 1. If they're the admin or the captain of a team, that has to pass to someone else first, in the app. Until then, Supabase refuses and shows an error.
-2. In Supabase, open **Authentication → Users**, find the email and delete the user. Everything that is only theirs goes with it. Tried on this computer on 2026-12-28.
-3. Their name can still be written in shared costs, in tournaments they organised and in the records of plans. If they ask for that too, ask Claude to remove it.
+   If they have a tournament that isn't over, agree on what happens to it first. Supabase doesn't refuse that one: the tournament stays online with nobody able to write its results.
+2. In Supabase, open **Authentication → Users**, find the email and delete the user. Everything that is only theirs goes with it, the email included. Tried on this computer on 2026-12-28 with a member, a captain and an organiser. Supabase can also keep a log of logins, with emails, that stays after the account is gone. On the live site it's empty (checked the same day). If it's ever switched on, the page has to say so.
+3. Their name can still be written in shared costs, in tournaments they organised or accepted an invite to, and in the records of plans. If they ask for that too, ask Claude to remove it.
 
 **To send someone a copy of their data:** ask Claude for it. There's no button yet. It includes the captain's score: people have the right to see what is kept about them, so a captain shouldn't count on a score staying secret for ever.
