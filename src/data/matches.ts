@@ -58,8 +58,11 @@ export interface MatchVM {
   declined?: boolean
   /** Captain and admin only. */
   change?: MatchChangeVM
-  /** Missing until someone writes it. */
-  result?: MatchResultVM
+  /**
+   * Missing until someone writes it. Not called "result", like the database's: the version of the app before
+   * this one kept that one on the device as it came, and it would be read as if it were this.
+   */
+  score?: MatchResultVM
 }
 
 /** A match that was played, for "Resultados". */
@@ -192,7 +195,7 @@ export function toMatch(row: unknown): MatchVM {
     cancelledByOpponent,
     invitedId,
     change: change && { id: change.id, mine: change.mine, startsAt: change.starts_at, endsAt: change.ends_at, venue: change.venue, address: change.address },
-    result: result && toResult(result),
+    score: result && toResult(result),
   }
 }
 

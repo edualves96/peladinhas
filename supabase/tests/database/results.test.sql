@@ -1,7 +1,7 @@
 -- Results of matches between teams: writing the score, agreeing on it, who scored, and the numbers (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(134);
+select plan(136);
 
 -- On this computer there may be teams, alerts and a sender already (seed.sql). These tests start without any.
 delete from public.teams;
@@ -287,7 +287,17 @@ select public.remove_member(pg_temp.id('home'), pg_temp.uid(4));
 select is(pg_temp.numbers('home'), 'Bruno 3/7, Carla 3/6', 'someone who left isn''t in the numbers');
 select is(pg_temp.who(pg_temp.res('m6') -> 'lineup'), 'Diogo 3', 'but the match still says who scored');
 select lives_ok($$ select pg_temp.save('m6', 4, 6, pg_temp.players(4, 3) || ' ' || pg_temp.players(3, 1)) $$, 'and can still be corrected with them in it');
+-- The form ticks whoever said "Vou", even if they left the team since, and players found nearby. Neither is a member.
 reset role;
+delete from private.match_players where event_id = pg_temp.id('m6');
+insert into public.rsvps (event_id, team_id, user_id, status, answered_at) values (pg_temp.id('m6'), pg_temp.id('home'), pg_temp.uid(4), 'going', now()) on conflict do nothing;
+insert into public.event_guests (event_id, team_id, name, user_id) values (pg_temp.id('m6'), pg_temp.id('home'), 'Gil', pg_temp.uid(7));
+select pg_temp.act_as(1);
+select lives_ok($$ select pg_temp.save('m6', 4, 6, pg_temp.players(4, 2) || ' ' || pg_temp.players(7, 1) || ' ' || pg_temp.players(3, 1)) $$, 'who said yes and then left, and who was found nearby, can be in it from the start');
+select is(jsonb_array_length(pg_temp.res('m6') -> 'lineup'), 3, 'and all three are');
+reset role;
+delete from public.event_guests where event_id = pg_temp.id('m6');
+delete from private.match_players where event_id = pg_temp.id('m6') and user_id = pg_temp.uid(7);
 delete from auth.users where id = pg_temp.uid(4);
 select pg_temp.act_as(1);
 select is(pg_temp.who(pg_temp.res('m6') -> 'lineup'), 'Carla 1', 'a deleted account takes its name with it');

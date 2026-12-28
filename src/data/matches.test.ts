@@ -48,10 +48,16 @@ it('halfOf gives whole cents', () => {
 
 describe('toMatch with a result', () => {
   const result = { state: 'waiting', us: 5, them: 3, mine: true, closed: false, counts_at: '2026-12-26T22:00:00+00:00', version: 'v' }
-  const read = (more: object) => toMatch({ opponent: 'Domingueiros', linked: true, city: null, captain: null, result: { ...result, ...more } }).result
+  const read = (more: object) => toMatch({ opponent: 'Domingueiros', linked: true, city: null, captain: null, result: { ...result, ...more } }).score
 
   it('reads a score that waits for the other team', () => {
     expect(read({})).toEqual({ state: 'waiting', us: 5, them: 3, mine: true, closed: false, countsAt: '2026-12-26T22:00:00+00:00', version: 'v', theirScorers: [], theirs: undefined })
+  })
+
+  it("ignores what the version before this one kept on the device: the database's own shape", () => {
+    const { score, ...kept } = toMatch({ opponent: 'Domingueiros', linked: true, city: null, captain: null, result })
+    expect(score).toBeDefined()
+    expect(kept).not.toHaveProperty('result')
   })
 
   it('reads both scores in a dispute, even when one is zero', () => {

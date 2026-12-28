@@ -53,17 +53,15 @@ export function ResultPage({ eventId }: { eventId: string }) {
 function Current({ detail, match }: { detail: GameDetailVM; match: MatchVM }) {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(match)
-  const [saved, setSaved] = useState(false)
-  const changed = !saved && opened.result?.version !== match.result?.version
-  const stale = changed && match.result && (
+  const changed = match.score && opened.score?.version !== match.score.version && (
     <Notice tone="warn">
-      <p className="m-0">{t('result.changedMeanwhile', { us: match.result.us, them: match.result.them })}</p>
+      <p className="m-0">{t('result.changedMeanwhile', { us: match.score.us, them: match.score.them })}</p>
       <button type="button" onClick={() => setOpened(match)} className="mt-1 h-9 font-bold underline underline-offset-4">
         {t('result.seeIt')}
       </button>
     </Notice>
   )
-  return <ResultForm key={opened.result?.version ?? 'new'} game={detail.game} team={detail.team.name} match={opened} stale={stale} onSaved={() => setSaved(true)} />
+  return <ResultForm key={opened.score?.version ?? 'new'} game={detail.game} team={detail.team.name} match={opened} changed={changed} />
 }
 
 interface Person {
@@ -74,7 +72,7 @@ interface Person {
 
 /** Everyone who may have played: the team, the guests, and whoever is already written down but has left since. */
 function peopleOf(game: GameVM, match: MatchVM, names: { you: string; formerMember: string }): Person[] {
-  const lineup = match.result?.lineup ?? []
+  const lineup = match.score?.lineup ?? []
   const people: Person[] = [
     ...game.players.map((p) => ({ id: p.id, name: p.isMe ? names.you : p.name || lineup.find((l) => l.id === p.id)?.name || names.formerMember, went: p.status === 'going' })),
     ...game.guests.map((g) => ({ id: g.playerId ?? g.id, name: g.name, went: true })),
@@ -83,13 +81,15 @@ function peopleOf(game: GameVM, match: MatchVM, names: { you: string; formerMemb
   return [...people, ...lineup.filter((l) => !known.has(l.id)).map((l) => ({ id: l.id, name: l.name, went: true }))].filter((p, i, all) => all.findIndex((q) => q.id === p.id) === i)
 }
 
-/** stale: shown by the save button, instead of saving, when someone else wrote the result meanwhile. */
-function ResultForm({ game, team, match, stale, onSaved }: { game: GameVM; team: string; match: MatchVM; stale: ReactNode; onSaved: () => void }) {
+/** changed: shown by the save button, instead of saving, when the result was written meanwhile. */
+function ResultForm({ game, team, match, changed }: { game: GameVM; team: string; match: MatchVM; changed: ReactNode }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline()
   const save = useMatchAction((api, input: ResultInput) => api.saveResult(game.id, input))
-  const { opponent, linked, result } = match
+  const { opponent, linked, score: result } = match
+  // My own save also changes what's written, and the screen may get that before the save is over.
+  const stale = !save.isPending && !save.isSuccess && changed
   const closed = result?.closed ?? false
   const people = peopleOf(game, match, { you: t('common.you'), formerMember: t('game.formerMember') })
   const written = result?.lineup && new Map(result.lineup.map((p) => [p.id, p.goals]))
@@ -120,10 +120,7 @@ function ResultForm({ game, team, match, stale, onSaved }: { game: GameVM; team:
   function submit(event: FormEvent) {
     event.preventDefault()
     save.mutate([{ us, them, players: [...goals].map(([id, count]) => ({ id, goals: count })), version: result?.version }], {
-      onSuccess: () => {
-        onSaved()
-        void navigate({ to: '/jogo/$eventId', params: { eventId: game.id }, replace: true })
-      },
+      onSuccess: () => void navigate({ to: '/jogo/$eventId', params: { eventId: game.id }, replace: true }),
     })
   }
 
