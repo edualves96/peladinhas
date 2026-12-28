@@ -298,6 +298,6 @@ In this order. Until the last step, the live app keeps working as it is.
 
 Nothing changes in the database.
 
-1. **Claude** updates the sender, `send-notifications`: two alerts now ask to close the match and to check who scored.
-2. **Claude** puts the app online by merging `close-match` into `main`.
+1. ✅ **Claude** updates the sender, `send-notifications`: two alerts now ask to close the match and to check who scored. Done on 2026-12-28, 11:53 UTC (version 12): what's online is the tested code, letter for letter.
+2. ✅ **Claude** puts the app online by merging `close-match` into `main`, on 2026-12-28.
 3. **You** close a match from Início. The other captain's alert only happens when their team is on 5aside and accepted the match, so trying it takes a second team.
