@@ -192,10 +192,21 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-28): live.** The alert sender, the database and the app are online, and the owner tried results there the same day. Still worth trying: a score that another team's captain confirms or disputes (step 19 of [HOSTED-SETUP.md](HOSTED-SETUP.md#19-put-the-results-online)). The rules are in [MATCHES.md](MATCHES.md).
 
+## M12 — Matches between teams, part 3: find an opponent
+
+- "Aberta a desafios": a team marks its area, level, distance and days, and other teams can find it.
+- "Encontrar adversário" on a match without one: open teams near the pitch, up to 5 challenged at once, and the first to accept gets it.
+- The captain's and the admin's phone numbers, if they want, for the other team until the day after the match.
+- "Não receber desafios desta equipa".
+
+**Done when:** a captain without an opponent challenges two teams nearby, one accepts, the other is told it's taken, and the two captains can call each other.
+
+**Status (2026-12-28): built and tested on this computer, not live yet** (step 20 of [HOSTED-SETUP.md](HOSTED-SETUP.md#20-put-finding-an-opponent-online)). It needs several teams on 5aside in the same area to be useful. The rules are in [MATCHES.md](MATCHES.md).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
-- **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Finding an opponent is M12.
+- **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).
 

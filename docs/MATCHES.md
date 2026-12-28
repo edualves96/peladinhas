@@ -6,7 +6,7 @@ Version 3 of the app, in three parts:
 |---|---|---|
 | 1. Challenge and play | M10 ✅ | A link to challenge another team, accepting it, changing it, cancelling it, and the alerts |
 | 2. Results | M11 ✅ | The score, who scored, and each player's matches and goals |
-| 3. Find an opponent | M12 (being built) | Teams nearby that want to play. It needs more teams on 5aside to be useful |
+| 3. Find an opponent | M12 (built, not live yet) | Teams nearby that want to play. It needs more teams on 5aside to be useful |
 
 ## The rules (accepted by the owner, 2026-12-27)
 
@@ -85,6 +85,22 @@ Only the captain and the admin use any of this. It's included in the €10 a mon
 4. The challenged team sees the day, pitch, price, and the other team's name, city, level and matches played. They accept, refuse, or choose not to get any more from that team.
 5. When one accepts, the match is theirs. The others get an alert that it's taken, and the two captains see each other's phone number, if they added one.
 
+## Details filled in while building part 3 (to be confirmed by the owner)
+
+- **A team can have 5 challenges without an answer** at most, and 3 of those from the same team. After that it doesn't appear in searches until it answers.
+- **Whoever is looking only gets an alert when nobody is left.** Until then, each "não pode" just shows on the match. If they run out of teams, they get one alert.
+- **"Matches played" counts only matches against teams on 5aside** that were played and not cancelled.
+- **The adults question** is asked every time a team switches on "Aberta a desafios", because who's in it changes. A team that only searches is asked once.
+- **Your own other teams** don't appear in your searches.
+- **A challenge can be taken back** while nobody has accepted. Writing a name on the match takes back all the others.
+- **Someone who refused can still change their mind**, with the link or the alert, while the match is free.
+- **The limit of 5 pitches a week** for searching is one limit for players and opponents together. It protects each team's area, as it does each player's.
+- **Phone numbers disappear** if the match is cancelled, and are deleted when someone stops being captain or admin. They're never in an alert, and never kept on the other person's phone.
+- **Blocking** is offered on a challenge that's waiting for an answer. It refuses everything that team was waiting for, and neither team finds the other again. **Equipa → Desafios** has the list, to undo it.
+- **A match nobody accepted** isn't asked for a score afterwards. If they found someone after all, the captain can still write it.
+- **No emails** for any of this.
+- **The demo** doesn't have it.
+
 ## How it's built
 
 A match is **two linked games**, one in each team. Answers, guests, reminders, payments and finding players keep working as they do for any game, and the rule that a team only reads its own rows keeps each side's list private.
@@ -95,6 +111,10 @@ A match is **two linked games**, one in each team. Answers, guests, reminders, p
 - Everything that changes a match locks it first, then both teams in the same order. Two captains acting at the same moment wait for each other.
 - `update_event()` refuses a new day, time or pitch on a linked match. The app uses `update_match()`, which proposes it instead. Installed apps that haven't updated yet still call the old functions, and get the same rules.
 - **Pitches** belong to each team. The accepting team gets its own copy, with the mark on the map. If it already has another pitch with the same name at another address, the copy's name says whose it is, so nobody goes to the wrong place.
+- **Who was asked** is in `private.match_invites`: one row for each team and match, with its answer. `opponent` is null until a team accepts or someone writes a name.
+- **The search** (`find_opponents()`) returns only what rule 4 of part 3 allows, with the distance as 5, 10 or 20 km. `challenge_teams()` checks everything again, so only a team the search would show can be challenged.
+- **Two teams accepting at once** wait for each other on the match's lock, and the second is told it's taken. Tested with real races, as is taking a challenge back at the moment it's accepted.
+- **Phone numbers** come only from `match_contacts()`, which checks who asks and the date each time.
 - **Each team's word on the score** is a row in `private.match_scores`. Whether it counts, waits or is in dispute is worked out from the two rows and the time (`private.match_result()`), never stored, so nothing has to run when the 48 hours end.
 - **Who played** is in `private.match_players`, one row per person with their goals, and each team only writes its own.
 - **Two people of the same team writing at once:** saving says which version was on the screen (`p_version`). If someone else wrote meanwhile, the database refuses, and the form shows what they wrote before anything is lost.

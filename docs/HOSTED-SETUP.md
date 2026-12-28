@@ -29,6 +29,7 @@ Never paste into the chat: the **database password**, the **secret key** (`sb_se
 17. [Put the Gestor dashboard online](#17-put-the-gestor-dashboard-online) (M9: Claude, then you). It doesn't need step 16 ✅
 18. [Put matches between teams online](#18-put-matches-between-teams-online) (M10: Claude, with one confirmation from you)
 19. [Put the results online](#19-put-the-results-online) (M11: Claude, with one confirmation from you)
+20. [Put finding an opponent online](#20-put-finding-an-opponent-online) (M12: Claude, with one confirmation from you)
 
 ## 1. Sign in the project's Supabase connection
 
@@ -281,3 +282,13 @@ In this order. Until the last step, the live app keeps working as it is.
 3. ✅ **Claude** checks the live database against the tested one. Done the same minute: what ran is the tested file, letter for letter, and the two databases are the same.
 4. ✅ **Claude** puts the app online by merging `m11-results` into `main`, on 2026-12-28. It has to come after the database: the new app asks it for each team's results as soon as it opens.
 5. **You** play a match against another team, write the score, and ask their captain to confirm it. Results were tried on the live site on 2026-12-28 and worked. Still worth trying: another team's captain confirming the score or disagreeing with it.
+
+## 20. Put finding an opponent online
+
+In this order. Until the last step, the live app keeps working as it is.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the new alert before there are any.
+2. **Claude** counts the challenges waiting on the live database, then updates it (migration `20261228105056_opponents`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Challenges that were waiting stay waiting.
+3. **Claude** checks the live database against the tested one.
+4. **Claude** puts the app online by merging `m12-find-opponent` into `main`. It has to come after the database: the new screens ask it for things the old one doesn't have.
+5. **You** open Equipa → Desafios, mark your team's area and switch on "Aberta a desafios". To try the search you need a second team, with another person as its admin and captain: your own teams don't appear in your searches.
