@@ -1,7 +1,7 @@
 -- Finding an opponent: being open to challenges, searching, asking several teams, blocking and phone numbers (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(190);
+select plan(195);
 
 -- On this computer there may be teams, alerts and a sender already (seed.sql). These tests start without any.
 delete from public.teams;
@@ -489,6 +489,24 @@ select pg_temp.act_as(1);
 select throws_ok($$ select pg_temp.found('x') $$, 'P0001', 'team_paused', 'nor by a paused team');
 reset role;
 update private.team_billing set testing = false where team_id = pg_temp.id('home');
+
+-- ---------- when nobody was ever found ----------
+select pg_temp.act_as(1);
+select pg_temp.keep('alone', pg_temp.book(25)), pg_temp.keep('named', pg_temp.book(26, 'Vizinhos'));
+reset role;
+select pg_temp.time_is(25, '22:30');
+select set_config('request.jwt.claims', '', true); -- as the timed job runs
+select pg_temp.clear();
+select is(private.queue_result_reminders(), 0, 'nobody is asked how a match without an opponent went');
+select pg_temp.act_as(1);
+select ok(not exists (select 1 from jsonb_array_elements(public.team_results(pg_temp.id('home')) -> 'matches') m where m ->> 'event_id' = pg_temp.id('alone')::text), 'and it isn''t among the results');
+select lives_ok($$ select public.save_match_result(pg_temp.id('alone'), 4, 2, '[]') $$, 'but if they found someone after all, the score can be written');
+select is((select m -> 'us' from jsonb_array_elements(public.team_results(pg_temp.id('home')) -> 'matches') m where m ->> 'event_id' = pg_temp.id('alone')::text), '4'::jsonb, 'and then it''s there');
+reset role;
+select pg_temp.time_is(26, '22:30');
+select set_config('request.jwt.claims', '', true); -- as the timed job runs
+select is(private.queue_result_reminders(), 2, 'with a name, the captain and the admin are asked as before');
+select pg_temp.time_is(0, '12:00');
 
 -- ---------- teams that leave ----------
 select pg_temp.act_as(1);

@@ -840,6 +840,69 @@ as $$
     and case when p_event_id is null then e.team_id = p_team_id and e.ends_at > now() else e.id = p_event_id end;
 $$;
 
+-- ---------- a match that never found an opponent ----------
+
+/* As in M11, except for a match nobody accepted: there was probably no match, so nobody is asked how it went. */
+create or replace function private.queue_result_reminders()
+returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_now timestamptz := private.clock();
+  v_event public.events;
+  v_count integer := 0;
+begin
+  if private.next_awake(v_now) <> v_now then
+    return 0;
+  end if;
+  for v_event in
+    select e.* from public.events e
+    where e.match_id is not null and e.status = 'scheduled' and e.ends_at between v_now - interval '24 hours' and v_now
+      and not exists (select 1 from private.match_scores s where s.match_id = e.match_id) and not private.event_paused(e.team_id, e.starts_at)
+      and private.opponent_name(e) is not null
+  loop
+    v_count := v_count + private.notify(private.staff_to_tell(v_event.team_id), 'result_missing', v_event, v_now, v_event.ends_at + interval '3 days',
+      p_about => private.lisbon_day(v_event.ends_at));
+  end loop;
+  return v_count;
+end;
+$$;
+
+/* As in M11, except for a match nobody accepted: it's only here if someone wrote a score. */
+create or replace function private.team_results(p_team_id uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform private.require_member(p_team_id, private.require_user());
+  return (
+    with played as materialized (
+      select e.id, e.starts_at, e.ends_at, private.opponent_name(e) as opponent, r.*
+      from public.events e cross join lateral private.match_result(e) r
+      where e.team_id = p_team_id and e.match_id is not null and e.status = 'scheduled' and e.starts_at <= private.clock()
+        and (r.state is not null or (e.ends_at <= private.clock() and private.opponent_name(e) is not null))
+    ), numbers as (
+      select n.user_id, count(*) as matches, sum(n.goals) as goals
+      from (
+        select l.user_id, l.goals from played p join private.match_players l on l.event_id = p.id where p.lineup_saved and l.user_id is not null
+        union all
+        select v.user_id, 0 from played p join public.rsvps v on v.event_id = p.id and v.status = 'going' where p.state = 'final' and not p.lineup_saved
+      ) n group by n.user_id
+    )
+    select jsonb_build_object(
+      'record', (select jsonb_build_object('won', count(*) filter (where us > them), 'drawn', count(*) filter (where us = them), 'lost', count(*) filter (where us < them),
+          'scored', coalesce(sum(us), 0), 'conceded', coalesce(sum(them), 0)) from played where state = 'final'),
+      'matches', (select coalesce(jsonb_agg(jsonb_build_object('event_id', id, 'opponent', opponent, 'starts_at', starts_at, 'ends_at', ends_at,
+          'state', state, 'us', us, 'them', them, 'mine', mine, 'lineup', lineup_saved) order by starts_at desc), '[]')
+        from (select * from played order by starts_at desc limit 100) latest),
+      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', n.user_id, 'name', p.display_name, 'matches', n.matches, 'goals', n.goals)
+          order by n.goals desc, n.matches desc, p.display_name), '[]')
+        from numbers n
+        join public.team_members m on m.team_id = p_team_id and m.user_id = n.user_id
+        join public.profiles p on p.id = n.user_id)));
+end;
+$$;
+
 -- ---------- the sender ----------
 
 /* As in M11, and each challenged team has its own alert, which isn't sent once it has nothing to answer. */
