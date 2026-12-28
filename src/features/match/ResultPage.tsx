@@ -11,6 +11,7 @@ import { isGamePaused } from '@/data/plan'
 import { useGame, useMatchAction, useTeamPlan } from '@/data/queries'
 import { longDate } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
+import { against } from './against'
 
 /** "Como ficou?": the score of a match, who played for my team and who scored. Captain and admin only. */
 export function ResultPage({ eventId }: { eventId: string }) {
@@ -87,7 +88,8 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
   const navigate = useNavigate()
   const online = useOnline()
   const save = useMatchAction((api, input: ResultInput) => api.saveResult(game.id, input))
-  const { opponent, linked, score: result } = match
+  const { linked, score: result } = match
+  const opponent = match.opponent ?? t('match.otherTeam')
   // My own save also changes what's written, and the screen may get that before the save is over.
   const stale = !save.isPending && !save.isSuccess && changed
   const closed = result?.closed ?? false
@@ -133,7 +135,7 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <div>
-        <h1 className="m-0 break-words font-display text-[30px] font-bold leading-[1.05]">{t('match.against', { opponent })}</h1>
+        <h1 className="m-0 break-words font-display text-[30px] font-bold leading-[1.05]">{against(t, match.opponent, true)}</h1>
         <div className="mt-1.5 text-[13px] text-muted">{longDate(game.startsAt)}</div>
       </div>
 

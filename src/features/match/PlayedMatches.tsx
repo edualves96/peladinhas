@@ -5,6 +5,7 @@ import { IconChevron } from '@/components/icons'
 import { recentMatches, resultStep, type PlayedMatchVM } from '@/data/matches'
 import { useTeamResults } from '@/data/queries'
 import { dayOfMonth, monthShort } from '@/lib/format'
+import { against } from './against'
 
 const STEPS = { write: 'result.toWrite', confirm: 'result.toConfirm', settle: 'result.toSettle' } as const
 
@@ -20,7 +21,7 @@ export function PlayedMatch({ match, isStaff }: { match: PlayedMatchVM; isStaff:
         <div className="mt-0.5 text-[11px] font-semibold text-muted">{monthShort(match.startsAt)}</div>
       </div>
       <div className="min-w-0 flex-1">
-        <div className="break-words text-[15px] font-semibold">{t('match.against', { opponent: match.opponent })}</div>
+        <div className="break-words text-[15px] font-semibold">{against(t, match.opponent, true)}</div>
         {result?.state !== 'final' && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             {t(result ? 'result.pending' : 'result.none')}

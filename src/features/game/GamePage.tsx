@@ -15,6 +15,7 @@ import { euros, everyWeekday, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
 import { DemoRemindButton } from './DemoRemindButton'
+import { against } from '@/features/match/against'
 import { MatchPanel } from '@/features/match/MatchPanel'
 import { ResultPanel } from '@/features/match/ResultPanel'
 import { InvitedGamePage } from '@/features/players/InvitedGamePage'
@@ -48,6 +49,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
   const paused = isGamePaused(plan, game.startsAt)
   const isGame = game.kind === 'game'
   const canChange = isOpen(game) && !paused
+  const state = answering(game)
 
   async function copyLink() {
     await navigator.clipboard?.writeText(window.location.href).catch(() => undefined)
@@ -89,7 +91,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
       )}
 
       <div>
-        {match && <div className="mb-1.5 break-words text-lg font-bold leading-tight">{t('match.against', { opponent: match.opponent })}</div>}
+        {match && <div className="mb-1.5 break-words text-lg font-bold leading-tight">{against(t, match.opponent, state === 'started' || state === 'over')}</div>}
         <div className={`font-display text-[30px] font-bold leading-[1.05] ${game.cancelled ? 'text-muted line-through' : ''}`}>
           {longDate(game.startsAt)} · {time(game.startsAt)}
         </div>
@@ -114,7 +116,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
       </div>
 
       {!IS_DEMO && <ResultPanel detail={detail} paused={paused} />}
-      {!IS_DEMO && <MatchPanel detail={detail} />}
+      {!IS_DEMO && <MatchPanel detail={detail} paused={paused} />}
 
       {!game.cancelled && (
         <Panel aria-labelledby="pres">
@@ -158,7 +160,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
         )
       })}
 
-      {role.isStaff && !['started', 'over'].includes(answering(game)) && <Manage game={game} paused={paused} />}
+      {role.isStaff && !['started', 'over'].includes(state) && <Manage game={game} paused={paused} />}
     </DetailScreen>
   )
 }

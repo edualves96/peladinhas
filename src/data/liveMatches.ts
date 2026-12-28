@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { GameInput } from './games'
 import { done, must } from './live'
-import { toTeamResults, type ChallengeVM, type MatchesApi } from './matches'
+import { toOpenTeam, toTeamResults, type ChallengeVM, type Level, type MatchesApi, type TeamBand } from './matches'
 
 // Matches between teams from the real database. It only answers through functions, so nobody reads the other team's rows.
 
@@ -11,13 +11,15 @@ interface ChallengeRow {
   terms: string
   team: string
   city: string
-  captain: string
+  captain: string | null
+  level?: Level | null
+  matches?: number
   starts_at: string
   ends_at: string
   venue: string
   address: string
   cost_cents: number
-  teams: { id: string; name: string; invited: boolean }[]
+  teams: { id: string; name: string; invited: boolean; up_to_km?: TeamBand }[]
   plays_elsewhere: boolean
 }
 
@@ -44,9 +46,10 @@ export const liveMatches: MatchesApi = {
   async getChallenge(code) {
     const row = must(await supabase.rpc('challenge_preview', { p_code: code })) as unknown as ChallengeRow
     if (row.state !== 'open') return { state: row.state, gameId: row.event_id }
-    const { team, city, captain, venue, address, teams, terms } = row
+    const { team, city, captain, level, matches, venue, address, terms } = row
     return {
-      ...{ state: 'open', gameId: row.event_id, team, city, captain, venue, address, teams, terms },
+      ...{ state: 'open', gameId: row.event_id, team, city, captain, level, matches, venue, address, terms },
+      teams: row.teams.map(({ up_to_km: upToKm, ...rest }) => ({ ...rest, upToKm })),
       startsAt: row.starts_at,
       endsAt: row.ends_at,
       costCents: row.cost_cents,
@@ -62,4 +65,18 @@ export const liveMatches: MatchesApi = {
     done(await supabase.rpc('save_match_result', { p_event_id: gameId, p_us: us, p_them: them, p_players: players, p_version: version })),
   confirmResult: async (gameId, us, them) => done(await supabase.rpc('confirm_match_result', { p_event_id: gameId, p_us: us, p_them: them })),
   getTeamResults: async (teamId) => toTeamResults(must(await supabase.rpc('team_results', { p_team_id: teamId }))),
+
+  getOpenTeam: async (teamId) => toOpenTeam(must(await supabase.rpc('open_team_settings', { p_team_id: teamId }))),
+  saveTeamArea: async (teamId, area, { lat, lon }) => done(await supabase.rpc('save_open_area', { p_team_id: teamId, p_area: area, p_lat: lat, p_lon: lon })),
+  forgetTeamArea: async (teamId) => done(await supabase.rpc('forget_open_area', { p_team_id: teamId })),
+  saveOpenTeam: async (teamId, { open, level, maxKm, days, adult }) =>
+    done(await supabase.rpc('save_open_team', { p_team_id: teamId, p_open: open, p_level: level, p_max_distance_km: maxKm, p_days: days, p_adult: adult })),
+  savePhone: async (teamId, phone) => done(await supabase.rpc('save_staff_phone', { p_team_id: teamId, p_phone: phone ?? undefined })),
+  unblock: async (teamId, blockedId) => done(await supabase.rpc('unblock_team', { p_team_id: teamId, p_blocked_id: blockedId })),
+  findOpponents: async (gameId) =>
+    must(await supabase.rpc('find_opponents', { p_event_id: gameId })).map(({ up_to_km: upToKm, level, ...rest }) => ({ ...rest, level: level as Level, upToKm: upToKm as TeamBand })),
+  challenge: async (gameId, teamIds) => must(await supabase.rpc('challenge_teams', { p_event_id: gameId, p_team_ids: teamIds })),
+  takeBack: async (gameId, teamId) => done(await supabase.rpc('withdraw_challenge', { p_event_id: gameId, p_team_id: teamId })),
+  block: async (teamId, code) => done(await supabase.rpc('block_team', { p_team_id: teamId, p_code: code })),
+  getContacts: async (gameId) => must(await supabase.rpc('match_contacts', { p_event_id: gameId })),
 }

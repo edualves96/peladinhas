@@ -18,7 +18,8 @@ export function ResultPanel({ detail: { game, team, role }, paused }: { detail: 
   const { match } = game
   const state = answering(game)
   if (!match || (state !== 'started' && state !== 'over')) return null
-  const { opponent, score: result } = match
+  const { score: result } = match
+  const opponent = match.opponent ?? t('match.otherTeam')
   const canWrite = role.isStaff && !paused
   if (!result && !canWrite && state === 'started') return null
 

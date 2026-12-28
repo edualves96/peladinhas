@@ -2,7 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, LoadingScreen, SectionLabel, SlotsBar, TabScreen } from '@/components/bits'
-import { IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components/icons'
+import { IconChevron, IconLink, IconMinus, IconMore, IconPlus, IconShare } from '@/components/icons'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { MAX_PACKS, planState } from '@/data/plan'
 import { useMyTeams, useSetRating, useTeamAction, useTeamData, useTeamPlan } from '@/data/queries'
@@ -122,6 +122,16 @@ export function TeamPage() {
       </div>
       {offline && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <ErrorNotice error={failed} />
+
+      {!IS_DEMO && role.isStaff && (
+        <Link to="/desafios/$teamId" params={{ teamId }} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 hover:border-muted">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">{t('openTeam.title')}</span>
+            <span className="mt-0.5 block text-xs text-muted">{t('openTeam.linkText')}</span>
+          </span>
+          <IconChevron className="shrink-0 text-muted" />
+        </Link>
+      )}
 
       {IS_DEMO && canSimulateJoins && <SimulateJoins />}
 

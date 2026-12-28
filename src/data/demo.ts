@@ -59,6 +59,17 @@ export const demoMatches = (): MatchesApi => {
     saveResult: refused,
     confirmResult: refused,
     getTeamResults: refused,
+    getOpenTeam: refused,
+    saveTeamArea: refused,
+    forgetTeamArea: refused,
+    saveOpenTeam: refused,
+    savePhone: refused,
+    unblock: refused,
+    findOpponents: refused,
+    challenge: refused,
+    takeBack: refused,
+    block: refused,
+    getContacts: refused,
   }
 }
 

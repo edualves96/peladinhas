@@ -85,6 +85,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
   // Once both teams have a match, who it's against can't change, and the day, time and pitch are for both to agree.
   const linked = game?.match?.linked ?? false
   const [opponent, setOpponent] = useState<OpponentInput>({ name: game?.match?.opponent ?? '', id: game?.match?.invitedId ?? null })
+  const asked = game?.match?.asked?.some((a) => a.status === 'pending') ?? false
   const past = usePastOpponents(teamId, isMatch && !linked).data ?? []
   const [date, setDate] = useState(() => (game ? dateValue(game.startsAt) : suggestedDate()))
   const [[firstDay, lastDay]] = useState(() => [dateValue(new Date()), dateValue(new Date(Date.now() + 365 * DAY))])
@@ -122,7 +123,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
     event.preventDefault()
     const costCents = parseEuros(price || '0')
     const min = Number(minPlayers)
-    if (isMatch && !linked && opponent.name.trim().length < 2) return setError(t('match.errorOpponent'))
+    if (isMatch && !linked && opponent.name.trim().length === 1) return setError(t('match.errorOpponent'))
     if (!date || !time) return setError(t('gameForm.errorDate'))
     if (venue.trim().length < 2) return setError(t('gameForm.errorVenue'))
     if (!Number.isInteger(min) || min < 2 || min > 30) return setError(t('gameForm.errorMin'))
@@ -200,7 +201,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
                 ))}
               </div>
             )}
-            <p className="m-0 text-[13px] leading-snug text-muted">{opponent.id ? t(opponent.id === game?.match?.invitedId ? 'match.invitedText' : 'match.pickedNote', { opponent: opponent.name }) : t('match.linkNote')}</p>
+            <p className="m-0 text-[13px] leading-snug text-muted">{opponent.id && !asked ? t(opponent.id === game?.match?.invitedId ? 'match.invitedText' : 'match.pickedNote', { opponent: opponent.name }) : t(!opponent.name.trim() ? 'match.laterNote' : asked ? 'match.takesBack' : 'match.linkNote')}</p>
           </div>
         )}
         {!IS_DEMO && linked && <Notice>{t('match.editNote', { opponent: opponent.name })}</Notice>}
