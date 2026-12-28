@@ -1,7 +1,7 @@
 -- Finding an opponent: being open to challenges, searching, asking several teams, blocking and phone numbers (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(195);
+select plan(199);
 
 -- On this computer there may be teams, alerts and a sender already (seed.sql). These tests start without any.
 delete from public.teams;
@@ -219,6 +219,13 @@ select throws_ok($$ select * from public.find_players(pg_temp.id('w5'), 10) $$, 
 select pg_temp.time_is(7, '12:01');
 select lives_ok($$ select pg_temp.found('w2') $$, 'and next week starts again');
 select pg_temp.time_is(0, '12:00');
+select pg_temp.forget_searches();
+-- Moving one pitch's mark around would narrow a team down to its area, so each place counts, not each pitch.
+create function pg_temp.mark(event text, lat numeric) returns void language sql as
+  $$ select public.set_pitch_location((select venue_id from public.events where id = pg_temp.id(event)), lat, -9.15) $$;
+select lives_ok($$ select pg_temp.mark('w1', 38.6 + n * 0.02), pg_temp.found('w1') from generate_series(1, 5) n $$, 'the same pitch marked in five places');
+select pg_temp.mark('w1', 38.8);
+select throws_ok($$ select pg_temp.found('w1') $$, 'P0001', 'too_many_searches', 'can''t be moved to a sixth');
 select pg_temp.forget_searches();
 
 -- ---------- challenging several ----------
@@ -446,7 +453,14 @@ select pg_temp.act_as(14);
 select results_eq($$ select name from public.match_contacts(pg_temp.id('g6')) $$, $$ values ('Ana'::text) $$, 'someone who stops being captain takes theirs along');
 reset role;
 select is((select count(*)::int from private.staff_phones where user_id = pg_temp.uid(2)), 0, 'for good');
+-- Whoever creates a team is both, and usually makes someone else captain later.
 select pg_temp.act_as(1);
+select public.set_captain(pg_temp.id('home'), pg_temp.uid(1));
+select pg_temp.act_as(14);
+select results_eq($$ select * from public.match_contacts(pg_temp.id('g6')) $$, $$ values ('Ana'::text, '+351961111111'::text) $$, 'someone who is both admin and captain appears once');
+select pg_temp.act_as(1);
+select public.set_captain(pg_temp.id('home'), pg_temp.uid(3));
+select is(public.open_team_settings(pg_temp.id('home')) ->> 'phone', '+351961111111', 'and keeps their number while they''re still one of the two');
 select lives_ok($$ select public.save_staff_phone(pg_temp.id('home'), null) $$, 'and anyone can take theirs away');
 select pg_temp.act_as(14);
 select is_empty($$ select * from public.match_contacts(pg_temp.id('g6')) $$, 'at any time');

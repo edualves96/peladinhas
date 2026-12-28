@@ -288,7 +288,7 @@ In this order. Until the last step, the live app keeps working as it is.
 In this order. Until the last step, the live app keeps working as it is.
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the new alert before there are any.
-2. **Claude** counts the challenges waiting on the live database, then updates it (migration `20261228105056_opponents`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Challenges that were waiting stay waiting.
+2. **Claude** counts the refused challenges on the live database, then updates it (migration `20261228105056_opponents`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Challenges that were waiting stay waiting, but refused ones lose that mark, so if there are any, Claude stops and asks first. There were none on 2026-12-28.
 3. **Claude** checks the live database against the tested one.
 4. **Claude** puts the app online by merging `m12-find-opponent` into `main`. It has to come after the database: the new screens ask it for things the old one doesn't have.
 5. **You** open Equipa → Desafios, mark your team's area and switch on "Aberta a desafios". To try the search you need a second team, with another person as its admin and captain: your own teams don't appear in your searches.
