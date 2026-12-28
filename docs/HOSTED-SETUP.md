@@ -276,8 +276,8 @@ In this order. Until the last step, the live app keeps working as it is.
 
 In this order. Until the last step, the live app keeps working as it is.
 
-1. **Claude** updates the sender, `send-notifications`, so it knows the four new alerts before there are any.
-2. **Claude** updates the live database (migration `20261228094436_results`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes.
-3. **Claude** checks the live database against the tested one.
-4. **Claude** puts the app online by merging `m11-results` into `main`. It has to come after the database: the new app asks it for each team's results as soon as it opens.
+1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the four new alerts before there are any. Done on 2026-12-28, 10:18 UTC (version 10): what's online is the tested code, letter for letter.
+2. ✅ **Claude** updates the live database (migration `20261228094436_results`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Done on 2026-12-28, 10:20 UTC.
+3. ✅ **Claude** checks the live database against the tested one. Done the same minute: what ran is the tested file, letter for letter, and the two databases are the same.
+4. ✅ **Claude** puts the app online by merging `m11-results` into `main`, on 2026-12-28. It has to come after the database: the new app asks it for each team's results as soon as it opens.
 5. **You** play a match against another team, write the score, and ask their captain to confirm it.
