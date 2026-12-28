@@ -201,7 +201,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a captain without an opponent challenges two teams nearby, one accepts, the other is told it's taken, and the two captains can call each other.
 
-**Status (2026-12-28): built and tested on this computer, not live yet** (step 20 of [HOSTED-SETUP.md](HOSTED-SETUP.md#20-put-finding-an-opponent-online)). It needs several teams on 5aside in the same area to be useful. The rules are in [MATCHES.md](MATCHES.md).
+**Status (2026-12-28): live.** The alert sender, the database and the app are online. Still to be tried there: a search with a second team, and its alerts on a real phone (step 20 of [HOSTED-SETUP.md](HOSTED-SETUP.md#20-put-finding-an-opponent-online)). It needs several teams on 5aside in the same area to be useful. The rules are in [MATCHES.md](MATCHES.md).
 
 ## Not in the MVP
 

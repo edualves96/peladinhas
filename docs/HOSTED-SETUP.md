@@ -287,8 +287,8 @@ In this order. Until the last step, the live app keeps working as it is.
 
 In this order. Until the last step, the live app keeps working as it is.
 
-1. **Claude** updates the sender, `send-notifications`, so it knows the new alert before there are any.
-2. **Claude** counts the refused challenges on the live database, then updates it (migration `20261228105056_opponents`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Challenges that were waiting stay waiting, but refused ones lose that mark, so if there are any, Claude stops and asks first. There were none on 2026-12-28.
-3. **Claude** checks the live database against the tested one.
-4. **Claude** puts the app online by merging `m12-find-opponent` into `main`. It has to come after the database: the new screens ask it for things the old one doesn't have.
+1. ✅ **Claude** updates the sender, `send-notifications`, so it knows the new alert before there are any. Done on 2026-12-28, 11:24 UTC (version 11): what's online is the tested code, letter for letter.
+2. ✅ **Claude** counts the refused challenges on the live database, then updates it (migration `20261228105056_opponents`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes. Challenges that were waiting stay waiting, but refused ones lose that mark, so if there are any, Claude stops and asks first. Done on 2026-12-28, by 11:30 UTC: there were none, waiting or refused.
+3. ✅ **Claude** checks the live database against the tested one. Done the same minute: what ran is the tested file, letter for letter, and the two databases are the same.
+4. ✅ **Claude** puts the app online by merging `m12-find-opponent` into `main`, on 2026-12-28. It has to come after the database: the new screens ask it for things the old one doesn't have.
 5. **You** open Equipa → Desafios, mark your team's area and switch on "Aberta a desafios". To try the search you need a second team, with another person as its admin and captain: your own teams don't appear in your searches.
