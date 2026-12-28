@@ -190,7 +190,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** one captain writes a score, the other confirms it, and it shows in both teams with each one's scorers.
 
-**Status (2026-12-28): live.** The alert sender, the database and the app are online. Still to be tried there: a real match between two teams, with its result and alerts on a real phone (step 19 of [HOSTED-SETUP.md](HOSTED-SETUP.md#19-put-the-results-online)). The rules are in [MATCHES.md](MATCHES.md).
+**Status (2026-12-28): live.** The alert sender, the database and the app are online, and the owner tried results there the same day. Still worth trying: a score that another team's captain confirms or disputes (step 19 of [HOSTED-SETUP.md](HOSTED-SETUP.md#19-put-the-results-online)). The rules are in [MATCHES.md](MATCHES.md).
 
 ## Not in the MVP
 
