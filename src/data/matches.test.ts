@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { challengeCodeIn, currentChallenges, halfOf, toMatch, type MyChallengeVM } from './matches'
+import { challengeCodeIn, currentChallenges, halfOf, recentMatches, resultStep, toMatch, toTeamResults, type MyChallengeVM, type PlayedMatchVM } from './matches'
 
 describe('challengeCodeIn', () => {
   it('finds the code in a link, however it was pasted', () => {
@@ -44,4 +44,54 @@ describe('toMatch', () => {
 it('halfOf gives whole cents', () => {
   expect(halfOf(5000)).toBe(2500)
   expect(halfOf(4501)).toBe(2251)
+})
+
+describe('toMatch with a result', () => {
+  const result = { state: 'waiting', us: 5, them: 3, mine: true, closed: false, counts_at: '2026-12-26T22:00:00+00:00', version: 'v' }
+  const read = (more: object) => toMatch({ opponent: 'Domingueiros', linked: true, city: null, captain: null, result: { ...result, ...more } }).score
+
+  it('reads a score that waits for the other team', () => {
+    expect(read({})).toEqual({ state: 'waiting', us: 5, them: 3, mine: true, closed: false, countsAt: '2026-12-26T22:00:00+00:00', version: 'v', theirScorers: [], theirs: undefined })
+  })
+
+  it("ignores what the version before this one kept on the device: the database's own shape", () => {
+    const { score, ...kept } = toMatch({ opponent: 'Domingueiros', linked: true, city: null, captain: null, result })
+    expect(score).toBeDefined()
+    expect(kept).not.toHaveProperty('result')
+  })
+
+  it('reads both scores in a dispute, even when one is zero', () => {
+    expect(read({ state: 'disputed', their_us: 0, their_them: 3 })?.theirs).toEqual({ us: 0, them: 3 })
+  })
+})
+
+describe('results', () => {
+  const now = Date.parse('2026-12-24T22:00:00Z')
+  const match = (gameId: string, daysAgo: number, result: PlayedMatchVM['result']): PlayedMatchVM => {
+    const endsAt = new Date(now - daysAgo * 86_400_000).toISOString()
+    return { gameId, opponent: 'Domingueiros', startsAt: endsAt, endsAt, result }
+  }
+  const score = (state: 'waiting' | 'disputed' | 'final', mine = true) => ({ state, us: 5, them: 3, mine })
+
+  it('says what the captain has to do', () => {
+    expect(resultStep(null)).toBe('write')
+    expect(resultStep(score('waiting', false))).toBe('confirm')
+    expect(resultStep(score('waiting'))).toBeNull()
+    expect(resultStep(score('disputed'))).toBe('settle')
+    expect(resultStep(score('final', false))).toBeNull()
+  })
+
+  it('shows on Início what waits for the captain, and the latest score to everyone', () => {
+    const matches = [match('new', 0, null), match('latest', 1, score('final')), match('dispute', 2, score('disputed')), match('forgotten', 8, null)]
+    const ids = (isStaff: boolean, later = 0) => recentMatches(matches, isStaff, now + later * 86_400_000).map((m) => m.gameId)
+    expect(ids(true)).toEqual(['new', 'latest', 'dispute'])
+    expect(ids(false)).toEqual(['latest'])
+    expect(ids(false, 2)).toEqual([])
+    expect(ids(true, 6)).toEqual(['new'])
+  })
+
+  it('reads a match nobody has written about', () => {
+    const row = { event_id: 'g', opponent: 'Domingueiros', starts_at: 'a', ends_at: 'b', state: null, us: null, them: null, mine: false }
+    expect(toTeamResults({ record: {}, matches: [row], players: [] }).matches).toEqual([{ gameId: 'g', opponent: 'Domingueiros', startsAt: 'a', endsAt: 'b', result: null }])
+  })
 })

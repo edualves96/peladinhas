@@ -592,6 +592,9 @@ isOneToOne: false
 "claim_share":
 { Args: { "p_age_seconds"?: number,"p_expense_id": string,"p_paid": boolean }; Returns: string
                            },
+"confirm_match_result":
+{ Args: { "p_event_id": string,"p_them": number,"p_us": number }; Returns: undefined
+                           },
 "confirm_plan_payment":
 { Args: { "p_cents": number,"p_currency": string,"p_paid_at": string,"p_payment_id": string,"p_payment_intent": string,"p_session_id": string }; Returns: string
                            },
@@ -758,6 +761,9 @@ isOneToOne: false
 "save_match_area":
 { Args: { "p_area": string,"p_lat": number,"p_lon": number }; Returns: undefined
                            },
+"save_match_result":
+{ Args: { "p_event_id": string,"p_players": Json,"p_them": number,"p_us": number,"p_version"?: string }; Returns: undefined
+                           },
 "save_match_settings":
 { Args: { "p_adult"?: boolean,"p_days": (number)[],"p_max_distance_km": number,"p_open": boolean }; Returns: undefined
                            },
@@ -800,6 +806,9 @@ isOneToOne: false
 { Args: { "p_event_id": string }; Returns: undefined
                            },
 "team_plan":
+{ Args: { "p_team_id": string }; Returns: Json
+                           },
+"team_results":
 { Args: { "p_team_id": string }; Returns: Json
                            },
 "transfer_admin":

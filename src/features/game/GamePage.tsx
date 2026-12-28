@@ -16,6 +16,7 @@ import { useOnline } from '@/lib/useOnline'
 import { AnswerPanel, DeadlineLabel } from './AnswerPanel'
 import { DemoRemindButton } from './DemoRemindButton'
 import { MatchPanel } from '@/features/match/MatchPanel'
+import { ResultPanel } from '@/features/match/ResultPanel'
 import { InvitedGamePage } from '@/features/players/InvitedGamePage'
 import { FindPlayerPanel } from './FindPlayerPanel'
 import { GamePayment } from './GamePayment'
@@ -112,6 +113,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
         </div>
       </div>
 
+      {!IS_DEMO && <ResultPanel detail={detail} paused={paused} />}
       {!IS_DEMO && <MatchPanel detail={detail} />}
 
       {!game.cancelled && (

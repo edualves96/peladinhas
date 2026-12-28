@@ -202,6 +202,12 @@ export const useMyChallenges = () => {
   return useQuery({ ...live, enabled: !IS_DEMO, queryKey: [...key, 'my-challenges'], queryFn: () => matches().getMyChallenges() })
 }
 
+/** Matches my team has played, its record and each player's numbers. */
+export const useTeamResults = (teamId: string) => {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ ...options, enabled: teamId !== '' && !IS_DEMO, queryKey: [...key, 'results', teamId], queryFn: () => matches().getTeamResults(teamId) }))
+}
+
 /** Runs one change to a match, then refreshes what's on screen. */
 export function useMatchAction<TArgs extends unknown[], TResult>(run: (api: MatchesApi, ...args: TArgs) => Promise<TResult>) {
   const queryClient = useQueryClient()

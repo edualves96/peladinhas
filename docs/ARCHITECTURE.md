@@ -118,6 +118,8 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | `private.matches` | `code`, `home_team_id`, `away_team_id`, `home_name`, `away_name`, `invited_team_id`, `declined`, `cancelled_by_home`, `proposal_id`, `proposed_*` | What two teams share. The app can't read it: `event_matches()` shows each team its part |
 | `events.match_id` | | One game per team in each match. A match is linked when both exist |
 | `notifications.match_id` | | Only for a challenge, which isn't about a game the team has yet |
+| `private.match_scores` (M11) | `match_id`, `by_home`, `home_goals`, `away_goals`, `said_at`, `lineup_saved` | What each team says the score was. At most two rows per match |
+| `private.match_players` (M11) | `event_id`, `user_id` or `guest_id`, `goals` | Who played for each team. The other team only gets the names of who scored |
 
 ## Security (Row Level Security)
 
@@ -283,6 +285,8 @@ The rules, and how it's built, are in [MATCHES.md](MATCHES.md#how-its-built).
 - **Two captains at the same moment:** every change locks the match first, then both teams in the same order. Tested with real races: one team wins a link, and nothing gets stuck.
 - **Accepting names what was on the screen.** If the game changed meanwhile, the database refuses and the app shows the new version.
 - **Apps that haven't updated yet** get the same rules, because they live in the functions those apps already call.
+- **Whether a score counts is never stored** (M11). `private.match_result()` works it out from what each team said and the time, so nothing has to run when the 48 hours end.
+- **Player numbers** (M11) come from `team_results()`, which only answers the team's own members.
 
 ## Testing and CI
 

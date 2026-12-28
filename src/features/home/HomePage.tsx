@@ -10,6 +10,7 @@ import { useGames, useMyTeams, useTeamData, useTeamPlan } from '@/data/queries'
 import { AnswerPanel, DeadlineLabel } from '@/features/game/AnswerPanel'
 import { GuestPayments } from '@/features/money/GuestPayments'
 import { MyChallenges } from '@/features/match/MyChallenges'
+import { RecentMatches } from '@/features/match/PlayedMatches'
 import { MoneyCard } from '@/features/money/PaymentsPage'
 import { BellLink } from '@/features/notifications/BellLink'
 import { PushPrompt } from '@/features/notifications/PushSettings'
@@ -58,6 +59,7 @@ function WithTeam() {
           <PlanNotice teamId={team.id} />
           {!IS_DEMO && <MyChallenges />}
           <MyInvites />
+          {!IS_DEMO && <RecentMatches teamId={team.id} isStaff={role.isStaff} />}
           {next ? (
             <NextGameCard game={next} teamId={team.id} />
           ) : (

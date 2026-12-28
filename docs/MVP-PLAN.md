@@ -181,10 +181,21 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-27): live.** The alert sender, the database and the app are online. Still to be tried there: a real match between two teams, and its alerts on a real phone (step 18 of [HOSTED-SETUP.md](HOSTED-SETUP.md#18-put-matches-between-teams-online)). The rules are in [MATCHES.md](MATCHES.md).
 
+## M11 — Matches between teams, part 2: results
+
+- The score of a match, who played and who scored, written by either captain or admin.
+- The other team confirms. Without an answer in 48 hours it counts, and if they disagree it stays "por confirmar" until both say the same.
+- Equipa → Resultados: the record, every match, and each player's matches and goals.
+- Alerts for all of it, only to the captain and the admin.
+
+**Done when:** one captain writes a score, the other confirms it, and it shows in both teams with each one's scorers.
+
+**Status (2026-12-28): live.** The alert sender, the database and the app are online. Still to be tried there: a real match between two teams, with its result and alerts on a real phone (step 19 of [HOSTED-SETUP.md](HOSTED-SETUP.md#19-put-the-results-online)). The rules are in [MATCHES.md](MATCHES.md).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
-- **v3:** matches against other teams. Part 1 is M10 (above). Results, scorers and player numbers are M11, and finding an opponent is M12.
+- **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Finding an opponent is M12.
 - **v4:** tournaments.
 - **Later:** English, Google login, chat (never 😄).
 

@@ -140,6 +140,20 @@ describe('alertText', () => {
     })
   })
 
+  it('asks for the result of a match, and says how the two teams see it', () => {
+    const match = { ...game, opponent: 'Domingueiros', us: 5, them: 3 }
+    expect(alertText('result_missing', { ...game, opponent: 'Domingueiros' })).toEqual({ title: 'Como ficou? Quintas FC × Domingueiros', body: 'Escreve o resultado, quem jogou e quem marcou.' })
+    expect(alertText('result_written', match)).toEqual({
+      title: 'Resultado por confirmar: Quintas FC 5–3 Domingueiros',
+      body: 'Jogo de qui 24 dez. Foi assim? Sem resposta em 48 horas, fica a contar.',
+    })
+    expect(alertText('result_disputed', { ...match, was_us: 6, was_them: 3 })).toEqual({
+      title: 'Resultado por acertar: Quintas FC × Domingueiros',
+      body: 'Para a outra equipa ficou 5–3. A tua escreveu 6–3. Fica por confirmar até dizerem o mesmo.',
+    })
+    expect(alertText('result_confirmed', match)).toEqual({ title: 'Resultado confirmado: Quintas FC 5–3 Domingueiros', body: 'Jogo de qui 24 dez. Já conta para as duas equipas.' })
+  })
+
   it('counts who is missing', () => {
     expect(alertText('players_missing', game)).toEqual({ title: 'Faltam 3 para o jogo de qui 24 dez', body: 'Quintas FC · 21:00. 7 confirmados, mínimo 10.' })
     expect(alertText('players_missing', { ...game, going: 1, min: 2 })).toEqual({ title: 'Falta 1 para o jogo de qui 24 dez', body: 'Quintas FC · 21:00. 1 confirmado, mínimo 2.' })
