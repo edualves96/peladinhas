@@ -52,7 +52,7 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
 
   return (
     <>
-      {request && <Notice>{t('tournament.askedText', { amount: euros(request.cents), places: request.places, when: relativeDay(request.createdAt) })}</Notice>}
+      {request && (canAsk || !code) && <Notice>{t(code ? 'tournament.askedMoreText' : 'tournament.askedText', { amount: euros(request.cents), places: request.places, when: relativeDay(request.createdAt) })}</Notice>}
       {code && (
         <div>
           <h2 className="m-0 font-display text-[34px] font-bold leading-none">{t('tournament.step.publishedTitle')}</h2>
@@ -108,7 +108,7 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
               </PrimaryButton>
             </form>
           )}
-          <p className="m-0 text-center text-xs leading-relaxed text-muted">{t('tournament.askNote')}</p>
+          <p className="m-0 text-center text-xs leading-relaxed text-muted">{t(code ? 'tournament.askNoteMore' : 'tournament.askNote')}</p>
         </Panel>
       )}
     </>

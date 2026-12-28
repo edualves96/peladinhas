@@ -114,7 +114,7 @@ function About({ tournament }: { tournament: ManagedTournamentDetail }) {
   )
 }
 
-function Asked({ tournament: { name, organiser, request } }: { tournament: ManagedTournamentDetail }) {
+function Asked({ tournament: { name, organiser, request, publishedAt, state, played } }: { tournament: ManagedTournamentDetail }) {
   const { t } = useTranslation()
   const dismiss = useGestorAction(dismissTournamentRequest)
   return (
@@ -125,6 +125,7 @@ function Asked({ tournament: { name, organiser, request } }: { tournament: Manag
         </h2>
         <p className="m-0 mt-0.5 text-xs text-muted">{t('gestor.askedOn', { name: organiser, when: relativeDay(request!.createdAt) })}</p>
       </div>
+      {publishedAt && state !== 'stopped' && played > 0 && <p className="m-0 text-sm text-warn-ink">{t('gestor.tournament.tooLate')}</p>}
       <ErrorNotice error={dismiss.error} />
       <button type="button" disabled={dismiss.isPending} onClick={() => window.confirm(t('gestor.tournament.dismissConfirm', { name })) && dismiss.mutate(request!.id)} className="h-11 self-start text-[13px] font-semibold text-muted hover:text-ink disabled:opacity-50">
         {t('gestor.dismiss')}
@@ -141,7 +142,9 @@ function Activate({ tournament, onDone }: { tournament: ManagedTournamentDetail;
   const { state, places: paid, request, teams, played } = tournament
   const isNew = paid === null || state === 'stopped'
   const sizes = placesFrom(teams).filter((n) => paid === null || (state === 'stopped' ? n >= paid : n > paid))
-  const [places, setPlaces] = useState(request?.places ?? sizes[0] ?? 0)
+  const [chosen, setChosen] = useState(request?.places ?? 0)
+  // Teams may have been added since it was asked for.
+  const places = sizes.includes(chosen) ? chosen : (sizes[0] ?? 0)
   const [amount, setAmount] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [bad, setBad] = useState(false)
@@ -171,7 +174,7 @@ function Activate({ tournament, onDone }: { tournament: ManagedTournamentDetail;
           <select
             value={places}
             onChange={(e) => {
-              setPlaces(Number(e.target.value))
+              setChosen(Number(e.target.value))
               setAmount(null)
             }}
             className="h-12 w-full rounded-xl border border-line bg-bg px-4 text-base text-ink outline-none focus:border-accent"

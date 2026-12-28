@@ -2,7 +2,7 @@
 -- (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(306);
+select plan(308);
 
 -- On this computer there may be teams, tournaments, alerts and Gestores already. These tests start without any.
 delete from private.manager_log;
@@ -554,6 +554,8 @@ select throws_ok(f, 'P0001', 'tournament_started', 'after the first result, not 
   $$ select public.plan_tournament(pg_temp.id('a'), 'league', 1, 2, 2, true, '2037-03-27', '10:00', '11:00', false, 1, 25, 5, true) $$,
   $$ select public.update_tournament(pg_temp.id('a'), 'Taça da Ana', 'Pavilhão Novo', '', '2037-03-28') $$]) f;
 select lives_ok($$ select public.update_tournament(pg_temp.id('a'), 'Taça da Ana', 'Pavilhão Velho', '', '2037-03-27') $$, 'the name and the place can always change');
+select throws_ok($$ select public.request_tournament(pg_temp.id('a'), 16, true) $$, 'P0001', 'tournament_started', 'nor asks for places no team could take');
+select throws_ok($$ select pg_temp.publish('a', 16, 200) $$, 'P0001', 'tournament_started', 'nor does a Gestor give them');
 select lives_ok($$ select public.clear_tournament_result((pg_temp.match('a', 1)).id, (pg_temp.match('a', 1)).version) $$, 'without results again');
 select lives_ok($$ select public.add_tournament_teams(pg_temp.id('a'), array['Tarde']) $$, 'there''s room for the 12th team');
 select throws_ok($$ select public.add_tournament_teams(pg_temp.id('a'), array['Mais Tarde']) $$, 'P0001', 'tournament_full', 'and not for the 13th');

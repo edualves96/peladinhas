@@ -305,7 +305,7 @@ Nothing changes in the database.
 
 ## 22. Put tournaments online
 
-In this order. Until the last step, the live app keeps working as it is.
+In this order. Until the last step, the live app keeps working as it is. Rehearsed on this computer on 2026-12-28: the new sender on today's database, today's app on the new database, and an installed app updating itself, in 2 to 4 seconds.
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the two new alerts before there are any.
 2. **Claude** updates the live database (migration `20261228155822_tournaments`). Supabase may ask you to confirm it in this app, and the question expires after 10 minutes.

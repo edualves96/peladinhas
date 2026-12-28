@@ -62,6 +62,7 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 - **Cancelling:** the page says so, and stays up. The organiser can delete a tournament only before publishing it.
 - **The organiser must be 18 or older,** and says so when creating the first one.
 - **Asking to publish** can be changed by asking again, up to 5 times a day.
+- **More places can't be asked for, or given, after the first result,** because no team could take them.
 - **A new invite link** closes the old one, and the team goes back to not having answered. That's how someone who accepted by mistake is undone.
 - **Whoever accepted can keep the tournament in their account,** through the same link. It then shows on Início and in Torneios. Only one account per invite.
 

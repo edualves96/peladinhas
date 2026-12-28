@@ -1077,6 +1077,9 @@ begin
   end if;
   if t.published_at is null then
     perform private.check_tournament_ends(p_id, private.six_months_from(v_now));
+  elsif exists (select 1 from private.tournament_matches where tournament_id = p_id and home_goals is not null) then
+    -- No team can come in any more, so nobody pays for more places.
+    raise exception 'tournament_started' using errcode = 'P0001';
   end if;
   if exists (select 1 from private.tournament_requests where tournament_id = p_id and closed_at is null and places = v_places) then
     return;
@@ -1313,6 +1316,8 @@ begin
   end if;
   if v_new then
     perform private.check_tournament_ends(t.id, v_ends);
+  elsif exists (select 1 from private.tournament_matches where tournament_id = t.id and home_goals is not null) then
+    raise exception 'tournament_started' using errcode = 'P0001';
   end if;
 
   update private.tournaments set places = v_places, published_at = coalesce(published_at, v_now), ends_at = case when v_new then v_ends else ends_at end,
