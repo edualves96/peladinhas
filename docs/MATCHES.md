@@ -45,6 +45,25 @@ It's included in the €10 a month. A paused team can't challenge or accept.
 - **Emails** follow the rules there already are: a new match, a cancelled one and the last reminder. Challenges, answers and proposals never send any.
 - **The demo** doesn't have matches yet.
 
+## Part 2, step by step
+
+1. When the match ends, the captain and the admin of both teams get an alert: "Como ficou?". It opens the match, with **Escrever resultado**.
+2. Whoever gets there first writes the score, who played and who scored. Everyone who said "Vou" is already ticked.
+3. The other team's captain and admin get an alert, and tap **Confirmar**. Then it counts.
+4. If the score is wrong, they tap **Não foi assim** and write theirs. Both teams see the two versions, marked "por confirmar", until one accepts the other's.
+5. **Equipa → Resultados** has the team's record, its past matches, and each player's matches and goals.
+
+## Details filled in while building part 2 (to be confirmed by the owner)
+
+- **The score can be written from the moment the match starts**, by the captain or the admin of either team.
+- **The 48 hours** count from when the score was written. Changing it before the other team answers starts them again. They don't run while the two teams disagree.
+- **Once it counts, the score is closed** for both teams. Each team can still correct who played and who scored on its own side.
+- **Against a team that isn't on 5aside** there's nobody to confirm, so it counts at once, and your captain can correct it at any time.
+- **Goals without a scorer are allowed:** an own goal, or someone who isn't on the list. The scorers can't add up to more than the team's goals.
+- **Player numbers** count as soon as your own captain writes who played, even while the score is "por confirmar", because only your team sees them. If nobody in your team writes it and the score counts anyway, whoever said "Vou" gets the match.
+- **The other team sees** the names of who scored, never who played.
+- **Alerts** go only to the captain and the admin, and never by email: "Como ficou?" when the match ends, and when the other team writes, disagrees or confirms.
+
 ## How it's built
 
 A match is **two linked games**, one in each team. Answers, guests, reminders, payments and finding players keep working as they do for any game, and the rule that a team only reads its own rows keeps each side's list private.
@@ -55,3 +74,5 @@ A match is **two linked games**, one in each team. Answers, guests, reminders, p
 - Everything that changes a match locks it first, then both teams in the same order. Two captains acting at the same moment wait for each other.
 - `update_event()` refuses a new day, time or pitch on a linked match. The app uses `update_match()`, which proposes it instead. Installed apps that haven't updated yet still call the old functions, and get the same rules.
 - **Pitches** belong to each team. The accepting team gets its own copy, with the mark on the map. If it already has another pitch with the same name at another address, the copy's name says whose it is, so nobody goes to the wrong place.
+- **Each team's word on the score** is a row in `private.match_scores`. Whether it counts, waits or is in dispute is worked out from the two rows and the time (`private.match_result()`), never stored, so nothing has to run when the 48 hours end.
+- **Who played** is in `private.match_players`, one row per person with their goals, and each team only writes its own.
