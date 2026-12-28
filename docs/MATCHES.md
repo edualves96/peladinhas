@@ -6,7 +6,7 @@ Version 3 of the app, in three parts:
 |---|---|---|
 | 1. Challenge and play | M10 ✅ | A link to challenge another team, accepting it, changing it, cancelling it, and the alerts |
 | 2. Results | M11 ✅ | The score, who scored, and each player's matches and goals |
-| 3. Find an opponent | M12 | Teams nearby that want to play. It needs more teams on 5aside first |
+| 3. Find an opponent | M12 (being built) | Teams nearby that want to play. It needs more teams on 5aside to be useful |
 
 ## The rules (accepted by the owner, 2026-12-27)
 
@@ -63,6 +63,27 @@ It's included in the €10 a month. A paused team can't challenge or accept.
 - **Player numbers** count as soon as your own captain writes who played, even while the score is "por confirmar", because only your team sees them. If nobody in your team writes it and the score counts anyway, whoever said "Vou" gets the match.
 - **The other team sees** the names of who scored, never who played.
 - **Alerts** go only to the captain and the admin, and never by email: "Como ficou?" when the match ends, and when the other team writes, disagrees or confirms.
+
+## The rules of part 3 (accepted by the owner, 2026-12-28)
+
+1. **How it works:** like "Encontrar jogador", for teams. A team switches on **Aberta a desafios**. Whoever has a match without an opponent taps **Encontrar adversário**, sees the open teams nearby and challenges them.
+2. **Nearby:** each team marks its usual area on the map and chooses how far it travels: 5, 10 or 20 km from there to the pitch.
+3. **What else has to match:** the weekdays the team can play. It also has a level, **descontraído**, **médio** or **competitivo**, which is only shown.
+4. **What other teams see before accepting:** name, city, level, rough distance, and how many matches it has played on 5aside. Never players' names (the captain's included), the exact area, or wins and losses.
+5. **Up to 5 teams at once** for the same match. The first to accept gets it, and the others are told it's taken.
+6. **A phone number, if they want.** The captain and the admin can each add their own. Only the other team's captain and admin see it, from when the match is accepted until the day after it's played.
+7. **"Não receber desafios desta equipa":** the other team isn't told. Yours just stops appearing in its searches.
+8. **Adults only:** whoever switches it on confirms that everyone in the team is 18 or older.
+
+Only the captain and the admin use any of this. It's included in the €10 a month, and paused teams don't appear.
+
+## Part 3, step by step
+
+1. **Being found:** in **Equipa → Desafios**, the captain or the admin marks the team's area, chooses the level, the distance and the days, and switches on **Aberta a desafios**.
+2. **Looking for a team:** book a match "Contra outra equipa" and leave the name empty. Players can already answer. The match says "adversário por definir".
+3. On the match, **Encontrar adversário** shows the open teams that could play that day, within 5, 10 or 20 km of the pitch. **Desafiar** sends that team's captain and admin an alert. The first time, it asks for the team's level and to confirm everyone is an adult.
+4. The challenged team sees the day, pitch, price, and the other team's name, city, level and matches played. They accept, refuse, or choose not to get any more from that team.
+5. When one accepts, the match is theirs. The others get an alert that it's taken, and the two captains see each other's phone number, if they added one.
 
 ## How it's built
 
