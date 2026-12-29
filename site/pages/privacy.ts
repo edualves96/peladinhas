@@ -1,8 +1,10 @@
-import { mailto, type Page } from '../page.ts'
+import { mailto, updatedOn, type Page } from '../page.ts'
 
-/** Who answers for the data, by law: the owner's own name, as they want it public. Nothing goes live while it's empty. */
-const OWNER = ''
+/** Who answers for the data, as the owner wants it public. Nothing goes live while it's empty. */
+const OWNER = '5aside Team'
 if (!OWNER && process.env.CI) throw new Error('site/pages/privacy.ts: write the name of who answers for the data before going live')
+
+const UPDATED = '2026-12-29'
 
 const out = (href: string, text: string) => `<a href="${href}" rel="noopener">${text}</a>`
 
@@ -14,14 +16,14 @@ export const privacy: Page = {
   kind: 'WebPage',
   title: 'Privacidade: o que guardamos e quem vê | 5aside',
   description: 'Que dados a 5aside guarda, para que servem, quem os vê, onde ficam e como pedes para os ver ou apagar. Não vendemos dados.',
-  updated: '2026-12-28',
+  updated: UPDATED,
   h1: 'Privacidade',
   body: `
 <p class="lead">Guardamos o que é preciso para organizar os teus jogos e manter a app segura. Não vendemos dados, não mostramos anúncios personalizados e não usamos ferramentas que te sigam na internet.</p>
-<p class="small">Atualizado em 28 de dezembro de 2026.</p>
+${updatedOn(UPDATED)}
 
 <h2>Quem trata os teus dados</h2>
-<p>A 5aside é um projeto pessoal de <strong>${OWNER || '[nome por preencher]'}</strong>, em Portugal, que é responsável pelos teus dados. Para qualquer assunto: ${mailto('Os meus dados')}.</p>
+<p>A 5aside é um projeto pessoal, feito em Portugal. Quem responde pelos teus dados é a <strong>${OWNER || '[nome por preencher]'}</strong>. Para qualquer assunto: ${mailto('Os meus dados')}.</p>
 
 <h2>O que guardamos e quem vê</h2>
 <h3>A tua conta</h3>

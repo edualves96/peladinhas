@@ -1,4 +1,4 @@
-import { image, start, type Page } from '../page.ts'
+import { image, start, updatedOn, type Page } from '../page.ts'
 
 export const PRICE = 'Criar e preparar é grátis. Só pagas para publicar: €10 até 10 equipas, e mais €1 por cada 2 equipas extra, até 32.'
 
@@ -24,17 +24,19 @@ export const SIZES: [number, string, number, number, number][] = [
   [32, '8 grupos de 4', 64, 64, 33],
 ]
 
+const UPDATED = '2026-12-28'
+
 export const tournament: Page = {
   path: '/organizar-torneio-futebol-5',
   label: 'Organizar um torneio',
   kind: 'Article',
   title: 'Como organizar um torneio de futebol 5 | 5aside',
   description: 'Formatos, número de jogos, horas de campo e regras para um torneio de futebol 5 com 4 a 32 equipas. Com uma tabela para fazeres as contas.',
-  updated: '2026-12-28',
+  updated: UPDATED,
   h1: 'Como organizar um torneio de futebol 5',
   body: `
 <p class="lead">Para organizar um torneio de futebol 5 decides quatro coisas: quantas equipas entram, em que formato jogam, quantos campos tens e quanto dura cada jogo. Com 8 equipas em 2 grupos são 16 jogos: pouco mais de 9 horas num campo, ou 5 horas em dois.</p>
-<p class="small">Atualizado em 28 de dezembro de 2026.</p>
+${updatedOn(UPDATED)}
 
 <h2>1. Escolhe o formato</h2>
 <ul>

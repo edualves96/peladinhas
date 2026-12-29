@@ -9,7 +9,9 @@ It has two lists, and each one always ends with an open spot:
 
 There's nobody in either yet, and the page shows it: only open spots. Never put a name there that didn't agree to it.
 
-## What the page promises (to be confirmed by the owner)
+## What the page promises
+
+The first three were confirmed by the owner on 2026-12-29. The other two are still to be confirmed.
 
 - **A sponsor gets** a place on that page with a logo, a line and a link, and their name on the login page and at the foot of the public pages, after "Com o apoio de".
 - **Nothing inside the app.** Whoever is logged in doesn't see sponsors.

@@ -31,6 +31,10 @@ export const image = (name: string, alt: string, width = 390, height = 640) =>
 
 export const start = (text: string, href = '/') => `<p><a class="button" href="${href}">${text}</a></p>`
 
+/** The date people read, from the same one search engines get. */
+export const updatedOn = (day: string) =>
+  `<p class="small">Atualizado em ${new Date(day).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>`
+
 /** Cloudflare hides email addresses in pages behind a script of its own, unless the page asks it not to. */
 export const mailto = (subject: string, text = CONTACT) => `<!--email_off--><a href="mailto:${CONTACT}?subject=${encodeURIComponent(subject)}">${text}</a><!--/email_off-->`
 

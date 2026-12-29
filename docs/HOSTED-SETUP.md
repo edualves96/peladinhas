@@ -334,7 +334,7 @@ Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH
 
 ## 24. Put the draw, the contact, the privacy and the sponsors pages online
 
-Nothing changes in the database. Steps 1 and 2 come first: a contact that doesn't work is worse than none, and the privacy page needs a name.
+Nothing changes in the database. Step 1 comes first: a contact that doesn't work is worse than none.
 
 1. **You** make `contacto@5aside.site` arrive in your inbox, for free, in the Cloudflare account that has 5aside.site ([Cloudflare's guide](https://developers.cloudflare.com/email-service/get-started/route-emails/)):
    - Open **Compute → Email Service → Email Routing**. Not Email Sending: Resend does that already.
@@ -344,7 +344,7 @@ Nothing changes in the database. Steps 1 and 2 come first: a contact that doesn'
    - From a different email account, write to `contacto@5aside.site`. It can take some minutes the first time, and it can land in spam.
    - Log in to 5aside once with a new code, to be sure the app's own emails still arrive.
    - When you answer a message, the person sees the address you answer from. If you don't want it to be your personal one, use another inbox as the destination.
-2. **You** tell Claude the name for the privacy page. It will be public.
-3. **Claude** writes the name in `site/pages/privacy.ts` and puts the app online by merging `more-pages` into `main`.
+2. ~~**You** tell Claude the name for the privacy page.~~ Done on 2026-12-29: "5aside Team".
+3. **Claude** puts the app online by merging `more-pages` into `main`.
 4. **Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.
 5. **You** ask Google to look at the new pages: in Search Console, write each address in the bar at the top and press **Request indexing**. The ones that matter are `https://5aside.site/` and `https://5aside.site/sorteio-de-equipas`. The sitemap brings the others.

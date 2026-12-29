@@ -4,7 +4,9 @@ What `/privacidade` says, where each fact comes from, and what to do when someon
 
 The page is `site/pages/privacy.ts`. It's a **first version, written from what the app does. Someone qualified should check it**, above all before the app takes money. The app has no terms page yet.
 
-**It can't go live without a name.** The law asks who answers for the data. The name goes in `OWNER`, at the top of the file. While it's empty, the build on Cloudflare and on GitHub stops with an error, and the live site stays as it was.
+**Who answers for the data: "5aside Team"**, chosen by the owner on 2026-12-29. It's in `OWNER`, at the top of the file. If it's ever empty, the build on Cloudflare and on GitHub stops with an error, and the live site stays as it was.
+
+**A point for whoever checks the page:** the law asks for the identity of the person or company that answers for the data, and "5aside Team" isn't registered as either. It may have to be the owner's own name, or a company's. If someone writes to ask who is behind 5aside, tell them.
 
 ## Where the facts come from
 

@@ -277,15 +277,18 @@ Each player picks one:
 
 Asked for by the owner on 2026-12-28: a free team draw, a home page that explains the app, a contact and a privacy page, and a page for sponsors. Not in the app stores for now: the app installs from the site.
 
+Confirmed by the owner on 2026-12-29:
+
+- **The privacy page says "5aside Team"** answers for the data. Whoever checks the page has to say if that's enough ([PRIVACY.md](PRIVACY.md)).
+- **A sponsor gets** a place on the page with a logo, a line and a link, and their name on the login page and at the foot of the public pages. **Nothing shows inside the app, and there are no prices on the page:** each one is agreed by email ([SPONSORS.md](SPONSORS.md)).
+
 To be confirmed by the owner:
 
 - **The public address is `contacto@5aside.site`**, forwarded to the owner's inbox. Their own address never appears on the site.
-- **What a sponsor gets, and that nothing shows inside the app** ([SPONSORS.md](SPONSORS.md)).
 - **The free draw keeps nothing** and never asks for an account.
 
 ## Still open
 
-- Whose name goes on the privacy page ([PRIVACY.md](PRIVACY.md)). It can't go live without one.
 - Whether a published tournament can show up in Google. For now it doesn't ([SEARCH.md](SEARCH.md#what-stays-out-of-google)).
 - How refunds work in the first 14 days ([BILLING.md](BILLING.md#refunds-one-point-still-open)).
 
