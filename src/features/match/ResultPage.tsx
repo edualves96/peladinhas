@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
@@ -29,6 +29,8 @@ export function ResultPage({ eventId }: { eventId: string }) {
   if (!detail.data || !(isReady || isOpen)) return <LoadingScreen query={detail} />
   const { game, role } = detail.data
   const { match } = game
+  // In a tournament, the organiser writes the results.
+  if (game.tournament) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
   const refusal = !match
     ? 'game_not_found'
     : game.cancelled

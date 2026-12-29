@@ -79,7 +79,7 @@ export function ResultsPage() {
               </tbody>
             </table>
           </div>
-          <p className="m-0 text-xs leading-snug text-muted">{t('result.playersNote')}</p>
+          <p className="m-0 text-xs leading-snug text-muted">{[t('result.playersNote'), matches.some((m) => m.tournament) && t('result.playersNoteDay')].filter(Boolean).join(' ')}</p>
         </section>
       )}
 
@@ -88,7 +88,7 @@ export function ResultsPage() {
           {t('result.lastMatches')}
         </SectionLabel>
         {matches.map((m) => (
-          <PlayedMatch key={m.gameId} match={m} isStaff={role.isStaff} />
+          <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={role.isStaff} />
         ))}
       </section>
     </DetailScreen>

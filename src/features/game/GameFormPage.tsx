@@ -11,7 +11,7 @@ import { isGamePaused } from '@/data/plan'
 import { useGame, useGameAction, useGames, useMatchAction, usePastOpponents, useTeamPlan } from '@/data/queries'
 import { UnlessPaused } from '@/features/plan/PlanNotice'
 import { IS_DEMO } from '@/lib/demoMode'
-import { dateValue, eurosText, everyWeekday, parseEuros, time as timeOf } from '@/lib/format'
+import { dateValue, euros, eurosText, everyWeekday, parseEuros, time as timeOf } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 
 const DAY = 86_400_000
@@ -76,14 +76,17 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline() || IS_DEMO
-  // A new one starts out like the team's next game: same pitch, hour and price.
-  const from = game ?? team?.games.find((g) => !g.cancelled)
-  const usual = game ?? team?.games.find((g) => !g.cancelled && !g.match)
+  // A new one starts out like the team's next game: same pitch, hour and price. Not like a tournament's, which someone else chose.
+  const own = team?.games.filter((g) => !g.cancelled && !g.tournament)
+  const from = game ?? own?.[0]
+  const usual = game ?? own?.find((g) => !g.match)
 
   const [kind, setKind] = useState<GameKind | 'match'>(game?.match ? 'match' : (game?.kind ?? 'game'))
   const isMatch = kind === 'match'
   // Once both teams have a match, who it's against can't change, and the day, time and pitch are for both to agree.
   const linked = game?.match?.linked ?? false
+  // On a day of a tournament, the day, the time and the pitch are the organiser's: they go back as they came.
+  const day = IS_DEMO ? null : game?.tournament
   const [opponent, setOpponent] = useState<OpponentInput>({ name: game?.match?.opponent ?? '', id: game?.match?.invitedId ?? null })
   const asked = game?.match?.asked?.some((a) => a.status === 'pending') ?? false
   const past = usePastOpponents(teamId, isMatch && !linked).data ?? []
@@ -206,57 +209,63 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
         )}
         {!IS_DEMO && linked && <Notice>{t('match.editNote', { opponent: opponent.name })}</Notice>}
 
-        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
-          <label className={labelClass}>
-            {t('gameForm.date')}
-            <TextInput type="date" value={date} min={firstDay} max={lastDay} onChange={(e) => setDate(e.target.value)} className="[color-scheme:dark]" />
-          </label>
-          <label className={labelClass}>
-            {t('gameForm.time')}
-            <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="[color-scheme:dark]" />
-          </label>
-        </div>
+        {day && <Notice>{t('tournament.day.theirs')}</Notice>}
 
-        {!game && !isMatch && (
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3.5">
-            <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#C8F03C]" />
-            <span className="min-w-0">
-              <span className="block text-[15px] font-semibold">{t('gameForm.weekly')}</span>
-              {weekly && every && time && (
-                <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t('gameForm.weeklyNote', { every: every.charAt(0).toUpperCase() + every.slice(1), time })}</span>
-              )}
-            </span>
-          </label>
+        {!day && (
+          <>
+            <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
+              <label className={labelClass}>
+                {t('gameForm.date')}
+                <TextInput type="date" value={date} min={firstDay} max={lastDay} onChange={(e) => setDate(e.target.value)} className="[color-scheme:dark]" />
+              </label>
+              <label className={labelClass}>
+                {t('gameForm.time')}
+                <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="[color-scheme:dark]" />
+              </label>
+            </div>
+
+            {!game && !isMatch && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3.5">
+                <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#C8F03C]" />
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold">{t('gameForm.weekly')}</span>
+                  {weekly && every && time && (
+                    <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t('gameForm.weeklyNote', { every: every.charAt(0).toUpperCase() + every.slice(1), time })}</span>
+                  )}
+                </span>
+              </label>
+            )}
+
+            <Choice label={t('gameForm.duration')} value={duration} onChange={setDuration} options={durations.map((m) => ({ value: m, label: t('gameForm.minutes', { count: m }) }))} />
+
+            <label className={labelClass}>
+              {t('gameForm.venue')}
+              <TextInput value={venue} onChange={(e) => typeVenue(e.target.value)} placeholder={t('newTeam.venuePlaceholder')} maxLength={60} autoComplete="off" />
+            </label>
+            {!!team && team.venues.length > 1 && (
+              <div role="group" aria-label={t('gameForm.known')} className="-mt-2 flex flex-wrap gap-1.5">
+                {team.venues.map((v) => (
+                  <button
+                    key={v.name}
+                    type="button"
+                    aria-pressed={v.name === venue}
+                    onClick={() => {
+                      setVenue(v.name)
+                      setAddress(v.address)
+                    }}
+                    className={`h-9 rounded-full border px-3 text-[13px] font-semibold ${v.name === venue ? 'border-accent text-accent' : 'border-line bg-surface text-soft hover:border-muted'}`}
+                  >
+                    {v.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label className={labelClass}>
+              {t('gameForm.address')}
+              <TextInput value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('gameForm.addressPlaceholder')} maxLength={160} autoComplete="off" />
+            </label>
+          </>
         )}
-
-        <Choice label={t('gameForm.duration')} value={duration} onChange={setDuration} options={durations.map((m) => ({ value: m, label: t('gameForm.minutes', { count: m }) }))} />
-
-        <label className={labelClass}>
-          {t('gameForm.venue')}
-          <TextInput value={venue} onChange={(e) => typeVenue(e.target.value)} placeholder={t('newTeam.venuePlaceholder')} maxLength={60} autoComplete="off" />
-        </label>
-        {!!team && team.venues.length > 1 && (
-          <div role="group" aria-label={t('gameForm.known')} className="-mt-2 flex flex-wrap gap-1.5">
-            {team.venues.map((v) => (
-              <button
-                key={v.name}
-                type="button"
-                aria-pressed={v.name === venue}
-                onClick={() => {
-                  setVenue(v.name)
-                  setAddress(v.address)
-                }}
-                className={`h-9 rounded-full border px-3 text-[13px] font-semibold ${v.name === venue ? 'border-accent text-accent' : 'border-line bg-surface text-soft hover:border-muted'}`}
-              >
-                {v.name}
-              </button>
-            ))}
-          </div>
-        )}
-        <label className={labelClass}>
-          {t('gameForm.address')}
-          <TextInput value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('gameForm.addressPlaceholder')} maxLength={160} autoComplete="off" />
-        </label>
 
         <div className="grid grid-cols-2 gap-3">
           <label className={labelClass}>
@@ -264,10 +273,11 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
             <TextInput inputMode="numeric" value={minPlayers} onChange={(e) => setMinPlayers(e.target.value.replace(/\D/g, ''))} maxLength={2} />
           </label>
           <label className={labelClass}>
-            {t(isMatch ? 'match.price' : 'gameForm.price')}
+            {t(day ? 'tournament.day.price' : isMatch ? 'match.price' : 'gameForm.price')}
             <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} />
           </label>
         </div>
+        {day && <p className="-mt-2 m-0 text-xs leading-snug text-muted">{day.entry?.cents ? t('tournament.day.priceEntry', { amount: euros(day.entry.cents) }) : t('tournament.day.priceNote')}</p>}
 
         <label className={labelClass}>
           {t('gameForm.deadline')}

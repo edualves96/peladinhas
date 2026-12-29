@@ -23,7 +23,7 @@ export function GamePayment({ game }: { game: GameVM }) {
           className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold hover:border-muted"
         >
           <IconEuro />
-          {t('money.recordGame')}
+          {t(game.tournament ? 'tournament.day.record' : 'money.recordGame')}
         </Link>
       )}
     </section>

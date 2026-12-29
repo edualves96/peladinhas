@@ -21,6 +21,7 @@ import { PollsSection } from '@/features/polls/PollsSection'
 import { NoTeamPage } from '@/features/team/NoTeamPage'
 import { TeamSwitcher } from '@/features/team/TeamSwitcher'
 import { MyTournaments } from '@/features/tournament/MyTournaments'
+import { dayLine } from '@/features/tournament/text'
 import { IS_DEMO } from '@/lib/demoMode'
 import { dayOfMonth, euros, monthShort, time, weekdayShort } from '@/lib/format'
 
@@ -116,7 +117,9 @@ function NextGameCard({ game, teamId, isStaff }: { game: GameVM; teamId: string;
   const { costEachCents } = tally(game)
   const paused = isGamePaused(plan, game.startsAt)
   const started = answering(game) === 'started'
-  const details = [game.venue.address, costEachCents > 0 && t('teamHome.costEach', { amount: euros(costEachCents) })].filter(Boolean).join(' · ')
+  const day = IS_DEMO ? null : game.tournament
+  const title = day ? (day.name ?? t('tournament.one')) : game.match && against(t, game.match.opponent)
+  const details = [day && dayLine(t, day, started), game.venue.address, costEachCents > 0 && t('teamHome.costEach', { amount: euros(costEachCents) })].filter(Boolean).join(' · ')
   return (
     <Panel aria-labelledby="pj">
       <div className="flex items-center justify-between gap-3">
@@ -130,8 +133,8 @@ function NextGameCard({ game, teamId, isStaff }: { game: GameVM; teamId: string;
           <div className="text-[11px] font-semibold text-muted">{monthShort(game.startsAt)}</div>
         </div>
         <div className="min-w-0 flex-1">
-          {game.match && <div className="break-words text-[17px] font-bold leading-tight">{against(t, game.match.opponent)}</div>}
-          <div className={game.match ? 'mt-0.5 text-[15px] font-semibold' : 'text-[17px] font-semibold'}>
+          {title && <div className="break-words text-[17px] font-bold leading-tight">{title}</div>}
+          <div className={title ? 'mt-0.5 text-[15px] font-semibold' : 'text-[17px] font-semibold'}>
             {time(game.startsAt)} · {game.venue.name}
           </div>
           {details && <div className="mt-0.5 text-[13px] text-muted">{details}</div>}
@@ -180,6 +183,8 @@ function WhilePlaying({ game }: { game: GameVM }) {
 
 function LaterGame({ game }: { game: GameVM }) {
   const { t } = useTranslation()
+  const day = IS_DEMO ? null : game.tournament
+  const title = day ? (day.name ?? t('tournament.one')) : game.match ? against(t, game.match.opponent) : t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training')
   return (
     <Link to="/jogo/$eventId" params={{ eventId: game.id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-muted">
       <div className="w-10 shrink-0 text-center">
@@ -188,8 +193,9 @@ function LaterGame({ game }: { game: GameVM }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className={`break-words text-[15px] font-semibold ${game.cancelled ? 'text-muted line-through' : ''}`}>
-          {game.match ? against(t, game.match.opponent) : t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · {time(game.startsAt)}
+          {title} · {time(game.startsAt)}
         </div>
+        {day && !game.cancelled && <div className="mt-0.5 break-words text-[13px] text-soft">{dayLine(t, day)}</div>}
         <div className="mt-0.5 truncate text-xs text-muted">
           {game.cancelled ? (
             <span className="font-semibold text-danger">{t('game.cancelled')}</span>

@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SectionLabel } from '@/components/bits'
 import { IconChevron } from '@/components/icons'
-import type { TournamentSummary } from '@/data/tournaments'
+import { useMyTeams } from '@/data/queries'
+import { isBeforeEnd, type TournamentSummary } from '@/data/tournaments'
 import { useMyTournaments } from './hooks'
 import { summaryLine } from './text'
 
@@ -42,7 +43,10 @@ const isOver = ({ state }: TournamentSummary) => ['finished', 'ended', 'cancelle
 export function MyTournaments() {
   const { t } = useTranslation()
   const current = (useMyTournaments().data ?? []).filter((x) => !isOver(x))
+  const runsTeam = useMyTeams().data?.some((team) => team.role.isStaff)
   if (current.length === 0) return null
+  // Accepted before having a team here, perhaps: the games can now be in it.
+  const canLink = runsTeam && current.some((x) => isBeforeEnd(x.state) && x.entries?.some((entry) => !entry.team && !entry.left))
   return (
     <section aria-labelledby="torneios" className="flex flex-col gap-2">
       <SectionLabel id="torneios" className="mt-1">
@@ -51,6 +55,12 @@ export function MyTournaments() {
       {current.map((x) => (
         <TournamentLink key={x.id} tournament={x} />
       ))}
+      {canLink && (
+        <Link to="/torneios" className="flex min-h-9 items-center gap-1 self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
+          {t('tournament.entry.hint')}
+          <IconChevron />
+        </Link>
+      )}
     </section>
   )
 }

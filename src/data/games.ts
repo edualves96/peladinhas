@@ -3,6 +3,7 @@ import type { MatchVM } from './matches'
 import type { InvitedPlayerVM, Point } from './players'
 import type { ConfirmedSideVM } from './sides'
 import type { Role } from './teams'
+import type { TournamentDayVM } from './tournamentDays'
 
 // What the game screens read and do. As with teams, two sources implement it: the real
 // database (liveGames.ts) and the demo (demo.ts).
@@ -68,6 +69,8 @@ export interface GameVM {
   sides?: ConfirmedSideVM[]
   /** Set when it's against another team. Missing in the demo, and in copies saved on the device before M10. */
   match?: MatchVM | null
+  /** Set when it's a day of a tournament. Then the day, the time and the pitch are the organiser's. Missing in the demo, and in copies saved on the device before M15. */
+  tournament?: TournamentDayVM | null
 }
 
 export interface GameDetailVM {

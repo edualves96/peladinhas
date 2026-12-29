@@ -353,10 +353,20 @@ Nothing changed in the database.
 
 ## 25. Put part 2 of the tournaments online
 
-**Not online yet.** It waits for the owner's yes. In this order: until step 4, the live app keeps working as it is. Rehearsed on this computer on 2026-12-29: today's app on the new database opens its lists, the tournament, the public page and the alerts, and saves a result without losing its scorers.
+**Online since 2026-12-29.** Steps 1 to 4 are done, and the owner tried a helper's link with a second account the same day: it worked. What's left of step 5: seeing a captain's alert arrive on a real phone. In this order, because until step 4 the live app keeps working as it was. Rehearsed on this computer on 2026-12-29: today's app on the new database opens its lists, the tournament, the public page and the alerts, and saves a result without losing its scorers.
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the five new alerts before there are any.
 2. **Claude** updates the live database (migration `20261229094205_tournament_people`).
 3. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people and tournaments as before.
 4. **Claude** puts the app online by merging `m14-tournament-people` into `main`. It has to come after the database, because it sends each result with its scorers. The privacy page's date (`UPDATED` in `site/pages/privacy.ts`) has to be the day it goes online.
 5. **You** try it with a second account: in a published tournament, open **Árbitros e ajudantes**, send yourself the link, and write a score with a scorer from that account. With a third one that accepted a team's invite, see the alert arrive.
+
+## 26. Put part 3 of the tournaments online
+
+**Not online yet.** In this order, because until step 4 the live app keeps working as it was. Rehearsed on this computer on 2026-12-29: today's app on the new database shows a tournament's day as a plain game, takes answers, and refuses a change of time or a cancellation with "Algo correu mal". Phones with the app installed moved to the new version by themselves in about 4 seconds, also without signal over what the old one had saved.
+
+1. **Claude** updates the sender, `send-notifications`, so the players' alerts name the tournament from the first one.
+2. **Claude** updates the live database (migration `20261229133414_tournament_teams`).
+3. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
+4. **Claude** puts the app online by merging `m15-tournament-teams` into `main`. It has to come after the database, because it asks for what's new. The privacy page's date (`UPDATED` in `site/pages/privacy.ts`) has to be the day it goes online.
+5. **You** try it: in a published tournament open **Inscrições**, write a price and tick a team. With the account that accepted a team's invite, open **Torneios** and put the games in a team. They show on Início, and you answer "Vou".

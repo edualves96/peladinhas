@@ -118,6 +118,15 @@ describe('results', () => {
 
   it('reads a match nobody has written about', () => {
     const row = { event_id: 'g', opponent: 'Domingueiros', starts_at: 'a', ends_at: 'b', state: null, us: null, them: null, mine: false }
-    expect(toTeamResults({ record: {}, matches: [row], players: [] }).matches).toEqual([{ gameId: 'g', opponent: 'Domingueiros', startsAt: 'a', endsAt: 'b', result: null }])
+    expect(toTeamResults({ record: {}, matches: [row], players: [] }).matches).toMatchObject([{ id: 'g', gameId: 'g', opponent: 'Domingueiros', startsAt: 'a', endsAt: 'b', result: null }])
+  })
+
+  it('tells apart the matches of a tournament, which share a game', () => {
+    const row = (match_id: string, no_show: string | null) => ({ event_id: 'g', opponent: 'B1', starts_at: 'a', ends_at: 'b', state: 'final', us: 2, them: 2, mine: true, match_id, tournament: 'Taça', us_pens: 5, them_pens: 4, no_show })
+    const { matches } = toTeamResults({ record: {}, matches: [row('m1', null), row('m2', 'them')], players: [] })
+    expect(matches.map((m) => [m.id, m.gameId, m.tournament])).toEqual([['m1', 'g', 'Taça'], ['m2', 'g', 'Taça']])
+    expect(matches[1]!.result).toEqual({ state: 'final', us: 2, them: 2, mine: true, usPens: 5, themPens: 4, noShow: 'them' })
+    // The organiser writes them, so they never wait for the captain.
+    expect(matches.map((m) => resultStep(m.result))).toEqual([null, null])
   })
 })

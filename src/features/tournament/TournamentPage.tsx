@@ -7,7 +7,7 @@ import { IconCheck, IconChevron } from '@/components/icons'
 import { SecondaryButton } from '@/components/ui'
 import { orderLevelTeams } from '@/data/liveTournaments'
 import { useReadAlerts } from '@/data/queries'
-import { isHelper, isOpenTournament, isPlayed, isWritable, topScorers, tournamentCents, tournamentLink, type MyTournamentVM } from '@/data/tournaments'
+import { entryTotals, isHelper, isOpenTournament, isPlayed, isWritable, topScorers, tournamentCents, tournamentLink, type MyTournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
 import { HelperView } from './HelpersPages'
@@ -88,7 +88,7 @@ function ToWrite({ tournament }: { tournament: MyTournamentVM }) {
   )
 }
 
-/** Teams, matches, prizes, who helps, who scored and publishing, with what's done and what's missing in each. Once it's over only the people are left, because the page stays up: the names can still be hidden, and a helper sent away. */
+/** Teams, who has paid, matches, prizes, who helps, who scored and publishing, with what's done and what's missing in each. Once it's over only the people and the money are left: the page stays up, so the names can still be hidden and a helper sent away, and someone may still have to pay. */
 function Steps({ tournament }: { tournament: MyTournamentVM }) {
   const { t } = useTranslation()
   const { id, teams, invites, matches, prizes, code, places, request, state, helpers = [], scorersPublic = null } = tournament
@@ -118,6 +118,12 @@ function Steps({ tournament }: { tournament: MyTournamentVM }) {
   const scorers = topScorers(tournament).length
   const scorersStep = [t(scorersPublic === null ? 'tournament.step.scorersUnsaid' : scorersPublic ? 'tournament.step.scorersShown' : 'tournament.step.scorersHidden'), scorers > 0 && t('tournament.step.scorerCount', { count: scorers })].filter(Boolean).join(' · ')
   const joined = helpers.filter((h) => h.account).length
+  const totals = entryTotals(tournament)
+  const asksMoney = !!tournament.entryCents || totals.paid > 0
+  const entriesText = asksMoney
+    ? [tournament.entryCents && t('tournament.step.entryPrice', { amount: euros(tournament.entryCents) }), t('tournament.entries.total', { paid: totals.paid, teams: totals.teams })].filter(Boolean).join(' · ')
+    : t('tournament.step.entriesText')
+  const entries = (open || asksMoney) && step('/torneios/$id/inscricoes', totals.teams > 0 && totals.paid === totals.teams, t('tournament.entries.title'), entriesText)
   const people = (
     <>
       {(open || helpers.length > 0) && step('/torneios/$id/ajudantes', joined > 0, t('tournament.step.helpers'), helpers.length > 0 ? [t('tournament.helperCount', { count: helpers.length }), t('tournament.step.joined', { count: joined })].join(' · ') : t('tournament.step.helpersText'))}
@@ -127,13 +133,17 @@ function Steps({ tournament }: { tournament: MyTournamentVM }) {
   if (!open)
     return state === 'deleted' ? null : (
       <section aria-label={t('tournament.steps')}>
-        <ol className="m-0 flex list-none flex-col gap-2 p-0">{people}</ol>
+        <ol className="m-0 flex list-none flex-col gap-2 p-0">
+          {entries}
+          {people}
+        </ol>
       </section>
     )
   return (
     <section aria-label={t('tournament.steps')}>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         {step('/torneios/$id/equipas', teams.length >= 2 && sure === teams.length, t('tournament.step.teams'), teamsText)}
+        {entries}
         {step('/torneios/$id/jogos', matches.length > 0, t(matches.length > 0 ? 'tournament.step.matches' : 'tournament.step.draw'), matchesText)}
         {step('/torneios/$id/premios', given > 0, t('tournament.step.prizes'), given > 0 ? t('tournament.step.prizeCount', { count: given }) : t('tournament.step.optional'))}
         {people}

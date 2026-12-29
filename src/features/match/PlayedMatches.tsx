@@ -22,6 +22,11 @@ export function PlayedMatch({ match, isStaff }: { match: PlayedMatchVM; isStaff:
       </div>
       <div className="min-w-0 flex-1">
         <div className="break-words text-[15px] font-semibold">{against(t, match.opponent, true)}</div>
+        {match.tournament && (
+          <div className="mt-0.5 break-words text-xs text-muted">
+            {[match.tournament, result?.noShow && t(result.noShow === 'us' ? 'tournament.day.weNoShow' : 'tournament.noShow')].filter(Boolean).join(' · ')}
+          </div>
+        )}
         {result?.state !== 'final' && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             {t(result ? 'result.pending' : 'result.none')}
@@ -32,6 +37,7 @@ export function PlayedMatch({ match, isStaff }: { match: PlayedMatchVM; isStaff:
       {result && (
         <span className={`shrink-0 whitespace-nowrap font-display text-[26px] font-bold leading-none ${result.state === 'final' ? '' : 'text-soft'}`}>
           {result.us}–{result.them}
+          {typeof result.usPens === 'number' && <span className="mt-1 block text-right text-xs font-semibold text-muted">{t('tournament.day.pens', { us: result.usPens, them: result.themPens })}</span>}
         </span>
       )}
       <IconChevron className="shrink-0 text-muted" />
@@ -50,7 +56,7 @@ export function RecentMatches({ teamId, isStaff }: { teamId: string; isStaff: bo
         {t('result.section')}
       </SectionLabel>
       {matches.map((m) => (
-        <PlayedMatch key={m.gameId} match={m} isStaff={isStaff} />
+        <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={isStaff} />
       ))}
     </section>
   )
@@ -68,7 +74,7 @@ export function TeamResults({ teamId, isStaff }: { teamId: string; isStaff: bool
         <span className="text-[13px] font-semibold text-soft">{t('result.record', data.record)}</span>
       </div>
       {data.matches.slice(0, 3).map((m) => (
-        <PlayedMatch key={m.gameId} match={m} isStaff={isStaff} />
+        <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={isStaff} />
       ))}
       <Link to="/equipa/resultados" className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line">
         {t('result.all')}

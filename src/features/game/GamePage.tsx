@@ -19,6 +19,9 @@ import { against } from '@/features/match/against'
 import { MatchPanel } from '@/features/match/MatchPanel'
 import { ResultPanel } from '@/features/match/ResultPanel'
 import { InvitedGamePage } from '@/features/players/InvitedGamePage'
+import { linkTeam } from '@/data/liveTournaments'
+import { DayPanel } from '@/features/tournament/DayPanel'
+import { useTournamentAction } from '@/features/tournament/hooks'
 import { FindPlayerPanel } from './FindPlayerPanel'
 import { GamePayment } from './GamePayment'
 import { PitchBanner } from './PitchBanner'
@@ -45,6 +48,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
   const [copied, setCopied] = useState(false)
   const { game, team, role } = detail
   const { match } = game
+  const day = IS_DEMO ? null : game.tournament
   const { data: plan } = useTeamPlan(team.id)
   const paused = isGamePaused(plan, game.startsAt)
   const isGame = game.kind === 'game'
@@ -92,6 +96,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
 
       <div>
         {match && <div className="mb-1.5 break-words text-lg font-bold leading-tight">{against(t, match.opponent, state === 'started' || state === 'over')}</div>}
+        {day && <div className="mb-1.5 break-words text-lg font-bold leading-tight">{day.name ?? t('tournament.one')}</div>}
         <div className={`font-display text-[30px] font-bold leading-[1.05] ${game.cancelled ? 'text-muted line-through' : ''}`}>
           {longDate(game.startsAt)} · {time(game.startsAt)}
         </div>
@@ -108,15 +113,21 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
             {time(game.startsAt)}–{time(game.endsAt)}
             {game.repeats && ` · ${everyWeekday(game.startsAt)}`}
           </div>
-          <div className="flex items-center gap-2">
-            <IconEuro className="shrink-0 text-muted" />
-            {game.costCents > 0 ? t(match ? 'match.cost' : 'game.cost', { total: euros(game.costCents), each: euros(tally(game).costEachCents) }) : t('game.free')}
-          </div>
+          {/* Without a price, a tournament isn't free: nobody has said what each one pays. */}
+          {!(day && game.costCents === 0) && (
+            <div className="flex items-center gap-2">
+              <IconEuro className="shrink-0 text-muted" />
+              {game.costCents > 0
+                ? t(day ? 'tournament.day.cost' : match ? 'match.cost' : 'game.cost', { total: euros(game.costCents), each: euros(tally(game).costEachCents) })
+                : t('game.free')}
+            </div>
+          )}
         </div>
       </div>
 
       {!IS_DEMO && <ResultPanel detail={detail} paused={paused} />}
       {!IS_DEMO && <MatchPanel detail={detail} paused={paused} />}
+      {!IS_DEMO && day && <DayPanel day={day} />}
 
       {!game.cancelled && (
         <Panel aria-labelledby="pres">
@@ -130,8 +141,8 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
       )}
 
       {canFindPlayers(game) && !paused && <FindPlayerPanel game={game} />}
-      {/* Against another team, the whole team is one side. */}
-      {!match && <SidesPanel detail={detail} paused={paused} />}
+      {/* Against other teams, the whole team is one side. */}
+      {!match && !day && <SidesPanel detail={detail} paused={paused} />}
       {(game.paymentId || !paused) && <GamePayment game={game} />}
 
       {groups.map(({ status, label, dot }) => {
@@ -160,8 +171,48 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
         )
       })}
 
-      {role.isStaff && !['started', 'over'].includes(state) && <Manage game={game} paused={paused} />}
+      {role.isStaff && !['started', 'over'].includes(state) && (day ? <ManageDay game={game} paused={paused} /> : <Manage game={game} paused={paused} />)}
     </DetailScreen>
+  )
+}
+
+const manageButton = 'flex h-11 items-center justify-center rounded-[10px] border border-line bg-surface px-3 text-sm font-semibold hover:border-muted disabled:opacity-50'
+
+/** Captain and admin, on a day of a tournament: how many players, the price and the deadline. The rest is the organiser's, but the games can leave the team. */
+function ManageDay({ game, paused }: { game: GameVM; paused: boolean }) {
+  const { t } = useTranslation()
+  const online = useOnline()
+  const takeOut = useTournamentAction((entryId: string) => linkTeam(entryId, null))
+  const { entry, name } = game.tournament!
+  if (game.cancelled) return null
+  return (
+    <section aria-labelledby="gerir" className="mt-2 flex flex-col gap-2 border-t border-line pt-4">
+      <SectionLabel id="gerir">{t('game.manage')}</SectionLabel>
+      <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.day.theirs')}</p>
+      {!paused && (
+        <Link to="/jogo/$eventId/editar" params={{ eventId: game.id }} className={manageButton}>
+          {t('tournament.day.edit')}
+        </Link>
+      )}
+      {game.venue.id && (
+        <Link to="/jogo/$eventId/mapa" params={{ eventId: game.id }} className={`${manageButton} gap-2`}>
+          <IconPin size={18} className="text-muted" />
+          {t(game.venue.pin ? 'game.movePin' : 'game.markPin')}
+        </Link>
+      )}
+      {entry && (
+        <button
+          type="button"
+          disabled={!online || takeOut.isPending}
+          onClick={() => window.confirm(t('tournament.entry.confirmTakeOut', { name })) && takeOut.mutate(entry.id)}
+          className={`${manageButton} text-danger`}
+        >
+          {t('tournament.entry.takeOut')}
+        </button>
+      )}
+      {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
+      <ErrorNotice error={takeOut.error} />
+    </section>
   )
 }
 
@@ -261,7 +312,6 @@ function Manage({ game, paused }: { game: GameVM; paused: boolean }) {
   const setCancelled = useGameAction((api, cancelled: boolean) => api.setCancelled(game.id, cancelled))
   const stop = useGameAction((api) => api.stopRepeating(game.id))
   const busy = !online || setCancelled.isPending || stop.isPending
-  const button = 'flex h-11 items-center justify-center rounded-[10px] border border-line bg-surface px-3 text-sm font-semibold hover:border-muted disabled:opacity-50'
   const linked = game.match?.linked ?? false
   // Called off for both teams, and one alone can't bring it back.
   if (linked && game.cancelled) return null
@@ -269,13 +319,13 @@ function Manage({ game, paused }: { game: GameVM; paused: boolean }) {
     <section aria-labelledby="gerir" className="mt-2 flex flex-col gap-2 border-t border-line pt-4">
       <SectionLabel id="gerir">{t('game.manage')}</SectionLabel>
       {game.cancelled ? (
-        <button type="button" disabled={busy || paused} onClick={() => setCancelled.mutate([false])} className={button}>
+        <button type="button" disabled={busy || paused} onClick={() => setCancelled.mutate([false])} className={manageButton}>
           {t('game.restore')}
         </button>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           {!paused && (
-            <Link to="/jogo/$eventId/editar" params={{ eventId: game.id }} className={button}>
+            <Link to="/jogo/$eventId/editar" params={{ eventId: game.id }} className={manageButton}>
               {t('game.edit')}
             </Link>
           )}
@@ -283,12 +333,12 @@ function Manage({ game, paused }: { game: GameVM; paused: boolean }) {
             type="button"
             disabled={busy}
             onClick={() => window.confirm(t(linked ? 'match.confirmCancel' : 'game.confirmCancel', { when: longDate(game.startsAt).toLowerCase() })) && setCancelled.mutate([true])}
-            className={`${button} text-danger`}
+            className={`${manageButton} text-danger`}
           >
             {t('game.cancel')}
           </button>
           {game.venue.id && (
-            <Link to="/jogo/$eventId/mapa" params={{ eventId: game.id }} className={`${button} col-span-2 gap-2`}>
+            <Link to="/jogo/$eventId/mapa" params={{ eventId: game.id }} className={`${manageButton} col-span-2 gap-2`}>
               <IconPin size={18} className="text-muted" />
               {t(game.venue.pin ? 'game.movePin' : 'game.markPin')}
             </Link>

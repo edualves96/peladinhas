@@ -20,6 +20,8 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | The phone shows until the day after the match | `match_contacts()` |
 | Scorers' names in a tournament are hidden until the organiser shows them | `tournament_page()` answers with no names, and the tests check it |
 | The organiser of a tournament sees who helps and which results they wrote | `my_tournament()`. Helpers don't see each other |
+| Only the organiser sees every team that has paid them. Each team sees its own | `my_tournament()`, `my_tournaments()` and `tournament_games()`. The tests check that the public page, the helpers and the Gestores' record say nothing |
+| The organiser doesn't see who goes, or which 5aside team it is | `my_tournament()` never says it, and the tests check it |
 | Notifications are deleted after 60 days | the nightly job `clean-notifications` |
 | The last places searched are kept | `private.player_searches`. They go when that person searches again a week later, so the page gives no number of days |
 | The database is in Ireland | step 1 of [HOSTED-SETUP.md](HOSTED-SETUP.md) |

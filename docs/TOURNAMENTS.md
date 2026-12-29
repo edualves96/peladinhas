@@ -10,8 +10,8 @@ Version 4 of the app, in three parts:
 
 **Status:**
 - **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
-- **Part 2 is built and tested on this computer** (2026-12-29), and waits for the owner's yes to go online: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online).
-- **Part 3** isn't started.
+- **Part 2 is live** since 2026-12-29: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online). The owner tried a helper's link there with a second account the same day, and it worked. An alert on a real phone isn't confirmed yet.
+- **Part 3** is built and tested on this computer (2026-12-29), and waits for the owner's go-ahead: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -62,6 +62,15 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 4. When the tournament is published, the helper taps a match and writes the score and who scored. Giving someone a goal raises the score by itself.
 5. The captains of the two teams get the alert, if they kept the tournament in their account. The tables, the knockout and the **Marcadores** list update.
 6. In **Marcadores** the organiser chooses who sees the names, corrects a name in every match at once, or takes it out.
+
+## Part 3, step by step
+
+1. In **Inscrições** the organiser writes what each team pays, if they want. It shows on each invite.
+2. A team pays them however they agree. The organiser ticks it in the same place, and sees how many teams have paid and how much that is.
+3. Whoever accepted a team's invite and kept the tournament opens **Torneios** and taps **Pôr na equipa Quintas FC**. Without a team here, the app offers to create one.
+4. Once it's published, each day of the tournament is a game in that team: on Início with "Vou", reminders and the split of the cost, and with that day's matches, times and pitches on its page.
+5. If the organiser moves a match, changes the place or cancels, the team's game follows, and the players get the alert.
+6. As results are written, they show on that game, and in the team's results.
 
 ## Details filled in while planning and building (to be confirmed by the owner)
 
@@ -127,6 +136,30 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 - **They wait for the morning,** like the others (23:00 to 09:00), except when a tournament is cancelled and its next match is early that day.
 - **Results never go by email:** a day with 24 matches would use up the free 100 emails a day.
 
+**What teams pay the organiser (part 3)**
+- **One price for every team,** up to €1,000. It's optional: teams can also be ticked without a price.
+- **Who sees it:** the organiser sees every team. Whoever accepted an invite sees only their own team's, and so do the captain and the admin of the 5aside team that has the games. Players, helpers, the public page and the Gestores' record show nothing about it. The invite shows the price, not who paid.
+- **Ticking a team sends no alert,** and it can be unticked. It still works after the tournament ends or is cancelled, because someone may still have to pay or get their money back.
+- **A team that left** stops counting in the total, unless it had paid.
+
+**The games inside a 5aside team (part 3)**
+- **One game for each day of the tournament,** not one for each match: people say "Vou" once for the day, even with three matches.
+- **Who chooses the team:** whoever accepted the invite, among the teams where they're captain or admin. Someone who only plays in the team can't: the organiser sends a new invite, and the captain or the admin accepts it. The organiser doesn't choose, and isn't told which team it is. A 5aside team can only be one of the teams in each tournament.
+- **The day, the time and the place are the organiser's.** The captain and the admin choose the minimum of players (5 to start with), the price and the deadline (24 hours before). The next days start with the same minimum and deadline.
+- **Each day starts without a price,** because an entry fee is paid once. The captain can write there what the team splits, such as the entry.
+- **Answers stay** when a match is added or the day changes, as in any other game. The alert asks people to confirm.
+- **Taking the games out:** the captain, the admin, or whoever accepted the invite. The ones still to come are cancelled, and nothing changes in the tournament. They can be put back.
+- **In a paused team** the games still come and move, because the tournament doesn't wait for the team's plan. Answers, the price and reminders are closed, as in its other games. The captain still follows it all on the tournament's page.
+- **Results count** in the team's wins, draws and losses. A match decided on penalties counts as a draw. For each player, a day counts as one game. Who scored stays on the tournament's page, because those names aren't linked to accounts.
+- **The team doesn't write or close anything:** the organiser and the helpers write the results.
+- **"Equilibrar equipas" isn't offered,** as in matches between teams: the whole team is one side.
+- **Finding a player nearby works,** like in any other game. Checking if the tournament accepts them is up to the team.
+
+**Alerts to the players (part 3)**
+- They're the ones every game has: a new day, a change of day, time or place, cancelled, back on, and the reminders. Each says how many matches there are, and opens the game.
+- **One alert for each thing that happens,** even when it changes several days. Whoever accepted the invite already gets the tournament's own alert about the matches, so they don't get the team's too.
+- **They wait some minutes** after the organiser makes the matches or moves one (10 and 2), so that putting several right doesn't send several alerts.
+
 **For the Gestores**
 - **The record of every tournament:** name, organiser and their email, place, dates, format, teams, whether it's a draft, published, finished or cancelled, how much was paid and when, and who won. It stays after the tournament or the organiser's account is deleted, without the email in that last case.
 - **Never in it:** which teams have paid the organiser. Gestores don't see who owes whom in teams either.
@@ -151,6 +184,9 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **Two people writing the same result:** saving says which version was on the screen, as with matches between teams.
 - **Scorers and helpers** have their own tables, `private.tournament_scorers` and `private.tournament_helpers`. Saving a result sends its scorers with it. An app that hasn't updated doesn't send any, and the ones already there stay.
 - **Hidden scorers:** `tournament_page()` answers `scorers: null`. `tournaments.scorers_public` is empty until the organiser says, and empty counts as hidden.
+- **The games inside a team** are ordinary rows of `events`, with `tournament_team_id` and `tournament_day`. That's what gives them answers, reminders, payments and guests without new code. `private.sync_tournament_games()` runs after everything that can change a day, and makes, moves, cancels or brings back what's needed. Nobody makes or changes them by hand: `update_event()` and `set_event_cancelled()` answer `tournament_game`.
+- **What a day shows** (matches, scores, whether the entry is paid) isn't copied to the team: `tournament_games()` reads it from the tournament each time.
+- **`tournament_day` stays** when the team is deleted from the tournament, so that the game doesn't turn into an ordinary one that anyone can change.
 - **The code** is downloaded apart from the rest of the app (`TournamentArea`), and kept for when there's no signal.
 - **The demo** doesn't get tournaments, like matches between teams.
 

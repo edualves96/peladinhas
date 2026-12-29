@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fits, goalsIn, knockoutRounds, matchCount, placesFrom, teamNames, topScorers, tournamentCents, tournamentInviteIn, winnerOf, withGoal, type TournamentMatchVM } from './tournaments'
+import { nextMatch, toTournamentDay } from './tournamentDays'
+import { entryTotals, fits, goalsIn, knockoutRounds, matchCount, placesFrom, teamNames, topScorers, tournamentCents, tournamentInviteIn, winnerOf, withGoal, type TournamentMatchVM } from './tournaments'
 
 const match = (over: Partial<TournamentMatchVM>): TournamentMatchVM => ({
   id: 'm', number: 1, stage: 'knockout', round: 2, group: null, home: 'a', away: 'b', homeFrom: null, awayFrom: null, startsAt: '2027-02-07T10:00:00Z', pitch: 1,
@@ -14,6 +15,37 @@ describe('the price', () => {
     expect(placesFrom(3)[0]).toBe(10)
     expect(placesFrom(13)).toEqual([14, 16, 18, 20, 22, 24, 26, 28, 30, 32])
     expect(placesFrom(32)).toEqual([32])
+  })
+})
+
+describe('who has paid the organiser', () => {
+  const team = (id: string, left = false) => ({ id, name: id, group: null, left })
+  it('counts the teams and the money', () => {
+    expect(entryTotals({ teams: [team('a'), team('b'), team('c')], paid: { a: '2027-01-03' }, entryCents: 4000 })).toEqual({ teams: 3, paid: 1, cents: 12000, paidCents: 4000 })
+  })
+  it('leaves out a team that left without paying', () => {
+    expect(entryTotals({ teams: [team('a'), team('b', true), team('c', true)], paid: { c: '2027-01-03' }, entryCents: 4000 })).toMatchObject({ teams: 2, paid: 1 })
+  })
+  it('works without a price, and in a copy from before there was one', () => {
+    expect(entryTotals({ teams: [team('a')], paid: { a: '2027-01-03' }, entryCents: null })).toEqual({ teams: 1, paid: 1, cents: 0, paidCents: 0 })
+    expect(entryTotals({ teams: [team('a')] })).toEqual({ teams: 1, paid: 0, cents: 0, paidCents: 0 })
+  })
+})
+
+describe('a day of a tournament in the team', () => {
+  const row = (id: string, starts_at: string, over = {}) => ({ id, stage: 'table', round: 1, group: null, starts_at, pitch: 1, opponent: 'B1', from: null, us: null, them: null, us_pens: null, them_pens: null, no_show: null, ...over })
+  const day = toTournamentDay({
+    name: 'Taça', code: 'ABC', format: 'league', team: 'A1', entry: { id: 'e', cents: 4000, paid: false },
+    matches: [row('1', '2027-02-07T10:00:00Z', { us: 2, them: 2, us_pens: 5, them_pens: 4 }), row('2', '2027-02-07T10:35:00Z', { no_show: 'them' }), row('3', '2027-02-07T11:10:00Z', { opponent: null, from: 'W7' })],
+  })
+  it('reads what the database says', () => {
+    expect(day).toMatchObject({ name: 'Taça', entry: { id: 'e', cents: 4000, paid: false } })
+    expect(day.matches[0]).toEqual({ id: '1', stage: 'table', round: 1, group: null, startsAt: '2027-02-07T10:00:00Z', pitch: 1, opponent: 'B1', from: null, us: 2, them: 2, usPens: 5, themPens: 4, noShow: null })
+    expect(day.matches[1]!.noShow).toBe('them')
+  })
+  it('knows which match is next, even if the result of the last one is late', () => {
+    const at = (time: string) => nextMatch(day, Date.parse(`2027-02-07T${time}:00Z`))?.id
+    expect([at('10:05'), at('10:40'), at('11:10')]).toEqual(['2', '3', undefined])
   })
 })
 

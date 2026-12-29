@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next'
+import { nextMatch, type TournamentDayMatchVM, type TournamentDayVM } from '@/data/tournamentDays'
 import { groupLetter, type TournamentMatchVM, type TournamentSummary, type TournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
-import { dateValue, shortDate } from '@/lib/format'
+import { dateValue, euros, shortDate, time } from '@/lib/format'
 
 /** "Sáb 7 fev", from a day like "2027-02-07". Noon is the same day in any time zone. */
 export const dayText = (day: string) => shortDate(`${day}T12:00:00Z`)
@@ -36,6 +37,22 @@ export function sideText(t: TFunction, names: ReadonlyMap<string, string>, team:
   if (from.startsWith('L')) return t('tournament.loserOf', { number: from.slice(1) })
   return t('tournament.placeOf', { place: placeText(Number(from[0])), letter: from.slice(1) })
 }
+
+/** In one of our matches: the other team, or where it will come from. */
+export const opponentText = (t: TFunction, { opponent, from }: Pick<TournamentDayMatchVM, 'opponent' | 'from'>) => opponent ?? sideText(t, new Map(), null, from)
+
+/** A day of a tournament in a few words: "Contra Leões FC", "3 jogos", or once it has started, "A seguir: 11:10, contra Leões FC". */
+export function dayLine(t: TFunction, day: TournamentDayVM, started = false): string {
+  const next = started ? nextMatch(day) : null
+  if (next) return next.opponent ? t('tournament.day.next', { time: time(next.startsAt), opponent: next.opponent }) : t('tournament.day.nextUnknown', { time: time(next.startsAt) })
+  const [first, ...others] = day.matches
+  if (!first) return ''
+  return others.length > 0 ? t('tournament.matchCount', { count: day.matches.length }) : first.opponent ? t('match.against', { opponent: first.opponent }) : t('match.noOpponent')
+}
+
+/** "Inscrição de €40: por pagar a quem organiza" */
+export const entryText = (t: TFunction, cents: number | null, paid: boolean) =>
+  cents ? t(paid ? 'tournament.entry.paid' : 'tournament.entry.unpaid', { amount: euros(cents) }) : t('tournament.entry.paidOnly')
 
 export const namesOf = ({ teams }: Pick<TournamentVM, 'teams'>): ReadonlyMap<string, string> => new Map(teams.map((team) => [team.id, team.name]))
 

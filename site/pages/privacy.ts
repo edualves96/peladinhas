@@ -43,6 +43,7 @@ ${updatedOn(UPDATED)}
 <h3>Torneios</h3>
 <p>A página de um torneio publicado é aberta a quem tiver o link: nome, campo, equipas, jogos e resultados. Pedimos aos motores de busca que não a mostrem. Quem recebe um convite vê o nome do organizador. Quem aceita sem conta deixa só o nome que escreve, e o organizador vê-o.</p>
 <p>Quem organiza pode escrever o nome ou o número de quem marca, e escolhe se toda a gente os vê na página. Se houver jogadores com menos de 18 anos, os nomes começam escondidos: só os vê quem organiza e quem ajuda com os resultados. Se ajudares num torneio, por exemplo como árbitro, o organizador vê o teu nome e os resultados que escreveste.</p>
+<p>Quem organiza pode apontar que equipas já lhe pagaram a inscrição. Só quem organiza vê a lista toda. Quem aceitou o convite, e o capitão e o admin da equipa, veem apenas a parte da sua. Se puseres os jogos do torneio na tua equipa da 5aside, o organizador não fica a saber quem vai nem vê as contas.</p>
 
 <h2>Se não tens conta</h2>
 <p>Alguém de uma equipa pode escrever o teu nome como convidado de um jogo. Num torneio, podem escrever o da tua equipa, ou o teu se marcares um golo. Quem organiza pode corrigir ou apagar o teu nome, mesmo depois de o torneio acabar. Se preferires, escreve-nos e tratamos disso. No <a href="/sorteio-de-equipas">sorteio de equipas</a>, os nomes ficam no teu browser e nunca chegam até nós.</p>

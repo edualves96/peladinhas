@@ -1,4 +1,5 @@
 import { EditTournamentPage, NewTournamentPage } from './DetailsPages'
+import { EntriesPage } from './EntriesPage'
 import { HelperInvitePage, HelpersPage } from './HelpersPages'
 import { TournamentMatchesPage } from './MatchesPage'
 import { TournamentMatchPage } from './MatchPage'
@@ -12,7 +13,7 @@ import { TournamentsPage } from './TournamentsPage'
 export type TournamentScreen =
   | { name: 'list'; invite?: string }
   | { name: 'new' }
-  | { name: 'one' | 'edit' | 'teams' | 'matches' | 'prizes' | 'helpers' | 'scorers' | 'publish'; id: string }
+  | { name: 'one' | 'edit' | 'teams' | 'entries' | 'matches' | 'prizes' | 'helpers' | 'scorers' | 'publish'; id: string }
   | { name: 'match'; id: string; matchId: string }
   | { name: 'public' | 'invite' | 'help'; code: string }
 
@@ -29,6 +30,8 @@ export default function TournamentArea({ screen }: { screen: TournamentScreen })
       return <EditTournamentPage key={screen.id} id={screen.id} />
     case 'teams':
       return <TournamentTeamsPage key={screen.id} id={screen.id} />
+    case 'entries':
+      return <EntriesPage key={screen.id} id={screen.id} />
     case 'matches':
       return <TournamentMatchesPage key={screen.id} id={screen.id} />
     case 'prizes':
