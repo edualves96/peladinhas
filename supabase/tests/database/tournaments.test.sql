@@ -456,7 +456,7 @@ select throws_ok(f, '42501', 'not_manager', 'only for Gestores: ' || substr(f, 1
 
 select pg_temp.visitor();
 select is(public.tournament_page(pg_temp.code('a')), null, 'without an account, an unpublished tournament has no page');
-select is(public.tournament_invite(pg_temp.invite('a', 'Leões FC')) - 'code', '{"team": "Leões FC", "state": "draft", "venue": "Pavilhão Novo", "address": "", "accepted": false, "organiser": "Ana", "starts_on": "2037-03-27", "tournament": "Taça da Ana"}'::jsonb,
+select is(public.tournament_invite(pg_temp.invite('a', 'Leões FC')) - 'code', '{"team": "Leões FC", "state": "draft", "venue": "Pavilhão Novo", "address": "", "accepted": false, "organiser": "Ana", "starts_on": "2037-03-27", "tournament": "Taça da Ana", "entry_cents": null}'::jsonb,
   'an invite shows the tournament''s name, place, first day and organiser');
 select is(public.tournament_invite(pg_temp.invite('a', 'Leões FC')) ->> 'code', null, 'and not its page');
 select is(public.tournament_invite('NADA'), null, 'a wrong link has nothing');

@@ -177,7 +177,7 @@ select pg_temp.publish('a');
 select pg_temp.act_as(4);
 select is((select format('%s|%s|%s|%s|%s|%s|%s', x ->> 'role', x -> 'invites', x -> 'helpers', x -> 'written', x -> 'request', x -> 'level', x ->> 'places') from pg_temp.mine('a') x), 'helper|{}|[]|{}|null|[]|4',
   'once it is, there''s nothing about invites, other helpers or money');
-select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.mine('a')) k), (select array_agg(k order by k) from (select pg_temp.act_as(1)) z, jsonb_object_keys(pg_temp.mine('a')) k), 'the same fields as the organiser''s, so the same screens work');
+select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.mine('a')) k), (select array_agg(k order by k) from (select pg_temp.act_as(1)) z, jsonb_object_keys(pg_temp.mine('a') - '{entry_cents,paid}'::text[]) k), 'the same fields as the organiser''s, except who paid them, so the same screens work');
 select pg_temp.act_as(4);
 select ok(position((pg_temp.invite('a', 'A1')) in pg_temp.mine('a')::text) = 0, 'and no invite anywhere');
 
