@@ -363,7 +363,7 @@ Nothing changed in the database.
 
 ## 26. Put part 3 of the tournaments online
 
-**Not online yet.** In this order, because until step 4 the live app keeps working as it was. Rehearsed on this computer on 2026-12-29: today's app on the new database shows a tournament's day as a plain game, takes answers, and refuses a change of time or a cancellation with "Algo correu mal". Phones with the app installed moved to the new version by themselves in about 4 seconds, also without signal over what the old one had saved.
+**Online since 2026-12-29, 15:02 UTC.** Steps 1 to 4 are done: sender version 15, a live database that matches the tested one exactly, and everything that was in it still there. What's left is step 5, and seeing a player's alert arrive on a real phone. In this order, because until step 4 the live app keeps working as it was. Rehearsed on this computer on 2026-12-29: today's app on the new database shows a tournament's day as a plain game, takes answers, and refuses a change of time or a cancellation with "Algo correu mal". Phones with the app installed moved to the new version by themselves in about 4 seconds, also without signal over what the old one had saved.
 
 1. **Claude** updates the sender, `send-notifications`, so the players' alerts name the tournament from the first one.
 2. **Claude** updates the live database (migration `20261229133414_tournament_teams`).

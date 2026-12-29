@@ -11,7 +11,7 @@ Version 4 of the app, in three parts:
 **Status:**
 - **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
 - **Part 2 is live** since 2026-12-29: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online). The owner tried a helper's link there with a second account the same day, and it worked. An alert on a real phone isn't confirmed yet.
-- **Part 3** is built and tested on this computer (2026-12-29), and waits for the owner's go-ahead: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
+- **Part 3** is live since 2026-12-29. The owner hasn't tried it online yet: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -179,7 +179,7 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **The price is set by the database,** never by the app. Payments have their own table: a plan payment always adds months or places to a team, and a tournament must never do that.
 - **Asking to publish and activating** follow what teams already have. The requests have their own table, and the log is the same one (`private.manager_log`).
 - **People without an account.** Today a logged-out visitor can't call a single function in the database, and every test suite checks it. That's now a short list: see a published tournament (`tournament_page`), open an invite (`tournament_invite`) and accept it (`accept_tournament_invite`). The tests check that it's exactly those three. What isn't public (drafts, hidden names, who accepted) is left out by the database, not just by the screen.
-- **The public page and the invite are outside the login** (`isPublic` in `RootLayout.tsx`), with their own frame.
+- **The public page and the invite are outside the login** (`isPublic` in `RootLayout.tsx`), with their own frame. That frame has no menu or tabs, so it has an arrow back: to the screen it was opened from, or to Torneios for someone logged in who came by an alert or a link. A visitor who came by the link doesn't see it.
 - **Many people watching at once** is new for this app. The page says which version it already has, and the database answers "the same" in 14 bytes unless something changed. Measured on 2026-12-28 on this computer, with 32 teams and 64 matches: a whole page is 34 KB (4.5 KB compressed) and takes the database 9 ms, "the same" takes 0.2 ms, and it answers hundreds of whole pages a second. 500 open pages ask for about 17 a second. The free Supabase server is smaller than this computer, so it's worth watching on the first big day. If it's ever too much, Cloudflare can keep each page for some seconds.
 - **Two people writing the same result:** saving says which version was on the screen, as with matches between teams.
 - **Scorers and helpers** have their own tables, `private.tournament_scorers` and `private.tournament_helpers`. Saving a result sends its scorers with it. An app that hasn't updated doesn't send any, and the ones already there stay.

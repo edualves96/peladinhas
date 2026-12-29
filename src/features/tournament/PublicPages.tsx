@@ -1,7 +1,7 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useCanGoBack, useRouter } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, Notice, SectionLabel } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPin } from '@/components/icons'
 import { SiteLinks } from '@/components/SiteLinks'
@@ -10,6 +10,7 @@ import { acceptTournamentInvite } from '@/data/liveTournaments'
 import { useAlerts, useReadAlerts } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { isBeforeEnd, type TournamentInviteVM, type TournamentVM } from '@/data/tournaments'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { euros } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { isValidDisplayName } from '@/lib/validation'
@@ -18,14 +19,15 @@ import { Parts, Prizes } from './parts'
 import { dayText } from './text'
 
 // The two pages that open without an account (see RootLayout). None of the app's own frame here: no tabs, no side
-// menu, and nothing that needs to know who's looking.
+// menu, and nothing that a visitor has to wait for.
 
 function PublicFrame({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
   const { t } = useTranslation()
   useNoSearchEngines(title)
   return (
     <div className={`mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-6 ${wide ? 'lg:max-w-4xl' : ''}`}>
-      <header className="flex items-center justify-between py-3.5">
+      <header className="flex min-h-14 items-center gap-1 py-1.5">
+        <Back />
         <Link to="/" aria-label={t('app.name')}>
           <Logo />
         </Link>
@@ -40,6 +42,29 @@ function PublicFrame({ title, children, wide = false }: { title: string; childre
       </footer>
     </div>
   )
+}
+
+/**
+ * To the screen this was opened from: with the app installed there's no other way out of here. Someone who's logged in and
+ * came from outside, by an alert or a link, goes to their tournaments. A visitor who came by the link has nowhere to go back to.
+ */
+function Back() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const cameFromHere = useCanGoBack()
+  const { session } = useAuth()
+  const look = `${backLinkClass} -ml-3`
+  if (cameFromHere)
+    return (
+      <button type="button" onClick={() => router.history.back()} aria-label={t('common.back')} className={look}>
+        <BackIcon />
+      </button>
+    )
+  return session ? (
+    <Link to="/torneios" aria-label={t('common.back')} className={look}>
+      <BackIcon />
+    </Link>
+  ) : null
 }
 
 /** Whoever has the link sees it, but it's not for Google: the names of teams and people don't have to be found there. */
