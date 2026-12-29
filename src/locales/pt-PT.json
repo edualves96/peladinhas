@@ -375,6 +375,7 @@
     "matches": "Jogos",
     "goalsHeader": "Golos",
     "playersNote": "Só contam os jogos contra outras equipas, e só a tua equipa vê isto.",
+    "playersNoteDay": "Um dia de torneio conta como um jogo, e os golos desse dia ficam na página do torneio.",
     "empty": "Ainda não jogaram contra outra equipa. Os resultados e os marcadores aparecem aqui."
   },
   "challenge": {
@@ -1720,6 +1721,7 @@
       "cost": "Preço para a equipa: {{total}} · ≈ {{each}} por jogador",
       "theirs": "O dia, a hora e o campo são de quem organiza o torneio. Se mudarem, a equipa recebe um aviso.",
       "edit": "Mudar mínimo, preço e prazo",
+      "record": "Registar quem pagou",
       "price": "Preço para a equipa (€)",
       "priceNote": "O que a equipa divide neste dia, por exemplo a inscrição. Deixa 0 se não houver nada a pagar.",
       "priceEntry": "O que a equipa divide neste dia. A inscrição no torneio são {{amount}}."

@@ -126,7 +126,7 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | `private.blocked_teams` (M12) | `team_id`, `blocked_team_id` | Neither one finds the other. Only the team that blocked knows |
 | `private.staff_phones` (M12) | `team_id`, `user_id`, `phone` | Each captain's and admin's own number. Deleted when they stop being one |
 
-### Tournaments (M13 and M14)
+### Tournaments (M13 to M15)
 
 All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-built).
 
@@ -139,6 +139,9 @@ All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-bui
 | `private.tournament_helpers` | `tournament_id`, `name`, `code`, `user_id`, `joined_at` | Who writes results besides the organiser. One link per person |
 | `private.tournament_requests` | `tournament_id`, `places`, `closed_at` | What organisers asked for while they can't pay online |
 | `private.tournament_payments` | `tournament_id`, `places`, `amount_cents`, `refunded_cents` | Apart from the plans' payments |
+| `tournaments.entry_cents`, `tournament_teams.paid_at` (M15) | | What a team pays the organiser, and when they ticked it. Only a note: the money never goes through the app |
+| `tournament_teams.team_id` (M15) | | The 5aside team that gets the games. Once per tournament |
+| `events.tournament_team_id`, `events.tournament_day` (M15) | | A day of a tournament, as a game in that team. Kept in step by `private.sync_tournament_games()`, and never changed by hand |
 
 ## Security (Row Level Security)
 

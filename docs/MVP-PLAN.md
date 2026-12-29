@@ -225,11 +225,21 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-29): live** (step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online)). The owner tried a helper's link there the same day, and it worked. A captain's alert on a real phone isn't confirmed yet. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-2-step-by-step).
 
+## M15 — Tournaments, part 3: money and teams
+
+- The organiser says what each team pays, and ticks the ones that have paid. The money never goes through 5aside.
+- Whoever accepted an invite puts the tournament's games in their 5aside team: one for each day, on Início, with "Vou", reminders and the split of the cost.
+- The results count in the team's record.
+
+**Done when:** the organiser marks who has paid, and a 5aside team answers "Vou" to its next tournament match.
+
+**Status (2026-12-29): built and tested on this computer,** in the browser with an organiser, a captain and a player. Waiting for the owner's go-ahead (step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online)). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-3-step-by-step).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
-- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the matches inside each team, is M15.
+- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above).
 - **Later:** English, Google login, chat (never 😄).
 
 ## Decisions to make along the way (each has a default)

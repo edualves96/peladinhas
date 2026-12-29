@@ -23,7 +23,8 @@ function MyEntry({ tournament, entry, alone }: { tournament: TournamentSummary; 
   const teams = useMyTeams().data
   const link = useTournamentAction((teamId: string | null) => linkTeam(entry.id, teamId))
   const open = isBeforeEnd(tournament.state)
-  const linked = entry.team
+  // Cancelled or stopped, there are no games to show anywhere.
+  const linked = ['cancelled', 'stopped'].includes(tournament.state) ? null : entry.team
   // Each one can be only one of the teams here.
   const taken = new Set(tournament.entries?.map((x) => x.team?.id))
   const mine = (teams ?? []).filter((team) => team.role.isStaff && !taken.has(team.id))

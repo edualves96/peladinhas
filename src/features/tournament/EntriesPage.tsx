@@ -68,7 +68,7 @@ function Price({ tournament: { id, entryCents } }: { tournament: MyTournamentVM 
   }
 
   return (
-    <Panel aria-label={t('tournament.entries.price')}>
+    <Panel>
       <form onSubmit={submit} noValidate className="flex flex-col gap-2">
         <label htmlFor="preco" className={fieldLabel}>
           {t('tournament.entries.price')}

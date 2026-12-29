@@ -12,9 +12,10 @@ export function DayPanel({ day }: { day: TournamentDayVM }) {
   const { matches, code, team, entry, format } = day
   const paid = entry && (entry.paid ? 'paid' : entry.cents ? 'unpaid' : null)
   if (matches.length === 0 && !code && !paid) return null
+  // Without matches, the day was cancelled or the games left this team: only the way to the tournament is left.
   return (
     <Panel aria-labelledby="torneio">
-      <SectionLabel id="torneio">{t('tournament.day.title', { count: matches.length })}</SectionLabel>
+      <SectionLabel id="torneio">{matches.length > 0 ? t('tournament.day.title', { count: matches.length }) : t('tournament.one')}</SectionLabel>
       {matches.length > 0 && (
         <ul className="m-0 flex list-none flex-col p-0">
           {matches.map((m) => (
@@ -22,7 +23,7 @@ export function DayPanel({ day }: { day: TournamentDayVM }) {
           ))}
         </ul>
       )}
-      {team && <p className="m-0 break-words text-[13px] leading-snug text-muted">{t('tournament.day.as', { team })}</p>}
+      {team && matches.length > 0 && <p className="m-0 break-words text-[13px] leading-snug text-muted">{t('tournament.day.as', { team })}</p>}
       {paid && <EntryLine cents={entry!.cents} paid={entry!.paid} />}
       {code && (
         <Link to="/torneio/$code" params={{ code }} className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line">

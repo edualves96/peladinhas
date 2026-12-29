@@ -88,6 +88,8 @@ ${SIZES.map(([teams, format, matches, one, two]) => `<tr><td>${teams}</td><td>${
 <li>Um link de convite para cada equipa, que se aceita sem criar conta.</li>
 <li>Uma página com jogos, resultados, classificação, marcadores e prémios, que se abre sem conta.</li>
 <li>Os árbitros também podem escrever os resultados e quem marcou, no telemóvel deles. Tu escolhes se os nomes ficam à vista de todos.</li>
+<li>Um sítio para apontares que equipas já te pagaram a inscrição. O dinheiro nunca passa pela 5aside.</li>
+<li>As equipas que usam a 5aside podem ter lá os jogos: cada jogador diz se vai e recebe os lembretes.</li>
 </ul>
 <p>${PRICE}</p>
 ${start('Criar um torneio', '/torneios')}

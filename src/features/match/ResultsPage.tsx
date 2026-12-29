@@ -79,7 +79,7 @@ export function ResultsPage() {
               </tbody>
             </table>
           </div>
-          <p className="m-0 text-xs leading-snug text-muted">{t('result.playersNote')}</p>
+          <p className="m-0 text-xs leading-snug text-muted">{[t('result.playersNote'), matches.some((m) => m.tournament) && t('result.playersNoteDay')].filter(Boolean).join(' ')}</p>
         </section>
       )}
 
