@@ -223,7 +223,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a referee writes a score and the scorers on their own phone, and the captains who have an account get the alert.
 
-**Status (2026-12-29): live** (step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online)). Not tried there yet with a helper and a captain on their own phones. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-2-step-by-step).
+**Status (2026-12-29): live** (step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online)). The owner tried a helper's link there the same day, and it worked. A captain's alert on a real phone isn't confirmed yet. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-2-step-by-step).
 
 ## Not in the MVP
 
