@@ -2,7 +2,7 @@
 -- (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(178);
+select plan(182);
 
 -- On this computer there may be teams, tournaments, alerts and Gestores already. These tests start without any.
 delete from private.manager_log;
@@ -272,13 +272,19 @@ select lives_ok($$ select public.rename_tournament_scorer(pg_temp.team('a', 'A1'
 select is((select count(*) from jsonb_array_elements(pg_temp.page('a') -> 'scorers') x where x ->> 'name' = 'RUI'), 2::bigint, 'in both');
 select throws_ok($$ select public.rename_tournament_scorer(pg_temp.team('a', 'A1'), 'Ninguém', 'Rui') $$, 'P0001', 'tournament_changed', 'a name that isn''t there');
 select throws_ok($$ select public.rename_tournament_scorer(pg_temp.team('a', 'A1'), 'Rui', repeat('x', 41)) $$, '23514', 'too_long', 'or a new one that''s too long');
+select set_config('test.version', (pg_temp.between('a', 'A1', 'C1')).version::text, true), set_config('test.revision', pg_temp.page('a') ->> 'revision', true);
 select lives_ok($$ select public.rename_tournament_scorer(pg_temp.team('a', 'C1'), 'Ruy', '') $$, 'taking a name out');
 select is(pg_temp.names_in(pg_temp.page('a')), 'RUI, RUI', 'leaves nothing of it');
+select is(pg_temp.names_in(public.tournament_page(pg_temp.code('a'), current_setting('test.revision')::int)), 'RUI, RUI', 'also on a page that was already open');
+select throws_ok($$ select public.save_tournament_result((pg_temp.between('a', 'A1', 'C1')).id, 1, 1, current_setting('test.version')::int, p_scorers => pg_temp.scorers('home', 'Ruy 1')) $$, 'P0001', 'tournament_changed',
+  'and someone who had the match open can''t bring it back');
 select is((pg_temp.between('a', 'A1', 'C1')).home_goals, 1::smallint, 'and the goal stays');
 
 -- Hiding them.
+select set_config('test.revision', pg_temp.page('a') ->> 'revision', true);
 select lives_ok($$ select public.show_tournament_scorers(pg_temp.id('a'), false) $$, 'the organiser hides the names');
 select is(pg_temp.page('a') -> 'scorers', 'null', 'the page says there are none to see');
+select is(public.tournament_page(pg_temp.code('a'), current_setting('test.revision')::int) -> 'scorers', 'null', 'also to one that was already open');
 select ok(position('RUI' in pg_temp.page('a')::text) = 0, 'and has no name in it');
 select is(pg_temp.names_in(pg_temp.mine('a')), 'RUI, RUI', 'the organiser still sees them');
 select is(pg_temp.mine('a') -> 'scorers_public', 'false', 'and that they''re hidden');
@@ -294,6 +300,7 @@ select lives_ok($$ select public.show_tournament_scorers(pg_temp.id('a'), true) 
 select is(pg_temp.names_in(pg_temp.page('a')), 'RUI, RUI', 'to everyone');
 select lives_ok($$ select public.rename_tournament_scorer(pg_temp.team('a', 'A1'), 'Rui', null) $$, 'or taken out');
 select is(pg_temp.page('a') -> 'scorers', '[]', 'for good');
+select is(pg_temp.names_in(pg_temp.mine('a')), null, 'for the organiser and the helpers too');
 select lives_ok($$ select public.remove_tournament_helper((pg_temp.helper('a', 'Diogo')).id) $$, 'and a helper sent away');
 
 -- What nobody said is hidden.
