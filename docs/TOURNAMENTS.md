@@ -11,7 +11,7 @@ Version 4 of the app, in three parts:
 **Status:**
 - **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
 - **Part 2 is live** since 2026-12-29: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online). The owner tried a helper's link there with a second account the same day, and it worked. An alert on a real phone isn't confirmed yet.
-- **Part 3** is built and tested on this computer (2026-12-29), and waits for the owner's go-ahead: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
+- **Part 3** is live since 2026-12-29. The owner hasn't tried it online yet: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 

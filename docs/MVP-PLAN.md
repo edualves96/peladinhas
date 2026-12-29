@@ -233,7 +233,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** the organiser marks who has paid, and a 5aside team answers "Vou" to its next tournament match.
 
-**Status (2026-12-29): built and tested on this computer,** in the browser with an organiser, a captain and a player. Waiting for the owner's go-ahead (step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online)). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-3-step-by-step).
+**Status (2026-12-29): live.** The alert sender, the database and the app are online. It was tried in the browser on this computer with an organiser, a captain and a player. The owner hasn't tried it online yet (step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online)). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-3-step-by-step).
 
 ## Not in the MVP
 
