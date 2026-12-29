@@ -18,6 +18,8 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | Only the captain and the admin see the score, in the app | the rules of `member_ratings` |
 | Only an approximate area is kept, never shown | `player_locations`: 2 decimals, and only its owner can read it |
 | The phone shows until the day after the match | `match_contacts()` |
+| Scorers' names in a tournament are hidden until the organiser shows them | `tournament_page()` answers with no names, and the tests check it |
+| The organiser of a tournament sees who helps and which results they wrote | `my_tournament()`. Helpers don't see each other |
 | Notifications are deleted after 60 days | the nightly job `clean-notifications` |
 | The last places searched are kept | `private.player_searches`. They go when that person searches again a week later, so the page gives no number of days |
 | The database is in Ireland | step 1 of [HOSTED-SETUP.md](HOSTED-SETUP.md) |
@@ -26,6 +28,16 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | No advertising or statistics cookies | the live site sets no cookies, and the app loads nothing from other companies except the map |
 
 Change the page, and the date on it, **before** the app starts keeping something new. Payments with Stripe are one of those: it isn't on the page, because it's off.
+
+## Names of players in tournaments
+
+Whoever organises a tournament, or helps, writes the names of who scored. Those people may not have an account, and may be under 18. That's why:
+
+- creating a tournament asks if there will be players under 18, and only a "Não" starts with the names visible;
+- the organiser can hide the names, correct one or take it out, even after the tournament ends;
+- the names never go in alerts or emails.
+
+If someone writes asking to take their name, or their child's, out of a tournament, ask the organiser to do it in **Marcadores → Apagar o nome**. If they don't answer in a few days, ask Claude to do it.
 
 ## When someone writes
 

@@ -286,6 +286,7 @@ Confirmed by the owner on 2026-12-29:
 To be confirmed by the owner:
 
 - **The free draw keeps nothing** and never asks for an account.
+- **Part 2 of the tournaments:** how helpers join, when the scorers' names are hidden, and which alerts go by email ([TOURNAMENTS.md](TOURNAMENTS.md#details-filled-in-while-planning-and-building-to-be-confirmed-by-the-owner)).
 
 ## Still open
 

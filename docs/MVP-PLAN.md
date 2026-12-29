@@ -215,11 +215,21 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-28): live.** The alert sender, the database and the app are online. A whole tournament was played in the browser on this computer, from creating it without a team to the winner. The owner tried it online the same day, and it worked (step 22 of [HOSTED-SETUP.md](HOSTED-SETUP.md#22-put-tournaments-online)). The rules, and parts 2 (M14) and 3 (M15), are in [TOURNAMENTS.md](TOURNAMENTS.md).
 
+## M14 — Tournaments, part 2: people
+
+- Helpers, such as referees, who write results on their own phone, each with their own link.
+- Who scored in each match, and the list of top scorers. The organiser chooses who sees the names.
+- Alerts for the captains who have an account, and for the helpers.
+
+**Done when:** a referee writes a score and the scorers on their own phone, and the captains who have an account get the alert.
+
+**Status (2026-12-29): built and tested on this computer, not online yet** (step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online)). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-2-step-by-step).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
-- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14. Part 3, entry fees and the matches inside each team, is M15.
+- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the matches inside each team, is M15.
 - **Later:** English, Google login, chat (never 😄).
 
 ## Decisions to make along the way (each has a default)

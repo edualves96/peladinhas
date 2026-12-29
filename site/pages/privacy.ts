@@ -42,9 +42,10 @@ ${updatedOn(UPDATED)}
 <p>Se as ligares, guardamos o endereço que o teu browser nos dá para as enviar. As notificações dentro da app apagam-se ao fim de 60 dias.</p>
 <h3>Torneios</h3>
 <p>A página de um torneio publicado é aberta a quem tiver o link: nome, campo, equipas, jogos e resultados. Pedimos aos motores de busca que não a mostrem. Quem recebe um convite vê o nome do organizador. Quem aceita sem conta deixa só o nome que escreve, e o organizador vê-o.</p>
+<p>Quem organiza pode escrever o nome ou o número de quem marca, e escolhe se toda a gente os vê na página. Se houver jogadores com menos de 18 anos, os nomes começam escondidos: só os vê quem organiza e quem ajuda com os resultados. Se ajudares num torneio, por exemplo como árbitro, o organizador vê o teu nome e os resultados que escreveste.</p>
 
 <h2>Se não tens conta</h2>
-<p>Alguém de uma equipa pode escrever o teu nome como convidado de um jogo, ou o da tua equipa num torneio. Se quiseres que o tiremos, escreve-nos. No <a href="/sorteio-de-equipas">sorteio de equipas</a>, os nomes ficam no teu browser e nunca chegam até nós.</p>
+<p>Alguém de uma equipa pode escrever o teu nome como convidado de um jogo. Num torneio, podem escrever o da tua equipa, ou o teu se marcares um golo. Quem organiza pode corrigir ou apagar o teu nome, mesmo depois de o torneio acabar. Se preferires, escreve-nos e tratamos disso. No <a href="/sorteio-de-equipas">sorteio de equipas</a>, os nomes ficam no teu browser e nunca chegam até nós.</p>
 
 <h2>O que fica no teu telemóvel ou computador</h2>
 <p>A sessão, para não entrares de cada vez, e uma cópia dos teus jogos, para a app abrir sem rede. É preciso para a app funcionar. Não há cookies de publicidade nem de estatística.</p>

@@ -350,3 +350,13 @@ Nothing changed in the database.
 3. ~~**Claude** puts the app online by merging `more-pages` into `main`.~~ Done on 2026-12-29.
 4. ~~**Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.~~ Done on 2026-12-29: all right.
 5. **You** ask Google to look at the new pages: in Search Console, write each address in the bar at the top and press **Request indexing**. The ones that matter are `https://5aside.site/` and `https://5aside.site/sorteio-de-equipas`. The sitemap brings the others.
+
+## 25. Put part 2 of the tournaments online
+
+**Not online yet.** It waits for the owner's yes. In this order: until step 4, the live app keeps working as it is. Rehearsed on this computer on 2026-12-29: today's app on the new database opens its lists, the tournament, the public page and the alerts, and saves a result without losing its scorers.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the five new alerts before there are any.
+2. **Claude** updates the live database (migration `20261229094205_tournament_people`).
+3. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people and tournaments as before.
+4. **Claude** puts the app online by merging `m14-tournament-people` into `main`. It has to come after the database, because it sends each result with its scorers. The privacy page's date (`UPDATED` in `site/pages/privacy.ts`) has to be the day it goes online.
+5. **You** try it with a second account: in a published tournament, open **Árbitros e ajudantes**, send yourself the link, and write a score with a scorer from that account. With a third one that accepted a team's invite, see the alert arrive.
