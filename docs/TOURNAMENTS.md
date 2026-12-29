@@ -144,7 +144,7 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 
 **The games inside a 5aside team (part 3)**
 - **One game for each day of the tournament,** not one for each match: people say "Vou" once for the day, even with three matches.
-- **Who chooses the team:** whoever accepted the invite, among the teams where they're captain or admin. The organiser doesn't, and isn't told which team it is. A 5aside team can only be one of the teams in each tournament.
+- **Who chooses the team:** whoever accepted the invite, among the teams where they're captain or admin. Someone who only plays in the team can't: the organiser sends a new invite, and the captain or the admin accepts it. The organiser doesn't choose, and isn't told which team it is. A 5aside team can only be one of the teams in each tournament.
 - **The day, the time and the place are the organiser's.** The captain and the admin choose the minimum of players (5 to start with), the price and the deadline (24 hours before). The next days start with the same minimum and deadline.
 - **Each day starts without a price,** because an entry fee is paid once. The captain can write there what the team splits, such as the entry.
 - **Answers stay** when a match is added or the day changes, as in any other game. The alert asks people to confirm.

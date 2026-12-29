@@ -27,9 +27,12 @@ function MyEntry({ tournament, entry, alone }: { tournament: TournamentSummary; 
   const linked = ['cancelled', 'stopped'].includes(tournament.state) ? null : entry.team
   // Each one can be only one of the teams here.
   const taken = new Set(tournament.entries?.map((x) => x.team?.id))
-  const mine = (teams ?? []).filter((team) => team.role.isStaff && !taken.has(team.id))
+  const run = (teams ?? []).filter((team) => team.role.isStaff)
+  const mine = run.filter((team) => !taken.has(team.id))
+  // Someone who only plays in a team can't put the games there. Offering a new team would leave them with two.
+  const choice = linked || !open || !teams ? null : mine.length > 0 ? 'link' : teams.length === 0 ? 'create' : run.length === 0 ? 'ask' : null
   const busy = !online || link.isPending
-  if (!linked && !open && !entry.cents && !entry.paid) return null
+  if (!linked && !choice && !entry.cents && !entry.paid) return null
   return (
     <section aria-label={t('tournament.entry.label', { team: entry.name })} className="-mt-1 mb-1 flex flex-col gap-2.5 rounded-xl border border-line bg-surface-2 p-3">
       {!alone && <h3 className="m-0 break-words text-[15px] font-semibold leading-snug">{entry.name}</h3>}
@@ -45,11 +48,10 @@ function MyEntry({ tournament, entry, alone }: { tournament: TournamentSummary; 
           )}
         </div>
       ) : (
-        open &&
-        teams && (
+        choice && (
           <>
-            <p className="m-0 text-[13px] leading-snug text-soft">{t(mine.length > 0 ? 'tournament.entry.linkText' : 'tournament.entry.createText')}</p>
-            {mine.length > 0 ? (
+            <p className="m-0 text-[13px] leading-snug text-soft">{t(`tournament.entry.${choice}Text`)}</p>
+            {choice === 'link' && (
               <div className="flex flex-wrap gap-2">
                 {mine.map((team) => (
                   <SecondaryButton key={team.id} type="button" disabled={busy} onClick={() => link.mutate(team.id)} className="max-w-full px-4 leading-tight">
@@ -57,13 +59,14 @@ function MyEntry({ tournament, entry, alone }: { tournament: TournamentSummary; 
                   </SecondaryButton>
                 ))}
               </div>
-            ) : (
+            )}
+            {choice === 'create' && (
               <Link to="/equipa/nova" className="flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
                 <IconPlus size={16} />
                 {t('noTeam.create')}
               </Link>
             )}
-            <NeedsOnline />
+            {choice === 'link' && <NeedsOnline />}
           </>
         )
       )}

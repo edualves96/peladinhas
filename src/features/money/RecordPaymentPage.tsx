@@ -80,12 +80,12 @@ function RecordForm({ game, role, checking, retry }: { game: GameVM; role: Role;
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <div>
         <h1 className="m-0 font-display text-[30px] font-bold leading-[1.05]">{t('money.pitch', { when: longDate(game.startsAt).toLowerCase() })}</h1>
-        <div className="mt-1.5 text-[13px] text-muted">{[t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training'), time(game.startsAt), game.venue.name].join(' · ')}</div>
+        <div className="mt-1.5 text-[13px] text-muted">{[game.tournament?.name ?? t(game.kind === 'game' ? 'teamHome.game' : 'teamHome.training'), time(game.startsAt), game.venue.name].join(' · ')}</div>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-end gap-3">
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('recordPayment.price')}
+          {t(game.tournament ? 'tournament.day.price' : 'recordPayment.price')}
           <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} autoComplete="off" />
         </label>
         {role.isStaff ? (

@@ -1701,6 +1701,7 @@
       "paidOnly": "Inscrição paga",
       "linkText": "Queres os jogos na tua equipa da 5aside? Cada jogador diz se vai e recebe os lembretes.",
       "createText": "Com a tua equipa na 5aside, os jogos aparecem lá: cada jogador diz se vai e recebe os lembretes.",
+      "askText": "Só o capitão ou o admin podem pôr os jogos na equipa. Pede a quem organiza um convite novo, para um deles o aceitar.",
       "linkTo": "Pôr na equipa {{team}}",
       "linked": "Os jogos estão na equipa {{team}}.",
       "linkedWait": "Quando o torneio for publicado, os jogos aparecem na equipa {{team}}.",
