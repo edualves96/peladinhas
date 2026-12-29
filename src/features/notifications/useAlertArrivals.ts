@@ -27,7 +27,10 @@ export function useAlertArrivals(userId: string) {
   useEffect(() => {
     const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
     const listen = (event: MessageEvent<{ type?: string; path?: string } | null>) => {
-      if (event.data?.type === 'alert') void queryClient.invalidateQueries({ queryKey: ['app'] })
+      if (event.data?.type === 'alert') {
+        void queryClient.invalidateQueries({ queryKey: ['app'] })
+        void queryClient.invalidateQueries({ queryKey: ['tournament'] })
+      }
       if (event.data?.type === 'open' && event.data.path?.startsWith('/')) router.history.push(event.data.path)
     }
     worker?.addEventListener('message', listen)

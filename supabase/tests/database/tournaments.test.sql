@@ -533,7 +533,7 @@ select pg_temp.visitor();
 select is(public.tournament_page(pg_temp.code('a')) ->> 'name', 'Taça da Ana', 'anyone with the link sees it');
 select is(public.tournament_page(lower(pg_temp.code('a'))) ->> 'state', 'live', 'in small letters too');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.tournament_page(pg_temp.code('a'))) k),
-  array['address', 'code', 'format', 'group_count', 'last_day', 'matches', 'name', 'podium', 'prizes', 'revision', 'starts_on', 'state', 'table', 'teams', 'through', 'venue'], 'exactly this is public');
+  array['address', 'code', 'format', 'group_count', 'last_day', 'matches', 'name', 'podium', 'prizes', 'revision', 'scorers', 'starts_on', 'state', 'table', 'teams', 'through', 'venue'], 'exactly this is public');
 select is((select array_agg(distinct k order by k) from jsonb_array_elements(public.tournament_page(pg_temp.code('a')) -> 'teams') x, jsonb_object_keys(x) k), array['group', 'id', 'left', 'name'], 'and this about each team');
 select unalike(public.tournament_page(pg_temp.code('a'))::text, '%' || v || '%', 'it never shows ' || what)
   from (values ('who accepted', 'Carla'), ('an email', 'test.local'), ('the organiser''s name', '"Ana"'), ('an invite''s link', pg_temp.invite('a', 'Leões FC'))) x (what, v);

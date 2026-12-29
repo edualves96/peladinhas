@@ -81,5 +81,9 @@ function Alert({ alert, isNew }: { alert: AlertVM; isNew: boolean }) {
   // A Gestor isn't in the team, so theirs opens in the dashboard.
   if (alert.planTeamId && alert.type === 'plan_requested') return <Link to="/gestor/equipas/$teamId" params={{ teamId: alert.planTeamId }} {...link} />
   if (alert.planTeamId) return <Link to="/plano/$teamId" params={{ teamId: alert.planTeamId }} {...link} />
+  if (alert.tournament && alert.type === 'tournament_requested') return <Link to="/gestor/torneios/$id" params={{ id: alert.tournament }} {...link} />
+  // A captain's opens the page everyone sees. The organiser's and a helper's, where they write.
+  if (alert.page) return <Link to="/torneio/$code" params={{ code: alert.page }} {...link} />
+  if (alert.tournament) return <Link to="/torneios/$id" params={{ id: alert.tournament }} {...link} />
   return <div className={look}>{content}</div>
 }

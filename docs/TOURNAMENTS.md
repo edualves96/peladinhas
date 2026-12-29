@@ -8,7 +8,10 @@ Version 4 of the app, in three parts:
 | 2. People | M14 | Scorers, helpers who write results (such as referees), and alerts |
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
 
-**Status (2026-12-28): part 1 is live.** The owner tried it there the same day, and it worked. Parts 2 and 3 aren't started.
+**Status:**
+- **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
+- **Part 2 is built and tested on this computer** (2026-12-29), and waits for the owner's yes to go online: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online).
+- **Part 3** isn't started.
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -51,6 +54,15 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 7. The public page opens at 5aside.site/torneio/…: matches, tables, knockout and prizes.
 8. On the day, the organiser writes each score on the phone. The tables update, and winners move to the next round by themselves.
 
+## Part 2, step by step
+
+1. When creating a tournament, the organiser says whether there will be players under 18: **Não**, **Sim** or **Não sei**. Only "Não" starts with the scorers' names visible to everyone.
+2. In **Árbitros e ajudantes** they type a person's name, such as "Rui (árbitro)", and send them a personal link by WhatsApp.
+3. That person opens the link, logs in or creates an account, and taps **Aceitar e ajudar**. The tournament shows in Torneios, under "Em que ajudo".
+4. When the tournament is published, the helper taps a match and writes the score and who scored. Giving someone a goal raises the score by itself.
+5. The captains of the two teams get the alert, if they kept the tournament in their account. The tables, the knockout and the **Marcadores** list update.
+6. In **Marcadores** the organiser chooses who sees the names, corrects a name in every match at once, or takes it out.
+
 ## Details filled in while planning and building (to be confirmed by the owner)
 
 **Before and after publishing**
@@ -85,6 +97,36 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 - **It also opens without signal,** as it was the last time.
 - **Scorers (part 2):** only the names the organiser or a helper writes. If there are players under 18, the names start hidden.
 
+**Helpers (part 2)**
+- **Each helper has their own link,** which works once and needs an account. That way the organiser knows who wrote each result, and can take one person out without changing the others' links. Up to 10 per tournament.
+- **They only write results and scorers.** They don't see the teams' invites, the other helpers, or anything about money, and can't change times, teams, prizes or who sees the names.
+- **They can be invited before publishing,** but can only write after it.
+- **Who wrote it:** each result says so, only to the organiser.
+- **Leaving or being taken out** stops it at once. The results they wrote stay.
+
+**Scorers (part 2)**
+- **They're optional.** A name or a shirt number, up to 40 letters. Goals without a scorer stay without one, because an own goal has no scorer here. Goals in a penalty shoot-out don't count, and neither do those of a 3–0 for not showing up.
+- **They can't add up to more goals than the score.**
+- **Hidden means hidden:** the database doesn't send the names to the public page. Only the organiser and the helpers see them.
+- **Tournaments from before part 2 start hidden,** because nobody was asked about players under 18. So does one whose organiser deleted their account.
+- **Names can still be hidden, corrected or taken out after the tournament ends,** for as long as the page is up. Someone who doesn't want to be there only has to ask the organiser. The goals stay.
+- **The same person** is whoever has the same name in the same team, whatever the capitals. Two people called Rui in one team need something else, like "Rui C.".
+
+**Alerts (part 2)**
+
+| When | Who gets it | If they have no notifications |
+|---|---|---|
+| The matches are set, or set again (once it's published) | Captains with an account, and helpers | Only in the app |
+| A match changes time or pitch | The two captains | Email, only if it's within 24 hours |
+| A result is written or corrected | The two captains | Only in the app |
+| The tournament is cancelled, or is back on | Captains with an account, and helpers | Email |
+
+- **A captain with an account** is someone who accepted an invite and kept the tournament. Accepting without an account still works, but gives no alerts.
+- **Whoever did it** doesn't get the alert about it.
+- **Alerts never say who scored,** because the names may be hidden.
+- **They wait for the morning,** like the others (23:00 to 09:00), except when a tournament is cancelled and its next match is early that day.
+- **Results never go by email:** a day with 24 matches would use up the free 100 emails a day.
+
 **For the Gestores**
 - **The record of every tournament:** name, organiser and their email, place, dates, format, teams, whether it's a draft, published, finished or cancelled, how much was paid and when, and who won. It stays after the tournament or the organiser's account is deleted, without the email in that last case.
 - **Never in it:** which teams have paid the organiser. Gestores don't see who owes whom in teams either.
@@ -107,7 +149,9 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **The public page and the invite are outside the login** (`isPublic` in `RootLayout.tsx`), with their own frame.
 - **Many people watching at once** is new for this app. The page says which version it already has, and the database answers "the same" in 14 bytes unless something changed. Measured on 2026-12-28 on this computer, with 32 teams and 64 matches: a whole page is 34 KB (4.5 KB compressed) and takes the database 9 ms, "the same" takes 0.2 ms, and it answers hundreds of whole pages a second. 500 open pages ask for about 17 a second. The free Supabase server is smaller than this computer, so it's worth watching on the first big day. If it's ever too much, Cloudflare can keep each page for some seconds.
 - **Two people writing the same result:** saving says which version was on the screen, as with matches between teams.
-- **The code** is downloaded apart from the rest of the app (`TournamentArea`, 13 KB compressed), and kept for when there's no signal.
+- **Scorers and helpers** have their own tables, `private.tournament_scorers` and `private.tournament_helpers`. Saving a result sends its scorers with it. An app that hasn't updated doesn't send any, and the ones already there stay.
+- **Hidden scorers:** `tournament_page()` answers `scorers: null`. `tournaments.scorers_public` is empty until the organiser says, and empty counts as hidden.
+- **The code** is downloaded apart from the rest of the app (`TournamentArea`), and kept for when there's no signal.
 - **The demo** doesn't get tournaments, like matches between teams.
 
 ## When each part is done

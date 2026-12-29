@@ -39,6 +39,7 @@ export async function previewOf(path: string, ask: Ask): Promise<Preview | null>
   const [, section, first, second] = path.split('/')
   if (section === 'convite') return { title: 'Convite para uma equipa na 5aside', text: 'Abre o link para entrares: vês os jogos, respondes se vais e sabes quanto te cabe do campo.' }
   if (section === 'desafio') return { title: 'Desafio para um jogo na 5aside', text: 'Outra equipa quer jogar contra a tua. Abre o link para veres o dia, a hora e o campo, e responderes.' }
+  if (section === 'ajudar') return { title: 'Convite para ajudar num torneio na 5aside', text: 'Abre o link para escreveres os resultados e quem marcou, no telemóvel. Entras com a tua conta, ou crias uma.' }
   if (section !== 'torneio') return null
 
   if (first === 'equipa') {

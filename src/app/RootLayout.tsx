@@ -25,6 +25,7 @@ export function RootLayout() {
       if (pathname.startsWith('/convite/')) return 'login.invited'
       if (pathname.startsWith('/desafio/') || (pathname === '/equipa/nova' && 'desafio' in search)) return 'login.challenged'
       if (pathname === '/torneios' && 'convite' in search) return 'login.tournament'
+      if (pathname.startsWith('/ajudar/')) return 'login.helper'
       return pathname.startsWith('/plano/') && 'pagamento' in search ? 'plan.returned' : null
     },
   })
@@ -36,8 +37,18 @@ export function RootLayout() {
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
-      {isPublic ? <Outlet /> : loading ? <Splash /> : session ? <SignedIn userId={session.user.id} accessToken={session.access_token} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={hint ? () => <LoginHint text={hint} /> : undefined} />}
+      {isPublic ? <PublicPage userId={session?.user.id} /> : loading ? <Splash /> : session ? <SignedIn userId={session.user.id} accessToken={session.access_token} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={hint ? () => <LoginHint text={hint} /> : undefined} />}
     </div>
+  )
+}
+
+/** For everyone. Someone who's logged in also gets their alerts here: a captain's open this very page. */
+function PublicPage({ userId }: { userId: string | undefined }) {
+  return (
+    <>
+      {userId && <Alerts userId={userId} />}
+      <Outlet />
+    </>
   )
 }
 
@@ -87,7 +98,7 @@ function Alerts({ userId }: { userId: string }) {
  * An invite or a challenge, which is waiting right after the login. Or back from paying for the plan: a phone may open that in
  * its browser, where they were never logged in, and it has to be clear that the payment is safe.
  */
-function LoginHint({ text }: { text: 'login.invited' | 'login.challenged' | 'login.tournament' | 'plan.returned' }) {
+function LoginHint({ text }: { text: 'login.invited' | 'login.challenged' | 'login.tournament' | 'login.helper' | 'plan.returned' }) {
   const { t } = useTranslation()
   return <p className="m-0 rounded-xl border border-accent bg-surface-2 px-3.5 py-3 text-center text-sm font-semibold text-ink">{t(text)}</p>
 }

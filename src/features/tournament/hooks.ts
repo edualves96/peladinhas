@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMyTournament, getMyTournaments, getTournamentInvite, getTournamentPage } from '@/data/liveTournaments'
+import { getHelperInvite, getMyTournament, getMyTournaments, getTournamentInvite, getTournamentPage } from '@/data/liveTournaments'
 import { useUserKey, withoutRefused } from '@/data/queries'
 import { isPlayed, type TournamentVM } from '@/data/tournaments'
 import { queryClient } from '@/lib/queryClient'
@@ -40,7 +40,13 @@ export const useMyTournaments = () => {
   return useQuery({ queryKey: [...key, 'tournaments'], retry: false, queryFn: getMyTournaments })
 }
 
-/** One that I organise. */
+/** A helper's link. Only for someone logged in. */
+export const useHelperInvite = (code: string) => {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ queryKey: [...key, 'helper-invite', code], retry: false, queryFn: () => getHelperInvite(code) }))
+}
+
+/** One that I organise, or help with. */
 export const useMyTournament = (id: string) => {
   const key = useUserKey()
   return withoutRefused(useQuery({ queryKey: [...key, 'tournament', id], retry: false, refetchInterval: 60_000, queryFn: () => getMyTournament(id) }))

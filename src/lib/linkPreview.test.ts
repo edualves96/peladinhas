@@ -36,6 +36,7 @@ describe('the preview of a link', () => {
     const ask = vi.fn(async () => null)
     expect((await previewOf('/convite/abc', ask))?.title).toBe('Convite para uma equipa na 5aside')
     expect((await previewOf('/desafio/abc', ask))?.title).toBe('Desafio para um jogo na 5aside')
+    expect((await previewOf('/ajudar/abc', ask))?.title).toBe('Convite para ajudar num torneio na 5aside')
     expect(ask).not.toHaveBeenCalled()
   })
 })

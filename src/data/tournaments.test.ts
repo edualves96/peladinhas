@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fits, knockoutRounds, matchCount, placesFrom, teamNames, tournamentCents, tournamentInviteIn, winnerOf, type TournamentMatchVM } from './tournaments'
+import { fits, goalsIn, knockoutRounds, matchCount, placesFrom, teamNames, topScorers, tournamentCents, tournamentInviteIn, winnerOf, withGoal, type TournamentMatchVM } from './tournaments'
 
 const match = (over: Partial<TournamentMatchVM>): TournamentMatchVM => ({
   id: 'm', number: 1, stage: 'knockout', round: 2, group: null, home: 'a', away: 'b', homeFrom: null, awayFrom: null, startsAt: '2027-02-07T10:00:00Z', pitch: 1,
@@ -58,4 +58,29 @@ it('puts the knockout in order, with the third place after the final', () => {
 it('finds an invite in what someone pasted', () => {
   expect(tournamentInviteIn('Convite para a equipa: https://5aside.site/torneio/equipa/ABCD2345EFGH')).toBe('ABCD2345EFGH')
   expect(tournamentInviteIn('https://5aside.site/torneio/ABCD2345EFGH')).toBeNull()
+})
+
+describe('who scored', () => {
+  const matches = [match({ number: 1, home: 'a', away: 'b' }), match({ number: 2, home: 'c', away: 'a' })]
+  it('adds up each person of each team, whichever side they played on', () => {
+    const scorers = [
+      { match: 1, side: 'home', name: 'Rui', goals: 2 },
+      { match: 1, side: 'away', name: 'Rui', goals: 1 },
+      { match: 2, side: 'away', name: 'rui', goals: 1 },
+      { match: 2, side: 'home', name: 'Ávila', goals: 1 },
+    ] as const
+    expect(topScorers({ matches, scorers: [...scorers] })).toEqual([
+      { team: 'a', name: 'Rui', goals: 3, place: 1 },
+      { team: 'c', name: 'Ávila', goals: 1, place: 2 },
+      { team: 'b', name: 'Rui', goals: 1, place: 2 },
+    ])
+  })
+  it('has nothing to say when the names are hidden, or the copy is from before they existed', () => {
+    expect(topScorers({ matches, scorers: null })).toEqual([])
+    expect(topScorers({ matches })).toEqual([])
+  })
+  it('gives a goal to someone already in the list, however they were written', () => {
+    expect(withGoal(withGoal([{ name: 'Rui', goals: 1 }], 'RUI'), '7')).toEqual([{ name: 'Rui', goals: 2 }, { name: '7', goals: 1 }])
+    expect(goalsIn([{ name: 'Rui', goals: 2 }, { name: '7', goals: 1 }])).toBe(3)
+  })
 })

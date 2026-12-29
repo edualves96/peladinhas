@@ -334,7 +334,9 @@ Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH
 
 ## 24. Put the draw, the contact, the privacy and the sponsors pages online
 
-Nothing changes in the database. Step 1 comes first: a contact that doesn't work is worse than none.
+**Online since 2026-12-29.** Steps 1 to 4 are done. What's left: step 5. The login codes still arrive in the inbox after the domain got its new mail records (checked by the owner the same day).
+
+Nothing changed in the database.
 
 1. **You** make `contacto@5aside.site` arrive in your inbox, for free, in the Cloudflare account that has 5aside.site ([Cloudflare's guide](https://developers.cloudflare.com/email-service/get-started/route-emails/)):
    - Open **Compute → Email Service → Email Routing**. Not Email Sending: Resend does that already.
@@ -345,6 +347,16 @@ Nothing changes in the database. Step 1 comes first: a contact that doesn't work
    - Log in to 5aside once with a new code, to be sure the app's own emails still arrive.
    - When you answer a message, the person sees the address you answer from. If you don't want it to be your personal one, use another inbox as the destination.
 2. ~~**You** tell Claude the name for the privacy page.~~ Done on 2026-12-29: "5aside Team".
-3. **Claude** puts the app online by merging `more-pages` into `main`.
-4. **Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.
+3. ~~**Claude** puts the app online by merging `more-pages` into `main`.~~ Done on 2026-12-29.
+4. ~~**Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.~~ Done on 2026-12-29: all right.
 5. **You** ask Google to look at the new pages: in Search Console, write each address in the bar at the top and press **Request indexing**. The ones that matter are `https://5aside.site/` and `https://5aside.site/sorteio-de-equipas`. The sitemap brings the others.
+
+## 25. Put part 2 of the tournaments online
+
+**Not online yet.** It waits for the owner's yes. In this order: until step 4, the live app keeps working as it is. Rehearsed on this computer on 2026-12-29: today's app on the new database opens its lists, the tournament, the public page and the alerts, and saves a result without losing its scorers.
+
+1. **Claude** updates the sender, `send-notifications`, so it knows the five new alerts before there are any.
+2. **Claude** updates the live database (migration `20261229094205_tournament_people`).
+3. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people and tournaments as before.
+4. **Claude** puts the app online by merging `m14-tournament-people` into `main`. It has to come after the database, because it sends each result with its scorers. The privacy page's date (`UPDATED` in `site/pages/privacy.ts`) has to be the day it goes online.
+5. **You** try it with a second account: in a published tournament, open **Árbitros e ajudantes**, send yourself the link, and write a score with a scorer from that account. With a third one that accepted a team's invite, see the alert arrive.

@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { done, must } from './live'
 import { RefusedError } from './teams'
-import type { MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
+import type { HelperInviteVM, MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
 
 // Tournaments, from the real database. The first three work without an account.
 
@@ -51,8 +51,9 @@ export async function getMyTournament(id: string): Promise<MyTournamentVM> {
   }
 }
 
-export const createTournament = async ({ name, venue, address, startsOn, format, adult }: TournamentDetails & { format: TournamentFormat; adult: boolean }) =>
-  must(await supabase.rpc('create_tournament', { p_name: name, p_venue: venue, p_address: address, p_starts_on: startsOn, p_format: format, p_adult: adult }))
+/** showScorers: whether everyone sees the names of who scores. It can change later. */
+export const createTournament = async ({ name, venue, address, startsOn, format, adult, showScorers }: TournamentDetails & { format: TournamentFormat; adult: boolean; showScorers: boolean }) =>
+  must(await supabase.rpc('create_tournament', { p_name: name, p_venue: venue, p_address: address, p_starts_on: startsOn, p_format: format, p_adult: adult, p_show_scorers: showScorers }))
 
 export const updateTournament = async (id: string, { name, venue, address, startsOn }: TournamentDetails) =>
   done(await supabase.rpc('update_tournament', { p_id: id, p_name: name, p_venue: venue, p_address: address, p_starts_on: startsOn }))
@@ -95,7 +96,7 @@ export const withdrawTeam = async (teamId: string, left: boolean) => done(await 
 export const moveMatch = async (matchId: string, date: string, time: string, pitch: number) =>
   done(await supabase.rpc('move_tournament_match', { p_match_id: matchId, p_date: date, p_time: time, p_pitch: pitch }))
 
-export const saveTournamentResult = async (matchId: string, { home, away, homePens, awayPens, noShow, version }: TournamentResultInput) =>
+export const saveTournamentResult = async (matchId: string, { home, away, homePens, awayPens, noShow, scorers, version }: TournamentResultInput) =>
   done(
     await supabase.rpc('save_tournament_result', {
       p_match_id: matchId,
@@ -105,6 +106,22 @@ export const saveTournamentResult = async (matchId: string, { home, away, homePe
       p_home_pens: homePens ?? undefined,
       p_away_pens: awayPens ?? undefined,
       p_no_show: noShow ?? undefined,
+      p_scorers: scorers.map(({ side, name, goals }) => ({ side, name, goals })),
     }),
   )
 export const clearTournamentResult = async (matchId: string, version: number) => done(await supabase.rpc('clear_tournament_result', { p_match_id: matchId, p_version: version }))
+
+export const showScorers = async (id: string, show: boolean) => done(await supabase.rpc('show_tournament_scorers', { p_id: id, p_show: show }))
+/** Corrects a name in all of a team's matches. An empty one takes it out: the goals stay, without a name. */
+export const renameScorer = async (teamId: string, name: string, newName: string) => done(await supabase.rpc('rename_tournament_scorer', { p_team_id: teamId, p_name: name, p_new_name: newName }))
+
+export const addHelper = async (id: string, name: string) => done(await supabase.rpc('add_tournament_helper', { p_id: id, p_name: name }))
+export const removeHelper = async (helperId: string) => done(await supabase.rpc('remove_tournament_helper', { p_helper_id: helperId }))
+export const acceptHelp = async (code: string) => must(await supabase.rpc('accept_tournament_help', { p_code: code }))
+export const stopHelping = async (id: string) => done(await supabase.rpc('leave_tournament_help', { p_id: id }))
+
+export async function getHelperInvite(code: string): Promise<HelperInviteVM> {
+  const row = must(await supabase.rpc('tournament_helper_invite', { p_code: code })) as object | null
+  if (!row) throw new RefusedError('helper_invite_not_found')
+  return camel<HelperInviteVM>(row)
+}

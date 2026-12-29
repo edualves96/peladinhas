@@ -24,7 +24,7 @@ export const SIZES: [number, string, number, number, number][] = [
   [32, '8 grupos de 4', 64, 64, 33],
 ]
 
-const UPDATED = '2026-12-28'
+const UPDATED = '2026-12-29'
 
 export const tournament: Page = {
   path: '/organizar-torneio-futebol-5',
@@ -86,7 +86,8 @@ ${SIZES.map(([teams, format, matches, one, two]) => `<tr><td>${teams}</td><td>${
 <ul>
 <li>Liga, eliminatórias, ou grupos e eliminatórias, com 2 a 32 equipas.</li>
 <li>Um link de convite para cada equipa, que se aceita sem criar conta.</li>
-<li>Uma página com jogos, resultados, classificação e prémios, que se abre sem conta.</li>
+<li>Uma página com jogos, resultados, classificação, marcadores e prémios, que se abre sem conta.</li>
+<li>Os árbitros também podem escrever os resultados e quem marcou, no telemóvel deles. Tu escolhes se os nomes ficam à vista de todos.</li>
 </ul>
 <p>${PRICE}</p>
 ${start('Criar um torneio', '/torneios')}
@@ -99,7 +100,7 @@ ${image('torneio', 'Página de um torneio na 5aside, com os jogos, os resultados
     { q: 'Quantos jogos tem um torneio com 8 equipas?', a: 'Com 2 grupos de 4, meias-finais, final e jogo do 3.º lugar, são 16 jogos. Só com eliminatórias são 8. Numa liga, em que todos jogam contra todos, são 28.' },
     { q: 'E se o número de equipas for ímpar?', a: 'Numa liga ou num grupo, descansa uma equipa em cada jornada. Em eliminatórias, algumas equipas passam à frente da primeira fase, por sorteio.' },
     { q: 'Quanto deve durar cada jogo?', a: 'Entre 20 e 30 minutos funciona bem num torneio de um dia. Com jogos de 20 minutos, 8 equipas em 2 grupos acabam em menos de 7 horas num só campo.' },
-    { q: 'As equipas precisam de conta na 5aside?', a: 'Não. Cada equipa aceita o convite com um toque e um nome, e qualquer pessoa com o link vê a página do torneio. Só quem organiza precisa de conta.' },
+    { q: 'As equipas precisam de conta na 5aside?', a: 'Não. Cada equipa aceita o convite com um toque e um nome, e qualquer pessoa com o link vê a página do torneio. Só precisa de conta quem organiza ou escreve resultados.' },
     { q: 'Os jogadores pagam a inscrição na 5aside?', a: 'Não. As equipas pagam a quem organiza, como combinarem. A 5aside nunca recebe esse dinheiro.' },
   ],
 }

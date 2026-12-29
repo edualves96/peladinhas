@@ -27,7 +27,8 @@ export function TournamentsPage({ invite }: { invite?: string }) {
   if (!query.data) return <LoadingScreen query={query} />
   const lists = [
     { label: t('tournament.mine'), list: query.data.filter((x) => x.mine) },
-    { label: t('tournament.playing'), list: query.data.filter((x) => !x.mine) },
+    { label: t('tournament.helping'), list: query.data.filter((x) => !x.mine && x.helper) },
+    { label: t('tournament.playing'), list: query.data.filter((x) => !x.mine && !x.helper) },
   ]
   return (
     <TabScreen

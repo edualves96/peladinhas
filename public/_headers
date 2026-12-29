@@ -16,6 +16,8 @@
 
 # The app's own screens, and the links that are only for whoever has them, stay out of Google.
 # src/worker.ts says the same to whoever isn't a browser. The list is in src/lib/addresses.ts.
+/ajudar*
+  X-Robots-Tag: noindex
 /convite*
   X-Robots-Tag: noindex
 /desafio*

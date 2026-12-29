@@ -39,6 +39,9 @@ export function sideText(t: TFunction, names: ReadonlyMap<string, string>, team:
 
 export const namesOf = ({ teams }: Pick<TournamentVM, 'teams'>): ReadonlyMap<string, string> => new Map(teams.map((team) => [team.id, team.name]))
 
+/** "Rui", or "N.º 7" when all that whoever wrote it knew was the shirt number. */
+export const scorerText = (t: TFunction, name: string) => (/^\d+$/.test(name) ? t('tournament.shirt', { number: name }) : name)
+
 /** "2 (4)", with the penalties. */
 export const goalsText = (goals: number | null, pens: number | null) => (goals === null ? '' : pens === null ? String(goals) : `${goals} (${pens})`)
 

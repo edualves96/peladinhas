@@ -126,7 +126,7 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | `private.blocked_teams` (M12) | `team_id`, `blocked_team_id` | Neither one finds the other. Only the team that blocked knows |
 | `private.staff_phones` (M12) | `team_id`, `user_id`, `phone` | Each captain's and admin's own number. Deleted when they stop being one |
 
-### Tournaments (M13)
+### Tournaments (M13 and M14)
 
 All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-built).
 
@@ -135,6 +135,8 @@ All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-bui
 | `private.tournaments` | `organiser_id`, `organiser_name`, `code`, `name`, `format`, `prizes`, `places`, `published_at`, `cancelled_at`, `stopped_at`, `deleted_at`, `revision` | Never really deleted: it's also the Gestores' record. `revision` goes up with every change, for the public page |
 | `private.tournament_teams` | `tournament_id`, `name`, `code`, `seat`, `group_no`, `accepted_at`, `accepted_by`, `user_id`, `withdrawn_at`, `tie_rank` | One row per team, on 5aside or not. `tie_rank` is the organiser's choice when teams are level in everything |
 | `private.tournament_matches` | `number`, `stage`, `round`, `home_id`, `away_id`, `home_from`, `away_from`, `starts_at`, `pitch`, goals, penalties, `no_show`, `version` | `home_from` and `away_from` say where a team comes from: "winner of match 7", "first of group A". Tables are never stored |
+| `private.tournament_scorers` | `match_id`, `team_id`, `name`, `goals` | A name or a shirt number, as it was written. `tournaments.scorers_public` says if everyone sees them |
+| `private.tournament_helpers` | `tournament_id`, `name`, `code`, `user_id`, `joined_at` | Who writes results besides the organiser. One link per person |
 | `private.tournament_requests` | `tournament_id`, `places`, `closed_at` | What organisers asked for while they can't pay online |
 | `private.tournament_payments` | `tournament_id`, `places`, `amount_cents`, `refunded_cents` | Apart from the plans' payments |
 
@@ -170,7 +172,9 @@ All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-bui
 | See the app's numbers, every team with its admin's email, and activate or end plans | Gestores |
 | Choose the Gestores | The owner of the app |
 | Create a tournament | Anyone with an account who says they're 18 or older |
-| Change a tournament, write its results | Its organiser, for 6 months from publishing |
+| Change a tournament | Its organiser, for 6 months from publishing |
+| Write its results and scorers | Its organiser and the helpers they chose, for the same 6 months |
+| Hide, correct or take out the scorers' names | Its organiser, even after it ends |
 | See a published tournament, open and accept an invite | Anyone with the link, without an account |
 | See every tournament there ever was, publish one or take it off the air | Gestores |
 

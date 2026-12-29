@@ -7,14 +7,15 @@ import { IconCheck, IconChevron } from '@/components/icons'
 import { SecondaryButton } from '@/components/ui'
 import { orderLevelTeams } from '@/data/liveTournaments'
 import { useReadAlerts } from '@/data/queries'
-import { isOpenTournament, isPlayed, isWritable, tournamentCents, tournamentLink, type MyTournamentVM } from '@/data/tournaments'
+import { isHelper, isOpenTournament, isPlayed, isWritable, topScorers, tournamentCents, tournamentLink, type MyTournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
+import { HelperView } from './HelpersPages'
 import { useMyTournament, useTournamentAction } from './hooks'
 import { LinkButtons, MatchDays, Prizes } from './parts'
 import { dayText, daysText, namesOf } from './text'
 
-/** One tournament of mine: how it stands, and what there is to do. */
+/** One tournament of mine: how it stands, and what there is to do. For a helper, the matches to write. */
 export function TournamentPage({ id }: { id: string }) {
   const { t } = useTranslation()
   const query = useMyTournament(id)
@@ -27,6 +28,12 @@ export function TournamentPage({ id }: { id: string }) {
       <BackIcon />
     </Link>
   )
+  if (isHelper(tournament))
+    return (
+      <DetailScreen header={<PageHeader title={t('tournament.one')} back={back} />}>
+        <HelperView tournament={tournament} />
+      </DetailScreen>
+    )
   const edit = (
     <Link to="/torneios/$id/editar" params={{ id }} className="flex h-11 items-center px-3 text-sm font-semibold text-accent hover:text-accent-hover">
       {t('tournament.editShort')}
@@ -53,7 +60,7 @@ export function TournamentPage({ id }: { id: string }) {
         </Panel>
       )}
       {isWritable(state) && <ToWrite tournament={tournament} />}
-      {isOpenTournament(state) && <Steps tournament={tournament} />}
+      <Steps tournament={tournament} />
     </DetailScreen>
   )
 }
@@ -81,10 +88,11 @@ function ToWrite({ tournament }: { tournament: MyTournamentVM }) {
   )
 }
 
-/** Teams, matches, prizes and publishing, with what's done and what's missing in each. */
+/** Teams, matches, prizes, who helps, who scored and publishing, with what's done and what's missing in each. Once it's over only the people are left, because the page stays up: the names can still be hidden, and a helper sent away. */
 function Steps({ tournament }: { tournament: MyTournamentVM }) {
   const { t } = useTranslation()
-  const { id, teams, invites, matches, prizes, code, places, request } = tournament
+  const { id, teams, invites, matches, prizes, code, places, request, state, helpers = [], scorersPublic = null } = tournament
+  const open = isOpenTournament(state)
   const sure = teams.filter((team) => invites[team.id]?.acceptedBy || invites[team.id]?.confirmed).length
   const step = (to: LinkProps['to'] & string, done: boolean, title: string, text: ReactNode) => (
     <li>
@@ -107,12 +115,28 @@ function Steps({ tournament }: { tournament: MyTournamentVM }) {
     : request
       ? t('tournament.step.asked', { amount: euros(request.cents) })
       : t('tournament.step.publish', { amount: euros(tournamentCents(size)), places: size + (size % 2) })
+  const scorers = topScorers(tournament).length
+  const scorersStep = [t(scorersPublic === null ? 'tournament.step.scorersUnsaid' : scorersPublic ? 'tournament.step.scorersShown' : 'tournament.step.scorersHidden'), scorers > 0 && t('tournament.step.scorerCount', { count: scorers })].filter(Boolean).join(' · ')
+  const joined = helpers.filter((h) => h.account).length
+  const people = (
+    <>
+      {(open || helpers.length > 0) && step('/torneios/$id/ajudantes', joined > 0, t('tournament.step.helpers'), helpers.length > 0 ? [t('tournament.helperCount', { count: helpers.length }), t('tournament.step.joined', { count: joined })].join(' · ') : t('tournament.step.helpersText'))}
+      {step('/torneios/$id/marcadores', scorersPublic !== null, t('tournament.scorers'), scorersStep)}
+    </>
+  )
+  if (!open)
+    return state === 'deleted' ? null : (
+      <section aria-label={t('tournament.steps')}>
+        <ol className="m-0 flex list-none flex-col gap-2 p-0">{people}</ol>
+      </section>
+    )
   return (
     <section aria-label={t('tournament.steps')}>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         {step('/torneios/$id/equipas', teams.length >= 2 && sure === teams.length, t('tournament.step.teams'), teamsText)}
         {step('/torneios/$id/jogos', matches.length > 0, t(matches.length > 0 ? 'tournament.step.matches' : 'tournament.step.draw'), matchesText)}
         {step('/torneios/$id/premios', given > 0, t('tournament.step.prizes'), given > 0 ? t('tournament.step.prizeCount', { count: given }) : t('tournament.step.optional'))}
+        {people}
         {step('/torneios/$id/publicar', !!code, t(code ? 'tournament.step.publishedTitle' : 'tournament.step.publishTitle'), publishText)}
       </ol>
     </section>

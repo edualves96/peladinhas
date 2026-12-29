@@ -462,7 +462,8 @@ export function usePlayersAction<TArgs extends unknown[], TResult>(run: (api: Pl
 /** The bell. */
 export const useAlerts = () => {
   const key = useUserKey()
-  return useQuery({ ...live, enabled: !IS_DEMO, queryKey: [...key, 'alerts'], queryFn: getAlerts })
+  // On a tournament's page there may be nobody logged in, and so no alerts.
+  return useQuery({ ...live, enabled: !IS_DEMO && key[1] !== 'anon', queryKey: [...key, 'alerts'], queryFn: getAlerts })
 }
 
 /** Marks what's on screen as read. Without signal it waits for the next time. */
