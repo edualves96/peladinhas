@@ -568,6 +568,9 @@ isOneToOne: false
             "accept_challenge":
 { Args: { "p_code": string,"p_team_id": string,"p_terms": string }; Returns: string
                            },
+"accept_tournament_help":
+{ Args: { "p_code": string }; Returns: string
+                           },
 "accept_tournament_invite":
 { Args: { "p_code": string,"p_name": string }; Returns: undefined
                            },
@@ -582,6 +585,9 @@ isOneToOne: false
                            },
 "add_manager":
 { Args: { "p_email": string }; Returns: undefined
+                           },
+"add_tournament_helper":
+{ Args: { "p_id": string,"p_name": string }; Returns: undefined
                            },
 "add_tournament_teams":
 { Args: { "p_id": string,"p_names": (string)[] }; Returns: undefined
@@ -638,7 +644,7 @@ isOneToOne: false
 { Args: { "p_city": string,"p_name": string }; Returns: string
                            },
 "create_tournament":
-{ Args: { "p_address": string,"p_adult": boolean,"p_format": string,"p_name": string,"p_starts_on": string,"p_venue": string }; Returns: string
+{ Args: { "p_address": string,"p_adult": boolean,"p_format": string,"p_name": string,"p_show_scorers"?: boolean,"p_starts_on": string,"p_venue": string }; Returns: string
                            },
 "decline_challenge":
 { Args: { "p_code": string,"p_team_id": string }; Returns: undefined
@@ -698,6 +704,9 @@ isOneToOne: false
                            },
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
+                           },
+"leave_tournament_help":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "list_managers":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -831,8 +840,14 @@ isOneToOne: false
 "remove_member":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
                            },
+"remove_tournament_helper":
+{ Args: { "p_helper_id": string }; Returns: undefined
+                           },
 "remove_tournament_team":
 { Args: { "p_team_id": string }; Returns: undefined
+                           },
+"rename_tournament_scorer":
+{ Args: { "p_name": string,"p_new_name": string,"p_team_id": string }; Returns: undefined
                            },
 "rename_tournament_team":
 { Args: { "p_name": string,"p_team_id": string }; Returns: undefined
@@ -874,7 +889,7 @@ isOneToOne: false
 { Args: { "p_phone"?: string,"p_team_id": string }; Returns: undefined
                            },
 "save_tournament_result":
-{ Args: { "p_away": number,"p_away_pens"?: number,"p_home": number,"p_home_pens"?: number,"p_match_id": string,"p_no_show"?: string,"p_version": number }; Returns: undefined
+{ Args: { "p_away": number,"p_away_pens"?: number,"p_home": number,"p_home_pens"?: number,"p_match_id": string,"p_no_show"?: string,"p_scorers"?: Json,"p_version": number }; Returns: undefined
                            },
 "save_vapid_keys":
 { Args: { "p_key": string,"p_private": string,"p_public": string }; Returns: string
@@ -905,6 +920,9 @@ isOneToOne: false
 "settle_share":
 { Args: { "p_action": string,"p_share_id": string }; Returns: string
                            },
+"show_tournament_scorers":
+{ Args: { "p_id": string,"p_show": boolean }; Returns: undefined
+                           },
 "start_plan_payment":
 { Args: { "p_consent": boolean,"p_months": number,"p_packs": number,"p_team_id": string }; Returns: Json
                            },
@@ -922,6 +940,9 @@ isOneToOne: false
                            },
 "team_results":
 { Args: { "p_team_id": string }; Returns: Json
+                           },
+"tournament_helper_invite":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "tournament_invite":
 { Args: { "p_code": string }; Returns: Json
