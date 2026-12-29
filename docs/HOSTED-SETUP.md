@@ -334,7 +334,7 @@ Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH
 
 ## 24. Put the draw, the contact, the privacy and the sponsors pages online
 
-**Online since 2026-12-29.** Steps 1 to 4 are done. What's left: step 5, and logging in once with a new code, because nobody has logged in since the domain got its new mail records. The app's own email records didn't change.
+**Online since 2026-12-29.** Steps 1 to 4 are done. What's left: step 5. The login codes still arrive in the inbox after the domain got its new mail records (checked by the owner the same day).
 
 Nothing changed in the database.
 
