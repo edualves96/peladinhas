@@ -88,7 +88,7 @@ export function ResultsPage() {
           {t('result.lastMatches')}
         </SectionLabel>
         {matches.map((m) => (
-          <PlayedMatch key={m.gameId} match={m} isStaff={role.isStaff} />
+          <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={role.isStaff} />
         ))}
       </section>
     </DetailScreen>

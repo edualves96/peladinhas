@@ -138,6 +138,9 @@ export interface AlertPayload {
   /** What this person's team plays next, if that's known, and when the tournament goes on. */
   next?: { starts_at: string; pitch: number; opponent: string | null } | null
   next_at?: string | null
+  /** A day of a tournament, in the team that plays: how many matches it has, and how many days this alert speaks for. With one match, `opponent` says against whom. */
+  matches?: number
+  games?: number
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -244,6 +247,10 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   /** "Quintas FC 5–3 Domingueiros" */
   const score = `${team} ${payload.us}–${payload.them} ${opponent}`
   const until = deadline === starts_at ? 'Responde antes do início.' : `Responde até ${when(deadline).day}, ${when(deadline).time}.`
+  if (payload.tournament) {
+    const text = tournamentDayText(type, payload, place, until)
+    if (text) return text
+  }
 
   switch (type) {
     case 'event_created': {
@@ -334,6 +341,56 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
       return { title: `Resultado por acertar: ${teams}`, body: `Para a outra equipa ficou ${payload.us}–${payload.them}. A tua escreveu ${payload.was_us}–${payload.was_them}. Fica por confirmar até dizerem o mesmo.` }
     case 'result_confirmed':
       return { title: `Resultado confirmado: ${score}`, body: `Jogo de ${start.day}. Já conta para as duas equipas.` }
+  }
+}
+
+/** "2 jogos", or nothing when it isn't known: the day may have no matches any more. */
+const matchCount = (matches = 0) => (matches > 0 ? `${matches} ${matches === 1 ? 'jogo' : 'jogos'}` : '')
+
+/** For a team that plays in a tournament: a day of it is one game in the app, with one or more matches. Null when the words for any other game will do. */
+function tournamentDayText(type: AlertType, payload: AlertPayload, place: string, until: string): { title: string; body: string } | null {
+  const { team, tournament, venue = '', starts_at = '', opponent, matches = 1, games = 1 } = payload
+  const start = when(starts_at)
+  const against = opponent ? ` contra ${opponent}` : ''
+  const several = games > 1 || matches > 1
+  const first = `${games} dias de jogos. O primeiro`
+  switch (type) {
+    case 'event_created':
+      if (games > 1) return { title: `${team}: ${tournament}`, body: `${first}: ${place}. Vais?` }
+      return { title: `${team}: ${tournament}${against && `,${against}`}`, body: `${[capital(place), several && matchCount(matches)].filter(Boolean).join(' · ')}. Vais?` }
+    case 'event_changed': {
+      const was = when(payload.was_starts_at ?? starts_at)
+      const newPlace = (payload.was_venue ?? venue).toLowerCase() !== venue.toLowerCase()
+      const newDay = was.day !== start.day
+      const newTime = newDay || was.time !== start.time
+      const what = [newDay ? 'dia' : newTime && 'hora', newPlace && 'campo'].filter(Boolean).join(' e de ')
+      const before = [newDay ? `${was.day}, ${was.time}` : newTime && was.time, newPlace && payload.was_venue].filter(Boolean).join(' · ')
+      return {
+        title: `${team}: ${payload.weekly || several ? 'os jogos mudaram' : `o jogo${against} mudou`} de ${what}`,
+        body: `${tournament}. ${payload.weekly ? 'A partir de' : 'Agora:'} ${place}. Antes: ${before}.${newTime ? ' Confirma se vais.' : ''}`,
+      }
+    }
+    case 'event_cancelled':
+      if (games > 1) return { title: `${team}: jogos cancelados`, body: `${tournament}. Eram ${first} era ${place}.` }
+      return { title: `${team}: jogo${against} cancelado`, body: `${tournament}. Era ${place}.` }
+    case 'event_restored':
+      if (games > 1) return { title: `${team}: afinal há jogos`, body: `${tournament}. ${first}: ${place}.` }
+      return { title: `${team}: afinal há jogo${against}`, body: `${tournament}. Volta a estar marcado: ${place}.` }
+    case 'reminder_first':
+    case 'reminder_last':
+    case 'reminder_manual': {
+      const day = `${several ? 'aos jogos' : 'ao jogo'} de ${start.day}?`
+      const who = `${opponent ? `${team} × ${opponent}` : team} · ${tournament} · ${start.time}`
+      if (type === 'reminder_manual') return { title: `Vais ${day}`, body: `${who}. Estão à espera da tua resposta.` }
+      return { title: type === 'reminder_last' ? `Última chamada: vais ${day}` : `Vais ${day}`, body: `${who}. ${until}` }
+    }
+    case 'player_invited':
+      return {
+        title: `${team}: falta gente para um torneio. Vais?`,
+        body: `${tournament}. ${[capital(place), matchCount(matches), payload.each_cents && euros(payload.each_cents)].filter(Boolean).join(' · ')}.${payload.by ? ` Convite de ${payload.by}.` : ''}`,
+      }
+    default:
+      return null
   }
 }
 

@@ -7,10 +7,11 @@ import { toMatch, type MatchVM } from './matches'
 import type { InviteStatus } from './players'
 import type { Side } from './sides'
 import { RefusedError, roleOf } from './teams'
+import { toTournamentDay, type TournamentDayVM } from './tournamentDays'
 
 // Games from the real database.
 
-const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players, reminded_at, match_id,
+const GAME = `id, team_id, kind, starts_at, ends_at, rsvp_deadline, deadline_hours, status, cost_cents, min_players, reminded_at, match_id, tournament_day,
   venues(id, name, address, lat, lon), event_series(active), rsvps(user_id, status, late), event_guests(id, name, added_by, user_id, created_at),
   player_invites(user_id, name, position, status, created_at), expenses(id), event_sides(user_id, guest_id, guest_name, side)` as const
 
@@ -27,7 +28,7 @@ interface TeamRow {
   captain_id: string
 }
 
-function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: string, match: MatchVM | null): GameVM {
+function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: string, match: MatchVM | null, tournament: TournamentDayVM | null): GameVM {
   const nameOf = new Map(members.map((m) => [m.user_id, m.profiles.display_name]))
   const answers = new Map(row.rsvps.map((r) => [r.user_id, r]))
   const player = (id: string, name: string, position: string | null): PlayerVM => ({
@@ -82,7 +83,14 @@ function toGame(row: GameRow, members: MemberRow[], team: TeamRow, userId: strin
       .map((i) => ({ id: i.user_id, name: i.name, initials: initials(i.name), position: toPosition(i.position), status: i.status as InviteStatus })),
     sides: row.event_sides.map((s) => ({ id: s.user_id ?? s.guest_id, guestName: s.guest_name, side: s.side as Side })),
     match,
+    tournament,
   }
+}
+
+/** The tournaments behind these games. Most teams aren't in any, and then there's nothing to ask. */
+async function tournamentDays(games: GameRow[], of: { p_team_id: string } | { p_event_id: string }) {
+  const rows = games.some((g) => g.tournament_day) ? must(await supabase.rpc('tournament_games', of)) : []
+  return new Map(rows.map((row) => [row.event_id, toTournamentDay(row.tournament)]))
 }
 
 const settings = (input: GameInput) => ({
@@ -107,11 +115,13 @@ export const liveGames: GamesApi = {
       supabase.rpc('event_matches', { p_team_id: team.id }),
     ])
     const memberRows = must(members)
+    const gameRows = must(games)
     const matchOf = new Map(must(matches).map((m) => [m.event_id, toMatch(m.match)]))
+    const tournamentOf = await tournamentDays(gameRows, { p_team_id: team.id })
     return {
       team: { id: team.id, name: team.name },
       role: roleOf(team, userId),
-      games: must(games).map((row) => toGame(row, memberRows, team, userId, matchOf.get(row.id) ?? null)),
+      games: gameRows.map((row) => toGame(row, memberRows, team, userId, matchOf.get(row.id) ?? null, tournamentOf.get(row.id) ?? null)),
       venues: must(venues),
     }
   },
@@ -123,14 +133,19 @@ export const liveGames: GamesApi = {
     if (result.error && result.error.code !== '22P02') done(result)
     const row = result.data
     if (!row) throw new RefusedError('game_not_found')
-    const [team, members, matches] = await Promise.all([
+    const [team, members, matches, tournaments] = await Promise.all([
       supabase.from('teams').select('id, name, admin_id, captain_id').eq('id', row.team_id).single(),
       selectMembers(row.team_id),
       row.match_id ? supabase.rpc('event_matches', { p_event_id: gameId }) : null,
+      tournamentDays([row], { p_event_id: gameId }),
     ])
     const teamRow = must(team)
     const match = matches && must(matches)[0]
-    return { team: { id: teamRow.id, name: teamRow.name }, role: roleOf(teamRow, userId), game: toGame(row, must(members), teamRow, userId, match ? toMatch(match.match) : null) }
+    return {
+      team: { id: teamRow.id, name: teamRow.name },
+      role: roleOf(teamRow, userId),
+      game: toGame(row, must(members), teamRow, userId, match ? toMatch(match.match) : null, tournaments.get(gameId) ?? null),
+    }
   },
 
   createGame: async (teamId, kind, input, weekly) => must(await supabase.rpc('create_event', { p_team_id: teamId, p_kind: kind, ...settings(input), p_weekly: weekly })),

@@ -93,6 +93,12 @@ export const confirmTeam = async (teamId: string, confirmed: boolean) => done(aw
 export const renewTeamInvite = async (teamId: string) => done(await supabase.rpc('renew_tournament_invite', { p_team_id: teamId }))
 export const withdrawTeam = async (teamId: string, left: boolean) => done(await supabase.rpc('withdraw_tournament_team', { p_team_id: teamId, p_left: left }))
 
+/** Which 5aside team it is, one that I run. It gets the tournament's games. Null takes them out again. */
+export const linkTeam = async (entryId: string, teamId: string | null) => done(await supabase.rpc('link_tournament_team', { p_entry_id: entryId, p_team_id: teamId ?? undefined }))
+/** What each team pays the organiser. Zero is the same as not saying. */
+export const setEntryPrice = async (id: string, cents: number) => done(await supabase.rpc('set_tournament_entry', { p_id: id, p_cents: cents }))
+export const markPaid = async (teamId: string, paid: boolean) => done(await supabase.rpc('mark_tournament_paid', { p_team_id: teamId, p_paid: paid }))
+
 export const moveMatch = async (matchId: string, date: string, time: string, pitch: number) =>
   done(await supabase.rpc('move_tournament_match', { p_match_id: matchId, p_date: date, p_time: time, p_pitch: pitch }))
 

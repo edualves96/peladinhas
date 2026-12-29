@@ -151,6 +151,21 @@ export interface MyTournamentVM extends TournamentVM, TournamentPlan {
   invites: Partial<Record<string, { code: string; acceptedBy: string | null; confirmed: boolean }>>
   /** Teams that nothing separates, where it matters who's ahead. */
   level: string[][]
+  /** What each team pays the organiser, if they said. This and the next are only for the organiser, and missing in a copy from before M15. */
+  entryCents?: number | null
+  /** When each team was marked as paid. */
+  paid?: Partial<Record<string, string>>
+}
+
+/** One of the teams I accepted the invite for. */
+export interface MyEntryVM {
+  id: string
+  name: string
+  left: boolean
+  cents: number | null
+  paid: boolean
+  /** The 5aside team that gets its games. */
+  team: { id: string; name: string } | null
 }
 
 /** One of mine: I organise it, I help with the results, or my team is in it. */
@@ -167,6 +182,8 @@ export interface TournamentSummary {
   teams: number
   /** The team I accepted the invite for. */
   team: string | null
+  /** All the teams I accepted for. Missing in a copy from before M15. */
+  entries?: MyEntryVM[]
 }
 
 export interface TournamentInviteVM {
@@ -180,6 +197,8 @@ export interface TournamentInviteVM {
   /** left: the team is out. */
   state: TournamentState | 'left'
   code: string | null
+  /** What a team pays the organiser, if they said. */
+  entryCents?: number | null
 }
 
 /** What a helper's link shows. */
@@ -235,6 +254,16 @@ export const fits = (format: TournamentFormat, teams: number, groupCount: number
   return teams >= 2 && teams <= MAX_TEAMS && (format !== 'groups' || (smallest >= 3 && through < smallest))
 }
 
+/** The most a team can pay to enter: €1000, as in the database. */
+export const MAX_ENTRY = 100_000
+
+/** Who has paid the organiser. A team that left counts only if it had. */
+export function entryTotals({ teams, paid = {}, entryCents }: Pick<MyTournamentVM, 'teams' | 'paid' | 'entryCents'>) {
+  const due = teams.filter((team) => !team.left || paid[team.id])
+  const done = due.filter((team) => paid[team.id]).length
+  return { teams: due.length, paid: done, cents: due.length * (entryCents ?? 0), paidCents: done * (entryCents ?? 0) }
+}
+
 const pairs = (teams: number) => (teams * (teams - 1)) / 2
 
 /** How many matches it takes, before the draw. */
@@ -256,6 +285,9 @@ export const isHelper = ({ role }: Pick<MyTournamentVM, 'role'>) => role === 'he
 
 /** Still being prepared, or running: anything can be changed that a result doesn't close. */
 export const isOpenTournament = (state: TournamentState) => ['draft', 'asked', 'live', 'finished'].includes(state)
+
+/** There's still something to play, or it's being prepared. */
+export const isBeforeEnd = (state: TournamentState) => ['draft', 'asked', 'live'].includes(state)
 
 /** Which team won, also on penalties. Null for a draw, or without a result. */
 export function winnerOf(match: TournamentMatchVM): 'home' | 'away' | null {

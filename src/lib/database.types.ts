@@ -121,14 +121,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"match_id": string | null,"min_players": number,"reminded_at": string | null,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"updated_at": string,"venue_id": string
+                    "cost_cents": number,"created_at": string,"created_by": string | null,"deadline_hours": number,"ends_at": string,"id": string,"kind": string,"match_id": string | null,"min_players": number,"reminded_at": string | null,"rsvp_deadline": string,"series_date": string | null,"series_id": string | null,"starts_at": string,"status": string,"team_id": string,"tournament_day": string | null,"tournament_team_id": string | null,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"match_id"?: string | null,"min_players": number,"reminded_at"?: string | null,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"updated_at"?: string,"venue_id": string
+                    "cost_cents": number,"created_at"?: string,"created_by"?: string | null,"deadline_hours": number,"ends_at": string,"id"?: string,"kind": string,"match_id"?: string | null,"min_players": number,"reminded_at"?: string | null,"rsvp_deadline": string,"series_date"?: string | null,"series_id"?: string | null,"starts_at": string,"status"?: string,"team_id": string,"tournament_day"?: string | null,"tournament_team_id"?: string | null,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"match_id"?: string | null,"min_players"?: number,"reminded_at"?: string | null,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"updated_at"?: string,"venue_id"?: string
+                    "cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"deadline_hours"?: number,"ends_at"?: string,"id"?: string,"kind"?: string,"match_id"?: string | null,"min_players"?: number,"reminded_at"?: string | null,"rsvp_deadline"?: string,"series_date"?: string | null,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"team_id"?: string,"tournament_day"?: string | null,"tournament_team_id"?: string | null,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -708,6 +708,9 @@ isOneToOne: false
 "leave_tournament_help":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"link_tournament_team":
+{ Args: { "p_entry_id": string,"p_team_id"?: string }; Returns: undefined
+                           },
 "list_managers":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"id": string,"is_owner": boolean,"name": string
@@ -730,6 +733,9 @@ isOneToOne: false
                            },
 "manager_tournaments":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"mark_tournament_paid":
+{ Args: { "p_paid": boolean,"p_team_id": string }; Returns: undefined
                            },
 "match_contacts":
 { Args: { "p_event_id": string }; Returns: {
@@ -914,6 +920,9 @@ isOneToOne: false
 "set_sides":
 { Args: { "p_bibs": (string)[],"p_event_id": string,"p_no_bibs": (string)[] }; Returns: undefined
                            },
+"set_tournament_entry":
+{ Args: { "p_cents": number,"p_id": string }; Returns: undefined
+                           },
 "set_tournament_prizes":
 { Args: { "p_id": string,"p_prizes": (string)[] }; Returns: undefined
                            },
@@ -940,6 +949,11 @@ isOneToOne: false
                            },
 "team_results":
 { Args: { "p_team_id": string }; Returns: Json
+                           },
+"tournament_games":
+{ Args: { "p_event_id"?: string,"p_team_id"?: string }; Returns: {
+              "event_id": string,"tournament": Json
+            }[]
                            },
 "tournament_helper_invite":
 { Args: { "p_code": string }; Returns: Json

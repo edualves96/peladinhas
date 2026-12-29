@@ -262,7 +262,7 @@ select pg_temp.weekly('a', 'league');
 select is(pg_temp.games('q'), '07/02 10:00-10:30, 14/02 10:00-10:30, 21/02 10:00-10:30', 'a round each week is a game each week');
 select is((pg_temp.game('q', '2037-02-07')).id, pg_temp.id('game'), 'the first is still the same one');
 select pg_temp.act_as_owner();
-select is((select string_agg(distinct format('%s|%s|%s', min_players, cost_cents, deadline_hours), ' ') from public.events where team_id = pg_temp.id('q')), '7|4000|12', 'and the new ones start out like it');
+select is((select string_agg(format('%s|%s|%s', min_players, cost_cents, deadline_hours), ' ' order by starts_at) from public.events where team_id = pg_temp.id('q')), '7|4000|12 7|0|12 7|0|12', 'and the new ones start out like it, without the price: an entry fee is paid only once');
 select is(pg_temp.told(), 'Carla event_changed, Carla event_created 2, Diogo event_changed, Diogo event_created 2, Hugo event_changed, Hugo event_created 2', 'one alert speaks for the two new ones');
 select is((select x ->> 'opponent' from pg_temp.alert(3, 'event_created') x), 'C1', 'and says who the first is against, when it''s one match');
 select pg_temp.act_as(1);

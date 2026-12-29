@@ -932,7 +932,9 @@
     "helper_invite_not_found": "Este link já não funciona: ou foi usado por outra pessoa, ou foi retirado. Pede um novo a quem organiza.",
     "too_few_teams": "Junta primeiro pelo menos 2 equipas.",
     "bad_tournament_size": "Esse número de equipas já não serve. Escolhe outra vez.",
-    "too_long": "Isso é comprido demais. Encurta um pouco."
+    "too_long": "Isso é comprido demais. Encurta um pouco.",
+    "tournament_game": "O dia, a hora e o campo são de quem organiza o torneio.",
+    "tournament_team_linked": "Essa equipa já está neste torneio."
   },
   "alerts": {
     "empty": "Ainda não há nada. É aqui que aparecem os jogos novos, as mudanças, os cancelados, as sondagens, os pagamentos e os lembretes.",
@@ -1343,7 +1345,6 @@
     "intro": "Organiza um torneio com as equipas que quiseres: todos contra todos, eliminatórias, ou grupos e eliminatórias. Preparar é grátis. Só pagas para publicar: €10 até 10 equipas. Não precisas de ter equipa.",
     "linkText": "Cria um torneio, ou vê aqueles em que entras. Não precisas de ter equipa.",
     "claimed": "O torneio ficou guardado na tua conta.",
-    "claimedNoTeam": "Queres gerir também a tua equipa na 5aside?",
     "name": "Nome do torneio",
     "nameExample": "Taça de Verão",
     "venue": "Onde se joga",
@@ -1496,7 +1497,9 @@
       "publish": "{{amount}}, até {{places}} equipas",
       "asked": "Pedido feito · {{amount}}",
       "publishedTitle": "Publicado",
-      "published": "Até {{places}} equipas"
+      "published": "Até {{places}} equipas",
+      "entriesText": "Opcional. Quanto custa e quem já te pagou",
+      "entryPrice": "{{amount}} por equipa"
     },
     "levelTitle": "Empate em tudo: {{teams}}",
     "levelText": "Nem os pontos, nem os golos, nem os jogos entre elas as separam. Escolhe a ordem, por exemplo por sorteio.",
@@ -1676,6 +1679,50 @@
     "inviteOver": "Este torneio já acabou.",
     "yourName": "O teu nome",
     "yourNameText": "Só quem organiza o vê.",
-    "accept": "Aceitar convite"
+    "accept": "Aceitar convite",
+    "entries": {
+      "title": "Inscrições",
+      "text": "Aponta aqui quem já te pagou. A 5aside não recebe nem guarda este dinheiro. Cada equipa só vê se a dela está paga, e na página do torneio não aparece nada.",
+      "price": "Quanto paga cada equipa (€)",
+      "priceNote": "Aparece no convite de cada equipa. Deixa em branco para não dizeres nada.",
+      "list": "Quem já pagou",
+      "total": "{{paid}} de {{teams}} pagas",
+      "money": "{{paid}} de {{all}}",
+      "paid": "Paga",
+      "paidOn": "Paga · {{day}}",
+      "unpaid": "Por pagar"
+    },
+    "entry": {
+      "label": "A minha equipa: {{team}}",
+      "price": "Inscrição: {{amount}} por equipa, pagos a quem organiza.",
+      "paid": "Inscrição de {{amount}}: paga",
+      "unpaid": "Inscrição de {{amount}}: por pagar a quem organiza",
+      "paidOnly": "Inscrição paga",
+      "linkText": "Queres os jogos na tua equipa da 5aside? Cada jogador diz se vai e recebe os lembretes.",
+      "createText": "Com a tua equipa na 5aside, os jogos aparecem lá: cada jogador diz se vai e recebe os lembretes.",
+      "linkTo": "Pôr na equipa {{team}}",
+      "linked": "Os jogos estão na equipa {{team}}.",
+      "linkedWait": "Quando o torneio for publicado, os jogos aparecem na equipa {{team}}.",
+      "unlink": "Tirar",
+      "takeOut": "Tirar os jogos da equipa",
+      "confirmTakeOut": "Tirar da equipa os jogos do torneio {{name}}? Os que faltam ficam cancelados e os jogadores recebem um aviso. No torneio não muda nada.",
+      "hint": "Pôr os jogos do torneio na tua equipa"
+    },
+    "day": {
+      "title_one": "O nosso jogo",
+      "title_other": "Os nossos jogos",
+      "as": "Entramos como {{team}}.",
+      "page": "Ver a página do torneio",
+      "weNoShow": "faltámos",
+      "pens": "({{us}}–{{them}} pen.)",
+      "next": "A seguir: {{time}}, contra {{opponent}}",
+      "nextUnknown": "A seguir: {{time}}",
+      "cost": "Preço para a equipa: {{total}} · ≈ {{each}} por jogador",
+      "theirs": "O dia, a hora e o campo são de quem organiza o torneio. Se mudarem, a equipa recebe um aviso.",
+      "edit": "Mudar mínimo, preço e prazo",
+      "price": "Preço para a equipa (€)",
+      "priceNote": "O que a equipa divide neste dia, por exemplo a inscrição. Deixa 0 se não houver nada a pagar.",
+      "priceEntry": "O que a equipa divide neste dia. A inscrição no torneio são {{amount}}."
+    }
   }
 }

@@ -143,6 +143,39 @@ describe('alertText', () => {
     expect(alertText('event_restored', game).title).toBe('Quintas FC: afinal há jogo')
   })
 
+  it('speaks of a day in a tournament, with one or more matches', () => {
+    const day: AlertPayload = { ...game, tournament: 'Taça de Inverno', matches: 3, opponent: null }
+    const one: AlertPayload = { ...day, matches: 1, opponent: 'Leões FC' }
+    expect(alertText('event_created', day)).toEqual({ title: 'Quintas FC: Taça de Inverno', body: 'Qui 24 dez, 21:00 · Campo do Bairro · 3 jogos. Vais?' })
+    expect(alertText('event_created', one)).toEqual({ title: 'Quintas FC: Taça de Inverno, contra Leões FC', body: 'Qui 24 dez, 21:00 · Campo do Bairro. Vais?' })
+    // In a knockout, who comes next may not be known yet.
+    expect(alertText('event_created', { ...one, opponent: null })).toEqual({ title: 'Quintas FC: Taça de Inverno', body: 'Qui 24 dez, 21:00 · Campo do Bairro. Vais?' })
+    expect(alertText('event_created', { ...one, games: 5 })).toEqual({ title: 'Quintas FC: Taça de Inverno', body: '5 dias de jogos. O primeiro: qui 24 dez, 21:00 · Campo do Bairro. Vais?' })
+
+    const was = { was_starts_at: '2026-12-24T20:30:00+00:00', was_venue: game.venue }
+    expect(alertText('event_changed', { ...one, ...was })).toEqual({ title: 'Quintas FC: o jogo contra Leões FC mudou de hora', body: 'Taça de Inverno. Agora: qui 24 dez, 21:00 · Campo do Bairro. Antes: 20:30. Confirma se vais.' })
+    expect(alertText('event_changed', { ...day, ...was, was_starts_at: game.starts_at, was_venue: 'Pavilhão' })).toEqual({ title: 'Quintas FC: os jogos mudaram de campo', body: 'Taça de Inverno. Agora: qui 24 dez, 21:00 · Campo do Bairro. Antes: Pavilhão.' })
+    expect(alertText('event_changed', { ...one, ...was, was_starts_at: '2026-12-23T21:00:00+00:00', weekly: true })).toEqual({
+      title: 'Quintas FC: os jogos mudaram de dia', body: 'Taça de Inverno. A partir de qui 24 dez, 21:00 · Campo do Bairro. Antes: qua 23 dez, 21:00. Confirma se vais.',
+    })
+
+    // After a new draw there may be nothing left on that day.
+    expect(alertText('event_cancelled', { ...day, matches: 0 })).toEqual({ title: 'Quintas FC: jogo cancelado', body: 'Taça de Inverno. Era qui 24 dez, 21:00 · Campo do Bairro.' })
+    expect(alertText('event_cancelled', { ...one, games: 2 })).toEqual({ title: 'Quintas FC: jogos cancelados', body: 'Taça de Inverno. Eram 2 dias de jogos. O primeiro era qui 24 dez, 21:00 · Campo do Bairro.' })
+    expect(alertText('event_restored', one)).toEqual({ title: 'Quintas FC: afinal há jogo contra Leões FC', body: 'Taça de Inverno. Volta a estar marcado: qui 24 dez, 21:00 · Campo do Bairro.' })
+    expect(alertText('event_restored', { ...one, games: 2 }).body).toBe('Taça de Inverno. 2 dias de jogos. O primeiro: qui 24 dez, 21:00 · Campo do Bairro.')
+
+    expect(alertText('reminder_first', day)).toEqual({ title: 'Vais aos jogos de qui 24 dez?', body: 'Quintas FC · Taça de Inverno · 21:00. Responde até qua 23 dez, 21:00.' })
+    expect(alertText('reminder_last', one)).toEqual({ title: 'Última chamada: vais ao jogo de qui 24 dez?', body: 'Quintas FC × Leões FC · Taça de Inverno · 21:00. Responde até qua 23 dez, 21:00.' })
+    expect(alertText('reminder_manual', day)).toEqual({ title: 'Vais aos jogos de qui 24 dez?', body: 'Quintas FC · Taça de Inverno · 21:00. Estão à espera da tua resposta.' })
+    expect(alertText('players_missing', day).title).toBe('Faltam 3 para o jogo de qui 24 dez')
+    expect(alertText('player_invited', { ...day, by: 'Carla', each_cents: 500 })).toEqual({
+      title: 'Quintas FC: falta gente para um torneio. Vais?', body: 'Taça de Inverno. Qui 24 dez, 21:00 · Campo do Bairro · 3 jogos · €5. Convite de Carla.',
+    })
+    // Once the team is out of the tournament, it's like any other game.
+    expect(alertText('event_cancelled', game).body).toBe('Era qui 24 dez, 21:00 · Campo do Bairro.')
+  })
+
   it('reminds, with the time answers close', () => {
     expect(alertText('reminder_first', game)).toEqual({ title: 'Vais ao jogo de qui 24 dez?', body: 'Quintas FC · 21:00. Responde até qua 23 dez, 21:00.' })
     expect(alertText('reminder_last', { ...game, deadline: game.starts_at })).toEqual({

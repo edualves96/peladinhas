@@ -171,10 +171,11 @@ begin
 
       v_venue := coalesce(v_venue, private.tournament_venue(t, p_entry.id, p_team_id));
       if e.id is null then
-        -- The captain says how many players and how much once, and the next games start out the same.
+        -- The captain says how many players and until when once, and the next games start out the same. Not the price: when it's
+        -- the entry fee, it's paid only once.
         select * into v_like from public.events where tournament_team_id = p_entry.id and team_id = p_team_id order by starts_at desc limit 1;
         insert into public.events (team_id, kind, starts_at, ends_at, venue_id, min_players, cost_cents, deadline_hours, rsvp_deadline, tournament_team_id, tournament_day)
-          values (p_team_id, 'game', d.starts_at, d.ends_at, v_venue, coalesce(v_like.min_players, 5), coalesce(v_like.cost_cents, 0), coalesce(v_like.deadline_hours, 24),
+          values (p_team_id, 'game', d.starts_at, d.ends_at, v_venue, coalesce(v_like.min_players, 5), 0, coalesce(v_like.deadline_hours, 24),
             private.deadline_for(d.starts_at, coalesce(v_like.deadline_hours, 24)), p_entry.id, d.day)
           returning id into v_first;
         v_added := v_added || v_first;

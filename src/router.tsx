@@ -216,6 +216,7 @@ const createRealRoutes = () => {
   const myTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id', component: () => <LazyTournament screen={{ name: 'one', id: myTournamentRoute.useParams().id }} /> })
   const editTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/editar', component: () => <LazyTournament screen={{ name: 'edit', id: editTournamentRoute.useParams().id }} /> })
   const tournamentTeamsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/equipas', component: () => <LazyTournament screen={{ name: 'teams', id: tournamentTeamsRoute.useParams().id }} /> })
+  const entriesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/inscricoes', component: () => <LazyTournament screen={{ name: 'entries', id: entriesRoute.useParams().id }} /> })
   const tournamentMatchesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/jogos', component: () => <LazyTournament screen={{ name: 'matches', id: tournamentMatchesRoute.useParams().id }} /> })
   const prizesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/premios', component: () => <LazyTournament screen={{ name: 'prizes', id: prizesRoute.useParams().id }} /> })
   const helpersRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/ajudantes', component: () => <LazyTournament screen={{ name: 'helpers', id: helpersRoute.useParams().id }} /> })
@@ -241,6 +242,7 @@ const createRealRoutes = () => {
     myTournamentRoute,
     editTournamentRoute,
     tournamentTeamsRoute,
+    entriesRoute,
     tournamentMatchesRoute,
     prizesRoute,
     helpersRoute,

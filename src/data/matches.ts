@@ -88,12 +88,16 @@ export interface MatchVM {
 
 /** A match that was played, for "Resultados". */
 export interface PlayedMatchVM {
+  /** Its own only when it's a tournament's, where one game can have several. Missing in copies saved on the device before M15. */
+  id?: string
   gameId: string
   opponent: string | null
+  /** The tournament's name, when it's from one. The result is the organiser's. */
+  tournament?: string | null
   startsAt: string
   endsAt: string
   /** Null while nobody wrote the score. */
-  result: { state: MatchResultVM['state']; us: number; them: number; mine: boolean } | null
+  result: { state: MatchResultVM['state']; us: number; them: number; mine: boolean; usPens?: number | null; themPens?: number | null; noShow?: 'us' | 'them' | null } | null
 }
 
 export interface TeamResultsVM {
@@ -289,7 +293,21 @@ export function toMatch(row: unknown): MatchVM {
 /** What team_results() returns. */
 interface TeamResultsRow {
   record: TeamResultsVM['record']
-  matches: { event_id: string; opponent: string | null; starts_at: string; ends_at: string; state: MatchResultVM['state'] | null; us: number | null; them: number | null; mine: boolean }[]
+  matches: {
+    event_id: string
+    opponent: string | null
+    starts_at: string
+    ends_at: string
+    state: MatchResultVM['state'] | null
+    us: number | null
+    them: number | null
+    mine: boolean
+    match_id: string | null
+    tournament: string | null
+    us_pens: number | null
+    them_pens: number | null
+    no_show: 'us' | 'them' | null
+  }[]
   players: TeamResultsVM['players']
 }
 
@@ -298,7 +316,15 @@ export function toTeamResults(row: unknown): TeamResultsVM {
   return {
     record,
     players,
-    matches: matches.map(({ event_id: gameId, opponent, starts_at: startsAt, ends_at: endsAt, state, us, them, mine }) => ({ gameId, opponent, startsAt, endsAt, result: state && { state, us: us!, them: them!, mine } })),
+    matches: matches.map((m) => ({
+      id: m.match_id ?? m.event_id,
+      gameId: m.event_id,
+      opponent: m.opponent,
+      tournament: m.tournament,
+      startsAt: m.starts_at,
+      endsAt: m.ends_at,
+      result: m.state && { state: m.state, us: m.us!, them: m.them!, mine: m.mine, usPens: m.us_pens, themPens: m.them_pens, noShow: m.no_show },
+    })),
   }
 }
 

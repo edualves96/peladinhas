@@ -9,7 +9,8 @@ import { ErrorText, Logo, PrimaryButton, SecondaryButton, TextInput } from '@/co
 import { acceptTournamentInvite } from '@/data/liveTournaments'
 import { useAlerts, useReadAlerts } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
-import type { TournamentInviteVM, TournamentVM } from '@/data/tournaments'
+import { isBeforeEnd, type TournamentInviteVM, type TournamentVM } from '@/data/tournaments'
+import { euros } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { isValidDisplayName } from '@/lib/validation'
 import { useTournamentAction, useTournamentInvite, useTournamentPage } from './hooks'
@@ -179,7 +180,7 @@ export function TeamInvitePage({ code }: { code: string }) {
 function Invite({ code, invite }: { code: string; invite: TournamentInviteVM }) {
   const { t } = useTranslation()
   const { tournament, venue, address, startsOn, organiser, team, accepted, state } = invite
-  const open = ['draft', 'asked', 'live'].includes(state)
+  const open = state !== 'left' && isBeforeEnd(state)
   const page = invite.code && (
     <Link to="/torneio/$code" params={{ code: invite.code }} className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-semibold hover:bg-surface-2">
       {t('tournament.seePage')}
@@ -196,6 +197,7 @@ function Invite({ code, invite }: { code: string; invite: TournamentInviteVM }) 
         <Where venue={venue} address={address} />
         <p className="m-0 mt-3 border-t border-line pt-3 text-[13px] text-muted">{t('tournament.yourTeam')}</p>
         <p className="m-0 mt-0.5 break-words text-lg font-bold">{team}</p>
+        {!!invite.entryCents && open && <p className="m-0 mt-1.5 text-[13px] leading-snug text-soft">{t('tournament.entry.price', { amount: euros(invite.entryCents) })}</p>}
       </section>
       {accepted ? (
         <>

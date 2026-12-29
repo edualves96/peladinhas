@@ -21,8 +21,8 @@ export function SidesPage({ eventId }: { eventId: string }) {
 
   if (!detail.data) return <LoadingScreen query={detail} />
   const { game, team, role } = detail.data
-  // Against another team, the whole team is one side.
-  if (game.match) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
+  // Against other teams, the whole team is one side.
+  if (game.match || game.tournament) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
   const now = answering(game)
   if (!role.isStaff || now === 'cancelled' || now === 'over') {
     return (
