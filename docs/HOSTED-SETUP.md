@@ -353,7 +353,7 @@ Nothing changed in the database.
 
 ## 25. Put part 2 of the tournaments online
 
-**Not online yet.** It waits for the owner's yes. In this order: until step 4, the live app keeps working as it is. Rehearsed on this computer on 2026-12-29: today's app on the new database opens its lists, the tournament, the public page and the alerts, and saves a result without losing its scorers.
+**Online since 2026-12-29.** Steps 1 to 4 are done. What's left: step 5. In this order, because until step 4 the live app keeps working as it was. Rehearsed on this computer on 2026-12-29: today's app on the new database opens its lists, the tournament, the public page and the alerts, and saves a result without losing its scorers.
 
 1. **Claude** updates the sender, `send-notifications`, so it knows the five new alerts before there are any.
 2. **Claude** updates the live database (migration `20261229094205_tournament_people`).
