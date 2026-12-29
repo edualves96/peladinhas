@@ -8,10 +8,10 @@ import { summaryLine } from './text'
 
 const box = 'flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5'
 
-/** One in a list. It opens to manage it, or on its public page. Until that's published there's nothing to open. */
+/** One in a list. It opens to manage it, to write its results, or on its public page. Until that's published there's only something to open for whoever organises it. */
 export function TournamentLink({ tournament }: { tournament: TournamentSummary }) {
   const { t } = useTranslation()
-  const { id, code, mine, name } = tournament
+  const { id, code, mine, helper, name } = tournament
   const content = (
     <span className="min-w-0 flex-1">
       <span className="block break-words text-[15px] font-semibold">{name}</span>
@@ -19,7 +19,7 @@ export function TournamentLink({ tournament }: { tournament: TournamentSummary }
     </span>
   )
   const chevron = <IconChevron className="shrink-0 text-muted" />
-  if (mine)
+  if (mine || (helper && code))
     return (
       <Link to="/torneios/$id" params={{ id }} className={`${box} hover:border-muted`}>
         {content}

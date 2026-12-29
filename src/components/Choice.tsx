@@ -1,5 +1,5 @@
-/** A few options side by side, one of them on. */
-export function Choice<T extends string | number>({ label, value, onChange, options }: { label: string; value: T; onChange: (value: T) => void; options: { value: T; label: string }[] }) {
+/** A few options side by side, one of them on, or none while `value` is null. */
+export function Choice<T extends string | number>({ label, value, onChange, options }: { label: string; value: T | null; onChange: (value: T) => void; options: { value: T; label: string }[] }) {
   return (
     <div>
       <div className="mb-1.5 text-sm font-semibold text-soft">{label}</div>

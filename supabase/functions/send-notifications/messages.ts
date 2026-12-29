@@ -42,6 +42,11 @@ export type AlertType =
   | 'result_confirmed'
   | 'tournament_requested'
   | 'tournament_published'
+  | 'tournament_matches'
+  | 'tournament_moved'
+  | 'tournament_result'
+  | 'tournament_cancelled'
+  | 'tournament_restored'
 
 /** Written by private.event_payload() in the database, by private.notify_poll() for a poll, by private.notify_expense() for a payment, by private.challenge_payload() for a challenge, or by private.queue_plan_reminders(), private.request_plan() and private.activate_plan() for the plan. */
 export interface AlertPayload {
@@ -108,6 +113,31 @@ export interface AlertPayload {
   tournament_id?: string
   places?: number
   more?: boolean
+  /** For its captains and helpers. The public page's code, only for captains: a helper writes the results on another screen. */
+  page?: string
+  helper?: boolean
+  /** One match, by the names of its teams. */
+  match_id?: string
+  home?: string
+  away?: string
+  home_goals?: number | null
+  away_goals?: number | null
+  home_pens?: number | null
+  away_pens?: number | null
+  /** The team that didn't turn up, or that left the tournament when `left`. */
+  no_show?: 'home' | 'away' | null
+  left?: boolean
+  /** Another result went out before this one. */
+  corrected?: boolean
+  pitch?: number
+  was_pitch?: number
+  /** It wasn't going to be played, because a team had left, and now it is. */
+  back?: boolean
+  /** The matches were made before, and now they're others. */
+  again?: boolean
+  /** What this person's team plays next, if that's known, and when the tournament goes on. */
+  next?: { starts_at: string; pitch: number; opponent: string | null } | null
+  next_at?: string | null
 }
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -201,6 +231,7 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
     if (more) return { title: `${tournament}: já cabem ${places} equipas`, body: 'Podes juntar mais equipas até haver o primeiro resultado.' }
     return { title: `${tournament}: o torneio está no ar`, body: `Manda o link da página a toda a gente. Dá para escrever resultados até ${shortDay(last_day)}.` }
   }
+  if (type === 'tournament_matches' || type === 'tournament_moved' || type === 'tournament_result' || type === 'tournament_cancelled' || type === 'tournament_restored') return tournamentText(type, payload)
   const { team = '', venue = '', going = 0, min = 0, starts_at = '', deadline = starts_at, weekly = false } = payload
   const game = payload.kind === 'training' ? 'treino' : 'jogo'
   const start = when(starts_at)
@@ -306,8 +337,49 @@ export function alertText(type: AlertType, payload: AlertPayload): { title: stri
   }
 }
 
+/** "sáb 7 fev, 10:00 · Campo 2" */
+const kickOff = (iso: string, pitch?: number) => `${when(iso).day}, ${when(iso).time}${pitch ? ` · Campo ${pitch}` : ''}`
+
+/** For a tournament's captains and helpers. Never who scored: the organiser may keep the names hidden. */
+function tournamentText(type: 'tournament_matches' | 'tournament_moved' | 'tournament_result' | 'tournament_cancelled' | 'tournament_restored', payload: AlertPayload): { title: string; body: string } {
+  const { tournament, home = '', away = '', starts_at = '', pitch, next, next_at, helper = false } = payload
+  const teams = `${home} × ${away}`
+  const nextMatch = next && `${kickOff(next.starts_at, next.pitch)}${next.opponent ? `, contra ${next.opponent}` : ''}.`
+  switch (type) {
+    case 'tournament_matches': {
+      const title = `${tournament}: ${payload.again ? 'os jogos foram marcados outra vez' : 'os jogos já estão marcados'}`
+      if (helper) return { title, body: 'Vê quando são. É aí que escreves os resultados e quem marcou.' }
+      return { title, body: nextMatch ? `Primeiro jogo da tua equipa: ${nextMatch}` : 'Abre a página para veres quando joga a tua equipa.' }
+    }
+    case 'tournament_moved': {
+      const now = `${capital(kickOff(starts_at, pitch))}.`
+      if (payload.back) return { title: `${tournament}: afinal há ${teams}`, body: `A equipa que tinha desistido continua. ${now}` }
+      const [start, was] = [when(starts_at), when(payload.was_starts_at ?? starts_at)]
+      const newDay = was.day !== start.day
+      const newTime = newDay || was.time !== start.time
+      const newPitch = payload.was_pitch !== pitch
+      const what = [newDay ? 'dia' : newTime && 'hora', newPitch && 'campo'].filter(Boolean).join(' e de ')
+      const before = [newDay ? `${was.day}, ${was.time}` : newTime && was.time, newPitch && `Campo ${payload.was_pitch}`].filter(Boolean).join(' · ')
+      return { title: `${teams}: o jogo mudou de ${what}`, body: `${tournament}. Agora: ${kickOff(starts_at, pitch)}. Antes: ${before}.` }
+    }
+    case 'tournament_result': {
+      const { home_goals, away_goals, home_pens, away_pens, no_show, left, corrected } = payload
+      const pens = home_pens === null || home_pens === undefined ? '' : ` (${home_pens}–${away_pens} nos penáltis)`
+      const absent = no_show && `A equipa ${no_show === 'home' ? home : away} ${left ? 'desistiu do torneio' : 'faltou'}.`
+      return {
+        title: `${corrected ? 'Resultado corrigido: ' : ''}${home} ${home_goals}–${away_goals} ${away}${pens}`,
+        body: [`${tournament}.`, absent, nextMatch ? `Próximo jogo da tua equipa: ${nextMatch}` : 'Vê a página do torneio.'].filter(Boolean).join(' '),
+      }
+    }
+    case 'tournament_cancelled':
+      return { title: `${tournament}: o torneio foi cancelado`, body: next_at ? `O próximo jogo era ${kickOff(next_at)}. Já não se joga.` : 'Os jogos que faltavam já não se jogam.' }
+    case 'tournament_restored':
+      return { title: `${tournament}: afinal há torneio`, body: `${next_at ? `Continua ${kickOff(next_at)}. ` : ''}${helper ? 'Voltas a poder escrever os resultados.' : 'Vê na página quando joga a tua equipa.'}` }
+  }
+}
+
 /** Where a tap leads, inside the app. */
-export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string, challenge?: string, tournament?: string) =>
+export const alertPath = (type: AlertType, eventId: string | null, pollId?: string | null, expenseId?: string | null, planTeamId?: string, challenge?: string, tournament?: string, page?: string) =>
   eventId
     ? `/jogo/${eventId}`
     : pollId
@@ -320,5 +392,5 @@ export const alertPath = (type: AlertType, eventId: string | null, pollId?: stri
           : challenge
             ? `/desafio/${challenge}`
             : tournament
-              ? type === 'tournament_requested' ? `/gestor/torneios/${tournament}` : `/torneios/${tournament}`
+              ? type === 'tournament_requested' ? `/gestor/torneios/${tournament}` : page ? `/torneio/${page}` : `/torneios/${tournament}`
               : '/notificacoes'

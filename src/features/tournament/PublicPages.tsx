@@ -7,6 +7,7 @@ import { IconPin } from '@/components/icons'
 import { SiteLinks } from '@/components/SiteLinks'
 import { ErrorText, Logo, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { acceptTournamentInvite } from '@/data/liveTournaments'
+import { useAlerts, useReadAlerts } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import type { TournamentInviteVM, TournamentVM } from '@/data/tournaments'
 import { useOnline } from '@/lib/useOnline'
@@ -95,9 +96,21 @@ export function TournamentPublicPage({ code }: { code: string }) {
   const query = useTournamentPage(code)
   return (
     <PublicFrame title={query.data?.name ?? ''} wide>
+      <ReadAlerts code={code} />
       {query.data ? <Page tournament={query.data} /> : <Waiting query={query} gone={t('errors.tournament_not_found')} />}
     </PublicFrame>
   )
+}
+
+/** A captain's alerts open this page, and seeing it is reading them. Nothing for whoever isn't logged in. */
+function ReadAlerts({ code }: { code: string }) {
+  const id = useAlerts().data?.find((alert) => alert.page === code)?.tournament
+  return id ? <ReadAlertsOf id={id} /> : null
+}
+
+function ReadAlertsOf({ id }: { id: string }) {
+  useReadAlerts({ tournament: id })
+  return null
 }
 
 function Page({ tournament }: { tournament: TournamentVM }) {

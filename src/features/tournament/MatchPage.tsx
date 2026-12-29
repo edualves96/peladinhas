@@ -6,15 +6,16 @@ import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { clearTournamentResult, moveMatch, saveTournamentResult } from '@/data/liveTournaments'
-import { isOpenTournament, isPlayed, isWritable, type MyTournamentVM, type TournamentMatchVM, type TournamentResultInput } from '@/data/tournaments'
+import { goalsIn, isHelper, isOpenTournament, isPlayed, isWritable, topScorers, type MyTournamentVM, type Scorer, type TournamentMatchVM, type TournamentResultInput } from '@/data/tournaments'
 import { Goals } from '@/features/match/ResultPage'
 import { dateValue, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { useMyTournament, useTournamentAction } from './hooks'
 import { fieldLabel, NeedsOnline } from './OwnerScreen'
+import { ScorersField } from './Scorers'
 import { namesOf, roundText, sideText } from './text'
 
-/** One match of the organiser's: its result, and moving it to another time or pitch. */
+/** One match: its result, for the organiser and whoever helps, and moving it to another time or pitch, only for the organiser. */
 export function TournamentMatchPage({ id, matchId }: { id: string; matchId: string }) {
   const { t } = useTranslation()
   const query = useMyTournament(id)
@@ -25,7 +26,7 @@ export function TournamentMatchPage({ id, matchId }: { id: string; matchId: stri
   if (!query.data || !(isReady || isOpen)) return <LoadingScreen query={query} />
   const match = query.data.matches.find((m) => m.id === matchId)
   const back = (
-    <Link to="/torneios/$id/jogos" params={{ id }} aria-label={t('common.back')} className={backLinkClass}>
+    <Link to={listOf(query.data)} params={{ id }} aria-label={t('common.back')} className={backLinkClass}>
       <BackIcon />
     </Link>
   )
@@ -36,12 +37,16 @@ export function TournamentMatchPage({ id, matchId }: { id: string; matchId: stri
   )
 }
 
+/** Where the matches are. A helper has them on the tournament's own page. */
+const listOf = (tournament: MyTournamentVM) => (isHelper(tournament) ? '/torneios/$id' : '/torneios/$id/jogos')
+
 function Match({ tournament, match }: { tournament: MyTournamentVM; match: TournamentMatchVM }) {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(match)
   const names = namesOf(tournament)
   const [home, away] = [sideText(t, names, match.home, match.homeFrom), sideText(t, names, match.away, match.awayFrom)]
   const known = !!match.home && !!match.away
+  const writtenBy = isPlayed(match) && tournament.written?.[match.id]
   const left = tournament.teams.some((team) => team.left && (team.id === match.home || team.id === match.away))
   // Someone else wrote it meanwhile: says so, instead of changing under the person's fingers.
   const changed = opened.version !== match.version && (
@@ -59,6 +64,7 @@ function Match({ tournament, match }: { tournament: MyTournamentVM; match: Tourn
           {home} × {away}
         </h2>
         <p className="m-0 mt-1.5 text-[13px] text-muted">{[roundText(t, match, tournament.format), longDate(match.startsAt), time(match.startsAt), t('tournament.pitch', { number: match.pitch })].join(' · ')}</p>
+        {writtenBy && <p className="m-0 mt-1 text-[13px] text-soft">{t('tournament.writtenBy', { name: writtenBy })}</p>}
       </div>
       {isWritable(tournament.state) ? (
         known && !left ? (
@@ -69,44 +75,83 @@ function Match({ tournament, match }: { tournament: MyTournamentVM; match: Tourn
       ) : (
         <Notice tone="warn">{t(tournament.code ? `tournament.stateText.${tournament.state as 'ended'}` : 'errors.tournament_not_published')}</Notice>
       )}
-      {isOpenTournament(tournament.state) && !isPlayed(match) && <Move key={match.startsAt} tournament={tournament} match={match} />}
+      {isOpenTournament(tournament.state) && !isPlayed(match) && !isHelper(tournament) && <Move key={match.startsAt} tournament={tournament} match={match} />}
     </>
   )
 }
+
+type Side = 'home' | 'away'
+const SIDES: Side[] = ['home', 'away']
 
 function Result({ tournament, match, home, away, changed }: { tournament: MyTournamentVM; match: TournamentMatchVM; home: string; away: string; changed: ReactNode }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline()
-  const [goals, setGoals] = useState({ home: match.homeGoals ?? 0, away: match.awayGoals ?? 0 })
+  const [typed, setTyped] = useState({ home: match.homeGoals ?? 0, away: match.awayGoals ?? 0 })
+  const [scorers, setScorers] = useState<Record<Side, Scorer[]>>(() => {
+    const of = (side: Side) => (tournament.scorers ?? []).filter((s) => s.match === match.number && s.side === side)
+    return { home: of('home'), away: of('away') }
+  })
+  // What's in the box of each team and wasn't added yet.
+  const [names, setNames] = useState({ home: '', away: '' })
+  const [stuck, setStuck] = useState(false)
+  // A goal given to someone is a goal of the team. Taking it back undoes that, unless the score was typed.
+  const goals = { home: Math.max(typed.home, goalsIn(scorers.home)), away: Math.max(typed.away, goalsIn(scorers.away)) }
   const [pens, setPens] = useState({ home: match.homePens ?? 0, away: match.awayPens ?? 0 })
   const [noShow, setNoShow] = useState<'nobody' | 'home' | 'away'>(match.noShow ?? 'nobody')
-  const [problem, setProblem] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
   const save = useTournamentAction((input: TournamentResultInput) => saveTournamentResult(match.id, input))
   const clear = useTournamentAction(() => clearTournamentResult(match.id, match.version))
   const busy = save.isPending || clear.isPending
   const stale = !busy && !save.isSuccess && !clear.isSuccess && changed
   const byPens = match.stage !== 'table' && noShow === 'nobody' && goals.home === goals.away
-  const goBack = () => void navigate({ to: '/torneios/$id/jogos', params: { id: tournament.id }, replace: true })
+  const goBack = () => void navigate({ to: listOf(tournament), params: { id: tournament.id }, replace: true })
+
+  function type(side: Side, value: number) {
+    setTyped({ ...typed, [side]: value })
+    setStuck(value < goalsIn(scorers[side]))
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const missing = byPens && pens.home === pens.away
-    setProblem(missing)
-    if (missing) return
-    save.mutate({ home: goals.home, away: goals.away, homePens: byPens ? pens.home : null, awayPens: byPens ? pens.away : null, noShow: noShow === 'nobody' ? null : noShow, version: match.version }, { onSuccess: goBack })
+    const waiting = noShow === 'nobody' && (names.home.trim() || names.away.trim())
+    const problem = byPens && pens.home === pens.away ? t('errors.penalties_needed') : waiting ? t('tournament.scorerWaiting', { name: waiting }) : null
+    setProblem(problem)
+    if (problem) return
+    const all = noShow === 'nobody' ? SIDES.flatMap((side) => scorers[side].map(({ name, goals }) => ({ side, name, goals }))) : []
+    save.mutate({ home: goals.home, away: goals.away, homePens: byPens ? pens.home : null, awayPens: byPens ? pens.away : null, noShow: noShow === 'nobody' ? null : noShow, scorers: all, version: match.version }, { onSuccess: goBack })
   }
+
+  const best = topScorers(tournament)
+  const scorersOf = (side: Side, team: string) => (
+    <ScorersField
+      team={team}
+      goals={goals[side]}
+      scorers={scorers[side]}
+      known={best.filter((s) => s.team === match[side]).map((s) => s.name)}
+      text={names[side]}
+      onText={(text) => {
+        setNames({ ...names, [side]: text })
+        setProblem(null)
+      }}
+      onChange={(next) => {
+        setScorers({ ...scorers, [side]: next })
+        setStuck(false)
+      }}
+    />
+  )
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {noShow === 'nobody' ? (
         <div className="grid grid-cols-2 gap-2">
-          <Goals label={home} value={goals.home} onChange={(n) => setGoals({ ...goals, home: n })} />
-          <Goals label={away} value={goals.away} onChange={(n) => setGoals({ ...goals, away: n })} />
+          <Goals label={home} value={goals.home} onChange={(n) => type('home', n)} />
+          <Goals label={away} value={goals.away} onChange={(n) => type('away', n)} />
         </div>
       ) : (
         <Notice>{t('tournament.noShowText', { winner: noShow === 'home' ? away : home })}</Notice>
       )}
+      {stuck && <ErrorText>{t('tournament.lowerFirst')}</ErrorText>}
       {byPens && (
         <section className="flex flex-col gap-2">
           <SectionLabel>{t('tournament.pens')}</SectionLabel>
@@ -114,6 +159,20 @@ function Result({ tournament, match, home, away, changed }: { tournament: MyTour
           <div className="grid grid-cols-2 gap-2">
             <Goals label={home} value={pens.home} onChange={(n) => setPens({ ...pens, home: n })} />
             <Goals label={away} value={pens.away} onChange={(n) => setPens({ ...pens, away: n })} />
+          </div>
+        </section>
+      )}
+      {noShow === 'nobody' && (
+        <section aria-labelledby="marcadores" className="flex flex-col gap-3">
+          <div>
+            <SectionLabel id="marcadores">{t('tournament.scorers')}</SectionLabel>
+            <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
+              {t(byPens ? 'tournament.scorersTextPens' : 'tournament.scorersText')} {t(tournament.scorersPublic ? 'tournament.scorersShown' : 'tournament.scorersHidden')}
+            </p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {scorersOf('home', home)}
+            {scorersOf('away', away)}
           </div>
         </section>
       )}
@@ -127,7 +186,7 @@ function Result({ tournament, match, home, away, changed }: { tournament: MyTour
           { value: 'away', label: away },
         ]}
       />
-      {stale ? <div role="alert">{stale}</div> : problem ? <ErrorText>{t('errors.penalties_needed')}</ErrorText> : <ErrorNotice error={save.error ?? clear.error} />}
+      {stale ? <div role="alert">{stale}</div> : problem ? <ErrorText>{problem}</ErrorText> : <ErrorNotice error={save.error ?? clear.error} />}
       <NeedsOnline />
       <PrimaryButton type="submit" disabled={busy || !online || !!stale}>
         {t('result.save')}

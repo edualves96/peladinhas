@@ -78,6 +78,9 @@ export function NewTournamentPage() {
   const [format, setFormat] = useState<TournamentFormat>('groups')
   const [adult, setAdult] = useState(false)
   const [missing, setMissing] = useState(false)
+  // Whether some players are under 18. Never guessed: it decides if everyone sees the names of who scores.
+  const [minors, setMinors] = useState<'no' | 'yes' | 'unsure' | null>(null)
+  const [minorsMissing, setMinorsMissing] = useState(false)
   const create = useTournamentAction(createTournament)
   // Asked once: the database remembers it from the first one.
   const saidSo = !!useMyTournaments().data?.some((x) => x.mine)
@@ -96,11 +99,29 @@ export function NewTournamentPage() {
         button={t('tournament.create')}
         onSubmit={(details) => {
           setMissing(!saidSo && !adult)
-          if (!saidSo && !adult) return
-          create.mutate({ ...details, format, adult }, { onSuccess: (id) => void navigate({ to: '/torneios/$id', params: { id }, replace: true }) })
+          setMinorsMissing(!minors)
+          if ((!saidSo && !adult) || !minors) return
+          create.mutate({ ...details, format, adult, showScorers: minors === 'no' }, { onSuccess: (id) => void navigate({ to: '/torneios/$id', params: { id }, replace: true }) })
         }}
       >
         <FormatChoice value={format} onChange={setFormat} />
+        <div>
+          <Choice
+            label={t('tournament.minors')}
+            value={minors}
+            onChange={(value) => {
+              setMinors(value)
+              setMinorsMissing(false)
+            }}
+            options={[
+              { value: 'no', label: t('tournament.minorsNo') },
+              { value: 'yes', label: t('tournament.minorsYes') },
+              { value: 'unsure', label: t('tournament.minorsUnsure') },
+            ]}
+          />
+          <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{t('tournament.minorsText')}</p>
+          {minorsMissing && <ErrorText>{t('tournament.minorsMissing')}</ErrorText>}
+        </div>
         {!saidSo && (
           <div>
             <Tick

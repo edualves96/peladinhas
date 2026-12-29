@@ -68,21 +68,21 @@ async function deliver(item: Item, vapid: VapidKeys): Promise<Result> {
   const plan_team = item.payload.team_id
   const challenge = item.payload.code
   const tournament = item.payload.tournament_id
-  const path = alertPath(type, event_id, poll_id, expense_id, plan_team, challenge, tournament)
+  const path = alertPath(type, event_id, poll_id, expense_id, plan_team, challenge, tournament, item.payload.page)
 
-  // Either an email or a notification, except for the plan and the tournaments: those go both ways. The email goes first, because
+  // Either an email or a notification, except for the plan and publishing a tournament: those go both ways. The email goes first, because
   // it's the one that can be tried again without arriving twice.
   let emailed: Result | undefined
   if (email) {
-    const sent = await sendEmail(id, email, title, body, path, type === 'plan_requested' || type === 'tournament_requested' ? 'request' : plan_team ? 'plan' : tournament ? 'tournament' : 'alert')
+    const sent = await sendEmail(id, email, title, body, path, type === 'plan_requested' || type === 'tournament_requested' ? 'request' : plan_team ? 'plan' : type === 'tournament_published' ? 'tournament' : 'alert')
     emailed = sent.result === 'sent' ? { id, outcome: 'email' } : { id, outcome: sent.result === 'retry' ? 'retry' : 'failed', error: sent.error }
     if (devices.length === 0 || emailed.outcome === 'retry') return emailed
   }
 
   // A newer alert about the same game, poll or payment takes the older one's place on the lock screen.
-  // Except what says something else: who's missing, which side someone is on, and what each player answered.
-  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? challenge ?? tournament ?? type}${OWN_PLACE[type] ?? (item.payload.invite ? `:${item.payload.invite}` : '')}`
-  const urgent = !['event_created', 'poll_created', 'expense_created'].includes(type)
+  // Except what says something else: who's missing, which side someone is on, what each player answered, and each match of a tournament.
+  const tag = `${event_id ?? poll_id ?? expense_id ?? plan_team ?? challenge ?? tournament ?? type}${OWN_PLACE[type] ?? (item.payload.invite || item.payload.match_id ? `:${item.payload.invite ?? item.payload.match_id}` : '')}`
+  const urgent = !['event_created', 'poll_created', 'expense_created', 'tournament_matches'].includes(type)
   const send = (to: Device[]) => Promise.all(to.map((device) => sendPush(device, { title, body, path, tag }, { ttl: item.ttl, urgent }, vapid)))
   const sent = await send(devices)
   // The welcome message goes out the instant a device signs up, and Google may need some seconds to know it (15 in one of our tests).

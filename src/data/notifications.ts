@@ -18,6 +18,8 @@ export interface AlertVM {
   /** The code of a challenge from another team. */
   challenge?: string
   tournament?: string
+  /** The code of the tournament's public page, when that's what it opens. */
+  page?: string
   title: string
   body: string
   path: string
@@ -33,8 +35,8 @@ export async function getAlerts(): Promise<AlertVM[]> {
     const text = alertText(type, payload)
     // An app that hasn't updated yet may not know a newer kind of alert.
     if (!text) return []
-    const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id, planTeamId: payload.team_id, challenge: payload.code, tournament: payload.tournament_id }
-    return [{ id: row.id, type, ...about, ...text, path: alertPath(type, row.event_id, row.poll_id, row.expense_id, payload.team_id, payload.code, payload.tournament_id), createdAt: row.created_at, unread: row.read_at === null }]
+    const about = { eventId: row.event_id, pollId: row.poll_id, expenseId: row.expense_id, planTeamId: payload.team_id, challenge: payload.code, tournament: payload.tournament_id, page: payload.page }
+    return [{ id: row.id, type, ...about, ...text, path: alertPath(type, row.event_id, row.poll_id, row.expense_id, payload.team_id, payload.code, payload.tournament_id, payload.page), createdAt: row.created_at, unread: row.read_at === null }]
   })
 }
 

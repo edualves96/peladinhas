@@ -208,6 +208,52 @@ describe('alertText', () => {
     expect(alertPath('push_on', null)).toBe('/notificacoes')
   })
 
+  it('tells captains and helpers what happens in a tournament', () => {
+    // As the database writes them: the times come with its own kind of offset.
+    const base: AlertPayload = { tournament: 'Taça de Verão', tournament_id: 't', page: 'ABCD2345EFGH', starts_at: '2027-02-07T10:00:00+00:00' }
+    const match = { ...base, match_id: 'm', home: 'Tigres', away: 'Leões' }
+    const next = { starts_at: '2027-02-07T11:10:00+00:00', pitch: 2, opponent: 'Águias' }
+
+    expect(alertText('tournament_matches', { ...base, again: false, next })).toEqual({
+      title: 'Taça de Verão: os jogos já estão marcados',
+      body: 'Primeiro jogo da tua equipa: dom 7 fev, 11:10 · Campo 2, contra Águias.',
+    })
+    expect(alertText('tournament_matches', { ...base, again: true, next: { ...next, opponent: null } })).toEqual({
+      title: 'Taça de Verão: os jogos foram marcados outra vez',
+      body: 'Primeiro jogo da tua equipa: dom 7 fev, 11:10 · Campo 2.',
+    })
+    expect(alertText('tournament_matches', { ...base, page: undefined, again: false, helper: true }).body).toBe('Vê quando são. É aí que escreves os resultados e quem marcou.')
+
+    const played = { ...match, home_goals: 3, away_goals: 2, home_pens: null, away_pens: null, no_show: null, left: false, corrected: false }
+    expect(alertText('tournament_result', { ...played, next })).toEqual({ title: 'Tigres 3–2 Leões', body: 'Taça de Verão. Próximo jogo da tua equipa: dom 7 fev, 11:10 · Campo 2, contra Águias.' })
+    expect(alertText('tournament_result', { ...played, away_goals: 3, home_pens: 4, away_pens: 2, corrected: true, next: null })).toEqual({
+      title: 'Resultado corrigido: Tigres 3–3 Leões (4–2 nos penáltis)',
+      body: 'Taça de Verão. Vê a página do torneio.',
+    })
+    expect(alertText('tournament_result', { ...played, away_goals: 0, no_show: 'away' }).body).toBe('Taça de Verão. A equipa Leões faltou. Vê a página do torneio.')
+    expect(alertText('tournament_result', { ...played, away_goals: 0, no_show: 'away', left: true }).body).toBe('Taça de Verão. A equipa Leões desistiu do torneio. Vê a página do torneio.')
+
+    const moved = { ...match, pitch: 1, was_pitch: 1, was_starts_at: '2027-02-07T09:00:00+00:00', back: false }
+    expect(alertText('tournament_moved', moved)).toEqual({ title: 'Tigres × Leões: o jogo mudou de hora', body: 'Taça de Verão. Agora: dom 7 fev, 10:00 · Campo 1. Antes: 09:00.' })
+    expect(alertText('tournament_moved', { ...moved, was_starts_at: '2027-02-06T10:00:00+00:00', was_pitch: 3 })).toEqual({
+      title: 'Tigres × Leões: o jogo mudou de dia e de campo',
+      body: 'Taça de Verão. Agora: dom 7 fev, 10:00 · Campo 1. Antes: sáb 6 fev, 10:00 · Campo 3.',
+    })
+    expect(alertText('tournament_moved', { ...moved, was_starts_at: moved.starts_at, back: true })).toEqual({
+      title: 'Taça de Verão: afinal há Tigres × Leões',
+      body: 'A equipa que tinha desistido continua. Dom 7 fev, 10:00 · Campo 1.',
+    })
+
+    expect(alertText('tournament_cancelled', { ...base, next_at: next.starts_at })).toEqual({ title: 'Taça de Verão: o torneio foi cancelado', body: 'O próximo jogo era dom 7 fev, 11:10. Já não se joga.' })
+    expect(alertText('tournament_cancelled', { ...base, next_at: null }).body).toBe('Os jogos que faltavam já não se jogam.')
+    expect(alertText('tournament_restored', { ...base, next_at: next.starts_at })).toEqual({ title: 'Taça de Verão: afinal há torneio', body: 'Continua dom 7 fev, 11:10. Vê na página quando joga a tua equipa.' })
+    expect(alertText('tournament_restored', { ...base, next_at: null, helper: true }).body).toBe('Voltas a poder escrever os resultados.')
+
+    // A captain's opens the page everyone sees. A helper's, where the results are written.
+    expect(alertPath('tournament_result', null, null, null, undefined, undefined, 't', 'ABCD2345EFGH')).toBe('/torneio/ABCD2345EFGH')
+    expect(alertPath('tournament_matches', null, null, null, undefined, undefined, 't')).toBe('/torneios/t')
+  })
+
   it('tells the Gestores about a tournament, and the organiser when it is published', () => {
     const tournament = { tournament: 'Taça de Verão', tournament_id: 't', starts_at: '2026-12-28T12:00:00+00:00' }
     expect(alertText('tournament_requested', { ...tournament, by: 'Ana', places: 12, cents: 1100, more: false })).toEqual({

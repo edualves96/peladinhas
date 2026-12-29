@@ -1,16 +1,17 @@
-import { Link } from '@tanstack/react-router'
+import { Link, Navigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, PageHeader } from '@/components/bits'
-import type { MyTournamentVM } from '@/data/tournaments'
+import { isHelper, type MyTournamentVM } from '@/data/tournaments'
 import { useOnline } from '@/lib/useOnline'
 import { useMyTournament } from './hooks'
 
-/** Around one of the organiser's screens: the title, the way back to the tournament, and its data. */
+/** Around one of the organiser's screens: the title, the way back to the tournament, and its data. A helper has only the tournament's own. */
 export function OwnerScreen({ id, title, children }: { id: string; title: string; children: (tournament: MyTournamentVM) => ReactNode }) {
   const { t } = useTranslation()
   const query = useMyTournament(id)
   if (!query.data) return <LoadingScreen query={query} />
+  if (isHelper(query.data)) return <Navigate to="/torneios/$id" params={{ id }} replace />
   const back = (
     <Link to="/torneios/$id" params={{ id }} aria-label={t('common.back')} className={backLinkClass}>
       <BackIcon />

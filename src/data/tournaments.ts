@@ -1,4 +1,4 @@
-// Tournaments (M13): whoever organises one prepares it, and anyone with the link follows it, even without an account.
+// Tournaments (M13, M14): whoever organises one prepares it, and anyone with the link follows it, even without an account.
 // The draw, the times, the tables and who goes through are all worked out in the database (docs/TOURNAMENTS.md): here
 // they're only shown. They exist only in the real app.
 
@@ -57,6 +57,16 @@ export interface TableRowVM {
   place: number
 }
 
+/** Goals of one person in one match. Goals that nobody is written for, such as own goals, only show in the score. */
+export interface ScorerVM {
+  /** The match's number. */
+  match: number
+  side: 'home' | 'away'
+  /** As someone wrote it. It can be just a shirt number. */
+  name: string
+  goals: number
+}
+
 /** What everyone may see. */
 export interface TournamentVM {
   /** Of the public page. Null until it's published. */
@@ -82,6 +92,8 @@ export interface TournamentVM {
   table: TableRowVM[]
   /** Team ids by place, as soon as they're known. */
   podium: Partial<Record<string, string>>
+  /** Null when the organiser keeps the names hidden. Missing in a copy kept on this device since before M14. */
+  scorers?: ScorerVM[] | null
 }
 
 export interface TournamentRequestVM {
@@ -110,9 +122,27 @@ export interface TournamentPlan {
   gapMinutes: number
 }
 
-/** The same, for whoever organises it. */
+/** Someone who may write results, such as a referee. */
+export interface HelperVM {
+  id: string
+  /** As the organiser wrote it. */
+  name: string
+  /** Of their link. Null once it was used. */
+  code: string | null
+  /** The name on the account that used it. */
+  account: string | null
+}
+
+/** The same, for whoever organises it. A helper gets it too, without the invites, the other helpers or the money. */
 export interface MyTournamentVM extends TournamentVM, TournamentPlan {
   id: string
+  /** This and the next three are missing in a copy kept on this device since before M14, when only the organiser had one. */
+  role?: 'organiser' | 'helper'
+  /** Null while the organiser hasn't said. That counts as hidden. */
+  scorersPublic?: boolean | null
+  helpers?: HelperVM[]
+  /** Who wrote a result, by match, when it wasn't the organiser. */
+  written?: Partial<Record<string, string>>
   drawn: boolean
   /** How many teams fit: what was paid or asked for, and 32 before that. */
   places: number
@@ -123,7 +153,7 @@ export interface MyTournamentVM extends TournamentVM, TournamentPlan {
   level: string[][]
 }
 
-/** One of mine: I organise it, or my team is in it. */
+/** One of mine: I organise it, I help with the results, or my team is in it. */
 export interface TournamentSummary {
   id: string
   code: string | null
@@ -132,6 +162,8 @@ export interface TournamentSummary {
   startsOn: string
   state: TournamentState
   mine: boolean
+  /** Missing in a copy from before M14. */
+  helper?: boolean
   teams: number
   /** The team I accepted the invite for. */
   team: string | null
@@ -150,6 +182,20 @@ export interface TournamentInviteVM {
   code: string | null
 }
 
+/** What a helper's link shows. */
+export interface HelperInviteVM {
+  id: string
+  tournament: string
+  venue: string
+  startsOn: string
+  organiser: string
+  state: TournamentState
+  /** I already help with this one. */
+  joined: boolean
+  /** I'm the one who organises it. */
+  mine: boolean
+}
+
 export interface TournamentDetails {
   name: string
   venue: string
@@ -163,9 +209,11 @@ export interface TournamentResultInput {
   homePens: number | null
   awayPens: number | null
   noShow: 'home' | 'away' | null
+  scorers: (Scorer & { side: 'home' | 'away' })[]
   version: number
 }
 
+export const MAX_HELPERS = 10
 export const MAX_TEAMS = 32
 export const MIN_PLACES = 10
 export const MAX_PRIZES = 10
@@ -203,6 +251,9 @@ export const isPlayed = (match: TournamentMatchVM) => match.homeGoals !== null
 /** Published and not over, so results can be written. */
 export const isWritable = (state: TournamentState) => state === 'live' || state === 'finished'
 
+/** Whoever helps only writes results. The rest is the organiser's. */
+export const isHelper = ({ role }: Pick<MyTournamentVM, 'role'>) => role === 'helper'
+
 /** Still being prepared, or running: anything can be changed that a result doesn't close. */
 export const isOpenTournament = (state: TournamentState) => ['draft', 'asked', 'live', 'finished'].includes(state)
 
@@ -210,6 +261,47 @@ export const isOpenTournament = (state: TournamentState) => ['draft', 'asked', '
 export function winnerOf(match: TournamentMatchVM): 'home' | 'away' | null {
   const difference = (match.homeGoals ?? 0) - (match.awayGoals ?? 0) || (match.homePens ?? 0) - (match.awayPens ?? 0)
   return difference === 0 ? null : difference > 0 ? 'home' : 'away'
+}
+
+export interface TopScorerVM {
+  team: string
+  name: string
+  goals: number
+  /** The same for people with the same goals. */
+  place: number
+}
+
+/** Two ways of writing the same name in the same team are the same person, as in the database. */
+export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+/** Someone's goals in one match, for one team. */
+export interface Scorer {
+  name: string
+  goals: number
+}
+
+export const goalsIn = (scorers: Scorer[]) => scorers.reduce((sum, s) => sum + s.goals, 0)
+
+/** One more goal for someone, who may not be in the list yet. */
+export function withGoal(scorers: Scorer[], name: string): Scorer[] {
+  const known = scorers.some((s) => sameName(s.name, name))
+  return known ? scorers.map((s) => (sameName(s.name, name) ? { ...s, goals: s.goals + 1 } : s)) : [...scorers, { name, goals: 1 }]
+}
+
+/** Who scored the most, in the whole tournament. */
+export function topScorers({ scorers, matches }: Pick<TournamentVM, 'scorers' | 'matches'>): TopScorerVM[] {
+  const teams = new Map(matches.map((m) => [m.number, m]))
+  const people = new Map<string, Omit<TopScorerVM, 'place'>>()
+  for (const { match, side, name, goals } of scorers ?? []) {
+    const team = teams.get(match)?.[side]
+    if (!team) continue
+    const key = `${team} ${name.toLowerCase()}`
+    const before = people.get(key)
+    // Capitals come first, so of "rui" and "Rui" it shows "Rui".
+    people.set(key, { team, name: before && before.name < name ? before.name : name, goals: goals + (before?.goals ?? 0) })
+  }
+  const sorted = [...people.values()].sort((a, b) => b.goals - a.goals || a.name.localeCompare(b.name, 'pt'))
+  return sorted.map((person) => ({ ...person, place: 1 + sorted.findIndex((other) => other.goals === person.goals) }))
 }
 
 export const groupLetter = (group: number) => 'ABCDEFGH'[group - 1] ?? '?'
@@ -236,3 +328,4 @@ export const tournamentInviteIn = (text: string) => /\/torneio\/equipa\/([A-Za-z
 
 export const tournamentLink = (code: string) => `${window.location.origin}${import.meta.env.BASE_URL}torneio/${code}`
 export const teamInviteLink = (code: string) => `${window.location.origin}${import.meta.env.BASE_URL}torneio/equipa/${code}`
+export const helperInviteLink = (code: string) => `${window.location.origin}${import.meta.env.BASE_URL}ajudar/${code}`

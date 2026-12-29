@@ -218,6 +218,10 @@ const createRealRoutes = () => {
   const tournamentTeamsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/equipas', component: () => <LazyTournament screen={{ name: 'teams', id: tournamentTeamsRoute.useParams().id }} /> })
   const tournamentMatchesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/jogos', component: () => <LazyTournament screen={{ name: 'matches', id: tournamentMatchesRoute.useParams().id }} /> })
   const prizesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/premios', component: () => <LazyTournament screen={{ name: 'prizes', id: prizesRoute.useParams().id }} /> })
+  const helpersRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/ajudantes', component: () => <LazyTournament screen={{ name: 'helpers', id: helpersRoute.useParams().id }} /> })
+  const scorersRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/marcadores', component: () => <LazyTournament screen={{ name: 'scorers', id: scorersRoute.useParams().id }} /> })
+  // What a helper's link opens. It's behind the login, because results are written with an account.
+  const helpRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ajudar/$code', component: () => <LazyTournament screen={{ name: 'help', code: helpRoute.useParams().code }} /> })
   const publishRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/publicar', component: () => <LazyTournament screen={{ name: 'publish', id: publishRoute.useParams().id }} /> })
   const tournamentMatchRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -239,6 +243,9 @@ const createRealRoutes = () => {
     tournamentTeamsRoute,
     tournamentMatchesRoute,
     prizesRoute,
+    helpersRoute,
+    scorersRoute,
+    helpRoute,
     publishRoute,
     tournamentMatchRoute,
     managedTournamentRoute,

@@ -6,7 +6,8 @@ import { IconLink, IconShare } from '@/components/icons'
 import { groupLetter, groupsOf, isPlayed, knockoutRounds, winnerOf, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
 import { dateValue, longDate, time } from '@/lib/format'
 import { shareLink } from '@/lib/share'
-import { dayText, goalsText, knockoutText, namesOf, placeText, roundText, sideText } from './text'
+import { TopScorers } from './Scorers'
+import { dayText, goalsText, knockoutText, namesOf, placeText, roundText, scorerText, sideText } from './text'
 
 // What both the public page and the organiser's screens show: matches, tables, the knockout and the prizes.
 
@@ -26,11 +27,13 @@ function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & {
   const side = (which: 'home' | 'away') => {
     const [known, from, goals, pens] = which === 'home' ? [match.home, match.homeFrom, match.homeGoals, match.homePens] : [match.away, match.awayFrom, match.awayGoals, match.awayPens]
     const lost = winner !== null && winner !== which
+    const scorers = (tournament.scorers ?? []).filter((s) => s.match === match.number && s.side === which)
     return (
       <span className="flex items-baseline justify-between gap-3">
         <span className={`min-w-0 break-words ${known ? (lost ? 'text-soft' : 'font-semibold') : 'text-muted'} ${known && known === team ? 'text-accent' : ''}`}>
           {sideText(t, names, known, from)}
           {match.noShow === which && <span className="text-xs font-normal text-muted"> · {t('tournament.noShow')}</span>}
+          {scorers.length > 0 && <span className="block text-xs font-normal leading-snug text-soft">{scorers.map((s) => (s.goals > 1 ? t('result.scorerMany', { name: scorerText(t, s.name), goals: s.goals }) : scorerText(t, s.name))).join(', ')}</span>}
         </span>
         <span className={`shrink-0 tabular-nums ${lost ? 'text-soft' : 'font-bold'}`}>{goalsText(goals, pens)}</span>
       </span>
@@ -274,24 +277,28 @@ export function Tabs<T extends string>({ label, value, onChange, options }: { la
   )
 }
 
-/** Matches, tables and the knockout, whichever this format has. */
+/** Matches, tables and the knockout, whichever this format has, and the scorers once there are any to see. */
 export function Parts({ extra = [], children, ...shown }: Shown & { extra?: { value: string; label: string; content: ReactNode }[]; children?: ReactNode }) {
   const { t } = useTranslation()
   const { tournament } = shown
-  const [part, setPart] = useState<string>('matches')
+  const [chosen, choosePart] = useState<string>('matches')
   const options = [
     { value: 'matches', label: t('tournament.matches') },
     ...(tournament.format === 'knockout' ? [] : [{ value: 'table', label: t(tournament.format === 'groups' ? 'tournament.groups' : 'tournament.table') }]),
     ...(tournament.format === 'league' ? [] : [{ value: 'knockout', label: t('tournament.knockout') }]),
+    ...(tournament.scorers?.length ? [{ value: 'scorers', label: t('tournament.scorers') }] : []),
     ...extra.map(({ value, label }) => ({ value, label })),
   ]
+  // What was on screen may go away: the organiser hid the scorers, or took out the last prize.
+  const part = options.some((o) => o.value === chosen) ? chosen : 'matches'
   return (
     <>
-      <Tabs label={t('tournament.parts')} value={part} onChange={setPart} options={options} />
+      <Tabs label={t('tournament.parts')} value={part} onChange={choosePart} options={options} />
       {children}
       {part === 'matches' && <MatchList {...shown} />}
       {part === 'table' && <Tables {...shown} />}
       {part === 'knockout' && <Knockout {...shown} />}
+      {part === 'scorers' && <TopScorers tournament={tournament} team={shown.team} />}
       {extra.find((e) => e.value === part)?.content}
     </>
   )
