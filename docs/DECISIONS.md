@@ -279,12 +279,12 @@ Asked for by the owner on 2026-12-28: a free team draw, a home page that explain
 
 Confirmed by the owner on 2026-12-29:
 
+- **The public address is `contacto@5aside.site`**, forwarded to the owner's inbox. Their own address never appears on the site.
 - **The privacy page says "5aside Team"** answers for the data. Whoever checks the page has to say if that's enough ([PRIVACY.md](PRIVACY.md)).
 - **A sponsor gets** a place on the page with a logo, a line and a link, and their name on the login page and at the foot of the public pages. **Nothing shows inside the app, and there are no prices on the page:** each one is agreed by email ([SPONSORS.md](SPONSORS.md)).
 
 To be confirmed by the owner:
 
-- **The public address is `contacto@5aside.site`**, forwarded to the owner's inbox. Their own address never appears on the site.
 - **The free draw keeps nothing** and never asks for an account.
 
 ## Still open

@@ -334,7 +334,9 @@ Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH
 
 ## 24. Put the draw, the contact, the privacy and the sponsors pages online
 
-Nothing changes in the database. Step 1 comes first: a contact that doesn't work is worse than none.
+**Online since 2026-12-29.** Steps 1 to 4 are done. What's left: step 5, and logging in once with a new code, because nobody has logged in since the domain got its new mail records. The app's own email records didn't change.
+
+Nothing changed in the database.
 
 1. **You** make `contacto@5aside.site` arrive in your inbox, for free, in the Cloudflare account that has 5aside.site ([Cloudflare's guide](https://developers.cloudflare.com/email-service/get-started/route-emails/)):
    - Open **Compute → Email Service → Email Routing**. Not Email Sending: Resend does that already.
@@ -345,6 +347,6 @@ Nothing changes in the database. Step 1 comes first: a contact that doesn't work
    - Log in to 5aside once with a new code, to be sure the app's own emails still arrive.
    - When you answer a message, the person sees the address you answer from. If you don't want it to be your personal one, use another inbox as the destination.
 2. ~~**You** tell Claude the name for the privacy page.~~ Done on 2026-12-29: "5aside Team".
-3. **Claude** puts the app online by merging `more-pages` into `main`.
-4. **Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.
+3. ~~**Claude** puts the app online by merging `more-pages` into `main`.~~ Done on 2026-12-29.
+4. ~~**Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.~~ Done on 2026-12-29: all right.
 5. **You** ask Google to look at the new pages: in Search Console, write each address in the bar at the top and press **Request indexing**. The ones that matter are `https://5aside.site/` and `https://5aside.site/sorteio-de-equipas`. The sitemap brings the others.
