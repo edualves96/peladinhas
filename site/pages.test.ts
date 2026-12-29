@@ -1,10 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { isAppAddress, PUBLIC_PAGES } from '../src/lib/addresses'
-import { llmsTxt, pageHtml, PAGES, sitemapXml } from './pages'
+import { SPONSORS, SUPPORTED } from '../src/lib/partners'
+import { CONTACT, pageHtml, sponsorsStrip } from './page'
+import { llmsTxt, PAGES, sitemapXml } from './pages'
 
 const fonts = { text: '/assets/a.woff2', titles: '/assets/b.woff2' }
-const all = PAGES.map((page) => ({ page, html: pageHtml(page, fonts) }))
+const all = PAGES.map((page) => ({ page, html: pageHtml(page, fonts, PAGES, page.script && 'draw()') }))
+
+const linksOf = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!)
+// Outside 5aside.site, only what's meant to be there: the inbox, WhatsApp and the data protection authority.
+const isKnown = (href: string) =>
+  isAppAddress(href) || PUBLIC_PAGES.some((path) => path === href) || href.startsWith(`mailto:${CONTACT}?subject=`) || ['https://wa.me/', 'https://www.cnpd.pt/', ...SPONSORS.map((x) => x.url), ...SUPPORTED.map((x) => x.url)].includes(href)
 
 describe('the public pages', () => {
   it('are the ones in the list of addresses, and all in the sitemap', () => {
@@ -28,8 +35,7 @@ describe('the public pages', () => {
 
   it('only link to addresses that exist, and only show pictures that exist', () => {
     for (const { html } of all) {
-      const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!)
-      expect(links.filter((href) => !isAppAddress(href) && !PUBLIC_PAGES.some((path) => path === href))).toEqual([])
+      expect(linksOf(html).filter((href) => !isKnown(href))).toEqual([])
       const pictures = [...html.matchAll(/\/imagens\/([\w.-]+)/g)].map((m) => m[1]!)
       expect(pictures.filter((name) => !existsSync(`site/images/${name}`))).toEqual([])
     }
@@ -37,6 +43,8 @@ describe('the public pages', () => {
 
   it('have the same questions for people and for search engines', () => {
     for (const { page, html } of all) {
+      expect(html.includes('FAQPage')).toBe(Boolean(page.questions))
+      if (!page.questions) continue
       const json = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as { '@graph': { '@type': string; mainEntity?: { name: string }[] }[] })
       const asked = json[0]!['@graph'].find((x) => x['@type'] === 'FAQPage')!.mainEntity!.map((x) => x.name)
       expect(asked).toEqual(page.questions.map((x) => x.q))
@@ -49,5 +57,26 @@ describe('the public pages', () => {
     expect(() => JSON.parse(home.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!)).not.toThrow()
     // It answers for every address of the app, so it can't say which one it is.
     expect(home).not.toMatch(/rel="canonical"|og:url|name="robots"/)
+  })
+
+  it('explain the app on the home page, with links that exist and nobody\'s email', () => {
+    const home = readFileSync('index.html', 'utf8')
+    expect(home).toMatch(/<!-- pages -->/)
+    expect(home).toMatch(/<!-- sponsors -->/)
+    const links = linksOf(home)
+    expect(links).toContain('/sorteio-de-equipas')
+    expect(links.filter((href) => !isKnown(href))).toEqual([])
+    // Cloudflare would change the page to hide one, and the app checks that its page arrives as it was made.
+    expect(home).not.toContain('@5aside')
+  })
+
+  it('keep every sponsor marked as one, for people and for Google', () => {
+    const partner = { name: 'Café Central', url: 'https://example.com/', text: 'Café.' }
+    SPONSORS.push(partner)
+    const strip = sponsorsStrip()
+    SPONSORS.pop()
+    expect(strip).toContain('Com o apoio de')
+    expect(strip).toContain('<a href="https://example.com/" rel="sponsored noopener">Café Central</a>')
+    expect(sponsorsStrip()).toBe('')
   })
 })

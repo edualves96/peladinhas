@@ -34,7 +34,7 @@ peladinhas/
     locales/pt-PT.json        (en.json later)
     sw.ts                     service worker: precache + push + notification click
     worker.ts                 runs on Cloudflare, only for addresses with no file: link previews, and "not found"
-  site/                       the pages that aren't the app, for people and Google (see SEARCH.md)
+  site/                       the pages that aren't the app, for people and Google (see SEARCH.md, PRIVACY.md and SPONSORS.md)
   supabase/
     migrations/               SQL, one file per change
     functions/                Edge Functions (send-notifications, start-payment, stripe-webhook)

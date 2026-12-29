@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthLayout } from './AuthLayout'
+import { SiteLinks } from '@/components/SiteLinks'
 import { ErrorText, Logo, PrimaryButton, TextInput } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { useOnline } from '@/lib/useOnline'
@@ -8,6 +10,18 @@ import { isValidEmail, normaliseEmail, onlyDigits } from '@/lib/validation'
 import { authErrorKey } from './authErrors'
 
 const RESEND_SECONDS = 60
+
+/**
+ * What the app is, below the login of the home page. The text is in index.html, so that it can be read without running
+ * the app. Not on an invite, where people came for something else, nor while they look for the code.
+ */
+function useAboutTheApp(shown: boolean) {
+  useLayoutEffect(() => {
+    const about = document.getElementById('sobre')
+    about?.toggleAttribute('data-shown', shown)
+    return () => about?.removeAttribute('data-shown')
+  }, [shown])
+}
 
 /**
  * Login with a code sent by email; a new email becomes a new account. The real app uses it with no
@@ -22,6 +36,7 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [cooldown, setCooldown] = useState(0)
+  useAboutTheApp(useRouterState({ select: (s) => s.location.pathname === '/' }) && step === 'email')
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -70,7 +85,9 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
         <span className="lg:hidden">
           <Logo size={40} />
         </span>
-        <p className="text-muted">{t('app.tagline')}</p>
+        {/* On a computer, the title is on the left. */}
+        <h1 className="m-0 text-base font-normal text-muted lg:hidden">{t('app.tagline')}</h1>
+        <p className="m-0 hidden text-muted lg:block">{t('app.tagline')}</p>
       </div>
 
       {notice?.(step)}
@@ -95,7 +112,10 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
           <PrimaryButton type="submit" disabled={busy || !online}>
             {busy ? t('login.sending') : t('login.sendCode')}
           </PrimaryButton>
-          <p className="text-center text-sm text-muted">{t('login.hint')}</p>
+          <div className="text-center text-sm text-muted">
+            <p className="m-0">{t('login.hint')}</p>
+            <SiteLinks pages={['/privacidade']} />
+          </div>
         </form>
       ) : (
         <form onSubmit={verifyCode} className="flex flex-col gap-4" noValidate>

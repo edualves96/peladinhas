@@ -319,13 +319,32 @@ Taking real money for one is a sale, like the plan: the refund rule and the invo
 
 Nothing changes in the database. What this does and why is in [SEARCH.md](SEARCH.md).
 
-1. **Claude** puts the app online by merging `be-found` into `main`. It also brings Torneios to the menu.
-2. **Claude** asks 5aside.site for each page the way Google, WhatsApp and the AI assistants do. If Cloudflare refuses one of the assistants, it's a setting in your account: open **5aside.site**, then **Security → Settings**, and look for the one about AI bots.
+1. ✅ **Claude** puts the app online by merging `be-found` into `main`, on 2026-12-28, 21:38 UTC. It also brings Torneios to the menu.
+2. ✅ **Claude** asks 5aside.site for each page the way Google, WhatsApp and the AI assistants do. Done the same minute: all of them get in. If one day Cloudflare refuses one of the assistants, it's a setting in your account: open **5aside.site**, then **Security → Settings**, and look for the one about AI bots.
 3. **You** send yourself the link of your tournament in WhatsApp: its name, day and place should show. A link you've already sent can keep the old look for a while.
 4. **You** tell Google the site exists, once:
-   - Open [Google Search Console](https://search.google.com/search-console) and add a property of the type **Domain**: `5aside.site`. Google gives you a text that starts with `google-site-verification=`.
-   - In Cloudflare, open **5aside.site → DNS → Records → Add record**. Type **TXT**, name `@`, and that text as the content. Save it, and go back to Google and press **Verify**. If it says no, try again some minutes later.
-   - In **Sitemaps**, write `https://5aside.site/sitemap.xml` and submit it.
-   - At the top, search for `https://5aside.site/futebol-5`, then press **Request indexing**. Do the same for `https://5aside.site/organizar-torneio-futebol-5` and `https://5aside.site/`.
+   - Open [Google Search Console](https://search.google.com/search-console). The first time, it shows two boxes: in the left one, **Domain**, write `5aside.site`, without `https://` or `www`, and press **Continue**. If you already have another site there, click its name at the top left and choose **Add property** first.
+   - Google shows a text that starts with `google-site-verification=`. Copy it, and leave that window open.
+   - In Cloudflare, in the account that has 5aside.site, open **5aside.site → DNS → Records → Add record**. Type **TXT**, name `@`, and that text as the content. Save it. Don't touch the records that are already there.
+   - Go back to Google and press **Verify**. If it says no, wait some minutes and press it again. ✅ Verified on 2026-12-28. The TXT record has to stay in Cloudflare: without it, Google takes the access away.
+   - In **Sitemaps**, on the left, write `https://5aside.site/sitemap.xml` and press **Submit**. ✅ Submitted on 2026-12-28.
+   - In the bar at the top, write `https://5aside.site/futebol-5`, press Enter, then **Request indexing**. Do the same for `https://5aside.site/organizar-torneio-futebol-5` and `https://5aside.site/`.
 5. **You** do the same for Bing, which ChatGPT and Copilot also use: in [Bing Webmaster Tools](https://www.bing.com/webmasters), choose to import from Google Search Console.
 6. **You**, if you want: `www.5aside.site` opens the same site today. Google is told which one counts, so it's only tidier to send people to the short one: in Cloudflare, **Rules → Redirect Rules**, with the ready-made rule "Redirect from WWW to root".
+
+## 24. Put the draw, the contact, the privacy and the sponsors pages online
+
+Nothing changes in the database. Step 1 comes first: a contact that doesn't work is worse than none.
+
+1. **You** make `contacto@5aside.site` arrive in your inbox, for free, in the Cloudflare account that has 5aside.site ([Cloudflare's guide](https://developers.cloudflare.com/email-service/get-started/route-emails/)):
+   - Open **Compute → Email Service → Email Routing**. Not Email Sending: Resend does that already.
+   - In **Destination Addresses**, write the email where you want to read the messages. Cloudflare sends it an email: open it and press **Verify email address**.
+   - Press **Onboard Domain**, choose `5aside.site`, and press **Done**. It adds its own records to the domain. The ones from Resend and Google stay as they are.
+   - Choose `5aside.site`, open **Routing Rules → Create routing rule**: write `contacto`, action **Send to an email**, and your email as the destination. Save it.
+   - From a different email account, write to `contacto@5aside.site`. It can take some minutes the first time, and it can land in spam.
+   - Log in to 5aside once with a new code, to be sure the app's own emails still arrive.
+   - When you answer a message, the person sees the address you answer from. If you don't want it to be your personal one, use another inbox as the destination.
+2. ~~**You** tell Claude the name for the privacy page.~~ Done on 2026-12-29: "5aside Team".
+3. **Claude** puts the app online by merging `more-pages` into `main`.
+4. **Claude** opens each page on 5aside.site as Google and as a phone, and checks that the email address arrives as it was written.
+5. **You** ask Google to look at the new pages: in Search Console, write each address in the bar at the top and press **Request indexing**. The ones that matter are `https://5aside.site/` and `https://5aside.site/sorteio-de-equipas`. The sitemap brings the others.

@@ -1,27 +1,13 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from '@/components/InstallButton'
+import { SiteLinks } from '@/components/SiteLinks'
 import { Logo } from '@/components/ui'
-import { PUBLIC_PAGES } from '@/lib/addresses'
 import { IS_DEMO } from '@/lib/demoMode'
 
-/** The pages that explain the app, for whoever arrives without knowing it. Plain links: they aren't part of the app. */
-function AboutLinks() {
-  const { t } = useTranslation()
-  if (IS_DEMO) return null
-  const [groupGames, tournaments] = PUBLIC_PAGES
-  const link = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:text-accent-hover hover:underline'
-  return (
-    <nav aria-label={t('auth.about')} className="flex flex-wrap justify-center gap-x-6 lg:justify-start">
-      <a href={groupGames} className={link}>
-        {t('auth.aboutApp')}
-      </a>
-      <a href={tournaments} className={link}>
-        {t('auth.aboutTournaments')}
-      </a>
-    </nav>
-  )
-}
+/** The pages that explain the app, for whoever arrives without knowing it. */
+const ABOUT = ['/futebol-5', '/organizar-torneio-futebol-5', '/sorteio-de-equipas'] as const
+const ABOUT_STYLE = 'text-sm font-semibold text-accent'
 
 /**
  * The login screens. Phones: the form, with a line about the app below it. Computers: a short intro to the app on the
@@ -53,14 +39,14 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="max-w-xs">
           <InstallButton />
         </div>
-        <AboutLinks />
+        <SiteLinks pages={[...ABOUT]} className={`lg:justify-start ${ABOUT_STYLE}`} />
       </section>
       <div className="mx-auto flex w-full max-w-md flex-col gap-8 lg:mx-0 lg:rounded-[18px] lg:border lg:border-line lg:bg-surface lg:p-8">
         {children}
         <div className="flex flex-col gap-4 lg:hidden">
           <InstallButton />
           {!IS_DEMO && <p className="m-0 text-center text-sm leading-relaxed text-muted">{t('auth.heroText')}</p>}
-          <AboutLinks />
+          <SiteLinks pages={[...ABOUT]} className={ABOUT_STYLE} />
         </div>
       </div>
     </main>

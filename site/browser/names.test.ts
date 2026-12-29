@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { drawTeams, type BalancePlayer } from '../../src/data/balance'
+import { readNames, teamsText } from './names'
+
+const names = (text: string) => readNames(text).map((x) => x.name)
+
+describe('the list of names', () => {
+  it('reads what people paste from WhatsApp', () => {
+    expect(names('Quinta às 21h:\n1. João\n2) Zé Pedro\n3 - Rui\n4 Tó\n- Nuno ✅\n• Miguel\n✅ André\n\n  *Hugo*  \n10ºDiogo')).toEqual(['João', 'Zé Pedro', 'Rui', 'Tó', 'Nuno', 'Miguel', 'André', 'Hugo', 'Diogo'])
+    expect(names('João, Rui; Zé , ')).toEqual(['João', 'Rui', 'Zé'])
+    expect(names('')).toEqual([])
+    expect(names('---\n1.\n✅')).toEqual([])
+  })
+
+  it('keeps two players with the same name, and what is part of a name', () => {
+    expect(names('Jose\u0301')).toEqual(['José'])
+    expect(names("João\nJoão\nD'Ávila\nZé-Tó\n7 Rui M.")).toEqual(['João', 'João', "D'Ávila", 'Zé-Tó', 'Rui M.'])
+  })
+
+  it('knows who is the goalkeeper', () => {
+    expect(readNames('João (GR)\n🧤 Rui\n3. Zé - guarda-redes\nGraça\nTó [redes]\n(GR) Gil 👍🏽')).toEqual([
+      { name: 'João', isGoalkeeper: true },
+      { name: 'Rui', isGoalkeeper: true },
+      { name: 'Zé', isGoalkeeper: true },
+      { name: 'Graça', isGoalkeeper: false },
+      { name: 'Tó', isGoalkeeper: true },
+      { name: 'Gil', isGoalkeeper: true },
+    ])
+  })
+
+  it('has a limit', () => {
+    expect(readNames(Array(100).fill('Rui').join('\n'))).toHaveLength(40)
+    expect(names('x'.repeat(200))[0]).toHaveLength(30)
+  })
+
+  it('never sends the levels', () => {
+    const teams = [[{ name: 'João', isGoalkeeper: true }], [{ name: 'Rui', isGoalkeeper: false }]]
+    expect(teamsText(teams)).toBe('Equipas para o jogo ⚽\n\nColetes\n- João (GR)\n\nSem coletes\n- Rui\n\nFeito em https://5aside.site/sorteio-de-equipas')
+  })
+})
+
+describe('the free draw', () => {
+  const players = (count: number, keepers = 0): BalancePlayer[] => Array.from({ length: count }, (_, i) => ({ id: String(i), score: 2 + ((i * 7) % 5) * 2, isGoalkeeper: i < keepers }))
+  const average = (team: BalancePlayer[]) => team.reduce((n, p) => n + p.score, 0) / team.length
+
+  it('uses everyone once, in teams that differ by one player at most', () => {
+    for (const count of [2, 3, 4])
+      for (let size = count; size <= 40; size++) {
+        const teams = drawTeams(players(size, 3), count, size)
+        expect(teams.flat().map((p) => p.id).sort()).toEqual(players(size).map((p) => p.id).sort())
+        const sizes = teams.map((team) => team.length)
+        expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1)
+      }
+  })
+
+  it('gives each team its goalkeeper and about the same level', () => {
+    for (const count of [2, 3, 4])
+      for (let seed = 0; seed < 40; seed++) {
+        const teams = drawTeams(players(count * 5, count), count, seed)
+        expect(teams.map((team) => team.filter((p) => p.isGoalkeeper).length)).toEqual(Array(count).fill(1))
+        const averages = teams.map(average)
+        expect(Math.max(...averages) - Math.min(...averages)).toBeLessThanOrEqual(0.8)
+      }
+  })
+
+  it('is a different draw each time', () => {
+    const seen = new Set(Array.from({ length: 30 }, (_, seed) => JSON.stringify(drawTeams(players(10).map((p) => ({ ...p, score: 6 })), 2, seed).map((team) => team.map((p) => p.id).sort()))))
+    expect(seen.size).toBeGreaterThan(20)
+  })
+})

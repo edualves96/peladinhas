@@ -48,14 +48,53 @@
   <body>
     <div id="root"></div>
     <!-- site -->
+    <!-- What the app is, below the login. Hidden until src/features/auth/LoginPage.tsx shows it, and only on the home page:
+         this page also answers for invites and tournaments, and for whoever is already logged in. -->
     <noscript>
+      <style>.home { display: block }</style>
       <h1>5aside: organiza o futebol 5 da tua equipa</h1>
-      <p>A 5aside é uma app em português para organizar futebol 5 entre amigos: quem vai ao jogo, equipas equilibradas, o preço do campo e torneios. Para a abrires, liga o JavaScript no teu browser.</p>
-      <ul>
-        <li><a href="/futebol-5">Organiza os jogos de futebol 5 do teu grupo</a></li>
-        <li><a href="/organizar-torneio-futebol-5">Como organizar um torneio de futebol 5</a></li>
-      </ul>
+      <p>Para abrires a app, liga o JavaScript no teu browser.</p>
     </noscript>
+    <section id="sobre" class="home" aria-labelledby="sobre-titulo">
+      <h2 id="sobre-titulo">Organiza o futebol 5 sem andar atrás de ninguém</h2>
+      <p>A 5aside é uma app em português para quem joga futebol 5 com os amigos ou organiza torneios. Abre no browser, no telemóvel ou no computador, e podes instalá-la a partir daqui.</p>
+      <div class="beside">
+        <div>
+          <h3>Para o teu grupo</h3>
+          <ul>
+            <li>Jogam todas as semanas? Marcas uma vez, e a app cria os jogos seguintes.</li>
+            <li>Cada um responde Vou, Talvez ou Não vou, e quem se esquece recebe um lembrete.</li>
+            <li>Faltam jogadores? Convidas quem está perto do campo e quer jogar.</li>
+            <li>A app faz duas equipas equilibradas e mostra quem já pagou o campo.</li>
+          </ul>
+          <p>Por agora é grátis para as equipas. <a href="/futebol-5">Vê como funciona</a></p>
+        </div>
+        <div>
+          <h3>Para o teu torneio</h3>
+          <ul>
+            <li>Liga, eliminatórias, ou grupos e eliminatórias, com 2 a 32 equipas.</li>
+            <li>A app faz o sorteio e marca os jogos às horas e nos campos que tens.</li>
+            <li>As equipas aceitam o convite sem criar conta.</li>
+            <li>Escreves os resultados no telemóvel, e a classificação atualiza-se.</li>
+          </ul>
+          <p>Preparar é grátis, e publicar custa a partir de €10. <a href="/organizar-torneio-futebol-5">Lê o guia dos torneios</a></p>
+        </div>
+      </div>
+      <h3>Como começar</h3>
+      <ol>
+        <li>Escreves o teu email e recebes um código para entrar. Não há palavra-passe.</li>
+        <li>Crias a equipa e envias o link do convite para o grupo.</li>
+        <li>Marcas o primeiro jogo, e cada um responde.</li>
+      </ol>
+      <h3>Só precisas de equipas para hoje?</h3>
+      <p>Usa o <a href="/sorteio-de-equipas">sorteio de equipas</a>: escreves os nomes e recebes equipas equilibradas, grátis e sem conta.</p>
+      <footer>
+        <!-- sponsors -->
+        <nav aria-label="Páginas da 5aside">
+        <!-- pages -->
+        </nav>
+      </footer>
+    </section>
     <!-- /site -->
     <script type="module" src="/src/main.tsx"></script>
   </body>

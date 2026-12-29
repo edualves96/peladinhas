@@ -772,7 +772,11 @@
     "point3": "Equipas equilibradas e contas do campo sem confusão.",
     "about": "Sobre a 5aside",
     "aboutApp": "Como funciona",
-    "aboutTournaments": "Organizar um torneio"
+    "aboutTournaments": "Organizar um torneio",
+    "aboutDraw": "Sorteio de equipas",
+    "privacy": "Privacidade",
+    "contact": "Contacto",
+    "sponsors": "Patrocínios"
   },
   "noTeam": {
     "intro": "Falta a equipa. Cria a tua ou entra numa com um convite.",
