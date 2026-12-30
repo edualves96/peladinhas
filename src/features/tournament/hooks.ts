@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getHelperInvite, getMyTournament, getMyTournaments, getTournamentInvite, getTournamentPage } from '@/data/liveTournaments'
 import { useUserKey, withoutRefused } from '@/data/queries'
-import { isPlayed, type TournamentVM } from '@/data/tournaments'
+import { hasBegun, isPlayed, type TournamentVM } from '@/data/tournaments'
 import { queryClient } from '@/lib/queryClient'
 
 const DAY = 86_400_000
 
-/** While something can happen: published, not over, and with matches today or already started. */
-const isOn = ({ state, matches }: TournamentVM, now = Date.now()) => state === 'live' && matches.some((m) => !isPlayed(m) && Date.parse(m.startsAt) < now + DAY)
+/** While something can happen: published, not over, and with matches today, late or being played. */
+const isOn = ({ state, matches }: TournamentVM, now = Date.now()) => state === 'live' && matches.some((m) => !isPlayed(m) && (hasBegun(m) || Date.parse(m.startsAt) < now + DAY))
 
 /** Codes this page asked for since the app opened. The copy kept on the device may come from an older version of the app. */
 const fresh = new Set<string>()
@@ -49,7 +49,7 @@ export const useHelperInvite = (code: string) => {
 /** One that I organise, or help with. */
 export const useMyTournament = (id: string) => {
   const key = useUserKey()
-  return withoutRefused(useQuery({ queryKey: [...key, 'tournament', id], retry: false, refetchInterval: 60_000, queryFn: () => getMyTournament(id) }))
+  return withoutRefused(useQuery({ queryKey: [...key, 'tournament', id], retry: false, refetchInterval: ({ state }) => (state.data && isOn(state.data) ? 30_000 : 60_000), queryFn: () => getMyTournament(id) }))
 }
 
 /** Changes something in a tournament, then refreshes everything on screen. */

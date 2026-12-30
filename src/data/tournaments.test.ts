@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextMatch, toTournamentDay } from './tournamentDays'
-import { entryTotals, fits, goalsIn, knockoutRounds, matchCount, placesFrom, teamNames, topScorers, tournamentCents, tournamentInviteIn, winnerOf, withGoal, type TournamentMatchVM } from './tournaments'
+import { entryTotals, fits, goalsIn, hasBegun, isPlaying, knockoutRounds, matchClock, matchCount, matchStep, placesFrom, teamNames, topScorers, tournamentCents, tournamentInviteIn, winnerOf, withGoal, type TournamentMatchVM } from './tournaments'
 
 const match = (over: Partial<TournamentMatchVM>): TournamentMatchVM => ({
   id: 'm', number: 1, stage: 'knockout', round: 2, group: null, home: 'a', away: 'b', homeFrom: null, awayFrom: null, startsAt: '2027-02-07T10:00:00Z', pitch: 1,
@@ -29,6 +29,37 @@ describe('who has paid the organiser', () => {
   it('works without a price, and in a copy from before there was one', () => {
     expect(entryTotals({ teams: [team('a')], paid: { a: '2027-01-03' }, entryCents: null })).toEqual({ teams: 1, paid: 1, cents: 0, paidCents: 0 })
     expect(entryTotals({ teams: [team('a')] })).toEqual({ teams: 1, paid: 0, cents: 0, paidCents: 0 })
+  })
+})
+
+describe('a match being played', () => {
+  const at = (clock: string) => `2027-02-07T${clock}Z`
+  const now = (clock: string) => Date.parse(at(clock))
+  const times = { matchMinutes: 30, parts: 2, breakMinutes: 5 }
+  const first = match({ startedAt: at('10:00:00') })
+  const rest = match({ startedAt: at('10:00:00'), breakAt: at('10:16:00') })
+  const second = match({ startedAt: at('10:00:00'), breakAt: at('10:16:00'), secondAt: at('10:21:00') })
+  it('goes from one step to the next, and a result ends it', () => {
+    expect([match({}), first, rest, second, match({ homeGoals: 0, awayGoals: 0 })].map(matchStep)).toEqual(['waiting', 'first', 'break', 'second', 'over'])
+  })
+  it('counts each part, and the second goes on from where the first should have ended', () => {
+    expect(matchClock(first, times, now('10:07:05'))).toMatchObject({ seconds: 425, late: null })
+    expect(matchClock(rest, times, now('10:18:00'))).toMatchObject({ seconds: 120, end: 300, late: null })
+    expect(matchClock(second, times, now('10:24:00'))).toMatchObject({ seconds: 18 * 60, end: 30 * 60, late: null })
+  })
+  it('stops at the end of a part, and says how late it is', () => {
+    expect(matchClock(first, times, now('10:15:00'))).toMatchObject({ seconds: 900, late: 0 })
+    expect(matchClock(first, times, now('15:00:00'))).toMatchObject({ seconds: 900, late: 285 * 60 })
+    expect(matchClock(second, times, now('10:38:00'))).toMatchObject({ seconds: 1800, late: 120 })
+  })
+  it('works in one part, with an odd number of minutes, and on a phone that is a little behind', () => {
+    expect(matchClock(first, { matchMinutes: 20, parts: 1 }, now('10:19:59'))).toMatchObject({ seconds: 1199, late: null })
+    expect(matchClock(first, { ...times, matchMinutes: 25 }, now('10:12:30'))).toMatchObject({ seconds: 750, late: 0 })
+    expect(matchClock(first, times, now('09:59:50'))).toMatchObject({ seconds: 0, late: null })
+  })
+  it('is only under way while the tournament is, and closes the draw as a result does', () => {
+    expect([isPlaying({ state: 'live' }, first), isPlaying({ state: 'cancelled' }, first), isPlaying({ state: 'live' }, match({}))]).toEqual([true, false, false])
+    expect([match({}), first, match({ homeGoals: 1, awayGoals: 0 })].map(hasBegun)).toEqual([false, true, true])
   })
 })
 

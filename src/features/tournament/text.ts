@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { nextMatch, type TournamentDayMatchVM, type TournamentDayVM } from '@/data/tournamentDays'
-import { groupLetter, type TournamentMatchVM, type TournamentSummary, type TournamentVM } from '@/data/tournaments'
+import { groupLetter, type matchClock, type MatchTimes, type TournamentMatchVM, type TournamentSummary, type TournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { dateValue, euros, shortDate, time } from '@/lib/format'
 
@@ -41,8 +41,10 @@ export function sideText(t: TFunction, names: ReadonlyMap<string, string>, team:
 /** In one of our matches: the other team, or where it will come from. */
 export const opponentText = (t: TFunction, { opponent, from }: Pick<TournamentDayMatchVM, 'opponent' | 'from'>) => opponent ?? sideText(t, new Map(), null, from)
 
-/** A day of a tournament in a few words: "Contra Leões FC", "3 jogos", or once it has started, "A seguir: 11:10, contra Leões FC". */
+/** A day of a tournament in a few words: "Contra Leões FC", "3 jogos", or once it has started, "A jogar, contra Leões FC" or "A seguir: 11:10, contra Leões FC". */
 export function dayLine(t: TFunction, day: TournamentDayVM, started = false): string {
+  const now = day.matches.find((m) => m.playing && m.opponent)
+  if (now) return t('tournament.day.now', { opponent: now.opponent })
   const next = started ? nextMatch(day) : null
   if (next) return next.opponent ? t('tournament.day.next', { time: time(next.startsAt), opponent: next.opponent }) : t('tournament.day.nextUnknown', { time: time(next.startsAt) })
   const [first, ...others] = day.matches
@@ -61,6 +63,22 @@ export const scorerText = (t: TFunction, name: string) => (/^\d+$/.test(name) ? 
 
 /** "2 (4)", with the penalties. */
 export const goalsText = (goals: number | null, pens: number | null) => (goals === null ? '' : pens === null ? String(goals) : `${goals} (${pens})`)
+
+/** "12,5" */
+const decimal = (n: number) => String(n).replace('.', ',')
+
+/** "2 partes de 15 min, com 5 min de intervalo", or "30 min seguidos" */
+export function shapeText(t: TFunction, { matchMinutes = 0, parts = 1, breakMinutes = 0 }: MatchTimes): string {
+  if (parts === 1) return t('tournament.play.whole', { minutes: matchMinutes })
+  return t(breakMinutes > 0 ? 'tournament.play.halvesBreak' : 'tournament.play.halves', { part: decimal(matchMinutes / 2), rest: breakMinutes })
+}
+
+/** "07:05" */
+export const clockText = (seconds: number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((n) => String(n).padStart(2, '0')).join(':')
+
+/** "12'", "15+" once a part should have ended, or "Int." for the break. */
+export const minuteText = (t: TFunction, { step, seconds, end, late }: ReturnType<typeof matchClock>) =>
+  step === 'break' ? t('tournament.play.breakShort') : late === null ? `${Math.floor(seconds / 60) + 1}'` : `${Math.ceil(end / 60)}+`
 
 /** Under a tournament's name in a list: "Sáb 7 fev · 8 equipas · Em preparação". */
 export const summaryLine = (t: TFunction, { startsOn, teams, team, mine, state }: TournamentSummary) =>

@@ -235,11 +235,21 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-29): live.** The alert sender, the database and the app are online. It was tried in the browser on this computer with an organiser, a captain and a player. The owner hasn't tried it online yet (step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online)). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-3-step-by-step).
 
+## M16 — Tournaments: matches being played
+
+- The organiser chooses 1 or 2 parts and the break between them, and the schedule makes room for it.
+- From the tournament's first day, the organiser and the helpers start a match, take it to the break and to the second part, and end it with the result.
+- Everyone sees it as "A jogar", with the minute.
+
+**Done when:** a referee starts a match on their phone, and someone with only the link sees it being played.
+
+**Status (2026-12-30): built, not online yet.** It was tried in the browser on this computer with an organiser, a referee, a captain and a visitor. Step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-4-step-by-step).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
-- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above).
+- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above). Matches being played are M16 (above).
 - **Later:** English, Google login, chat (never 😄).
 
 ## Decisions to make along the way (each has a default)

@@ -14,6 +14,8 @@ export interface TournamentDayMatchVM extends Pick<TournamentMatchVM, 'id' | 'st
   themPens: number | null
   /** Which side didn't turn up. */
   noShow: 'us' | 'them' | null
+  /** Being played now. Missing in a copy from before M16. */
+  playing?: boolean
 }
 
 export interface TournamentDayVM {
@@ -32,7 +34,7 @@ export interface TournamentDayVM {
 
 /** What tournament_games() returns for one game. */
 interface TournamentDayRow extends Omit<TournamentDayVM, 'matches'> {
-  matches: (Pick<TournamentDayMatchVM, 'id' | 'stage' | 'round' | 'group' | 'pitch' | 'opponent' | 'from' | 'us' | 'them'> & { starts_at: string; us_pens: number | null; them_pens: number | null; no_show: 'us' | 'them' | null })[]
+  matches: (Pick<TournamentDayMatchVM, 'id' | 'stage' | 'round' | 'group' | 'pitch' | 'opponent' | 'from' | 'us' | 'them' | 'playing'> & { starts_at: string; us_pens: number | null; them_pens: number | null; no_show: 'us' | 'them' | null })[]
 }
 
 export function toTournamentDay(row: unknown): TournamentDayVM {
@@ -44,4 +46,4 @@ export function toTournamentDay(row: unknown): TournamentDayVM {
 }
 
 /** The next one to play, by the clock: a result may take a while to be written. Null after the last has started. */
-export const nextMatch = ({ matches }: TournamentDayVM, now = Date.now()) => matches.find((m) => m.us === null && Date.parse(m.startsAt) > now) ?? null
+export const nextMatch = ({ matches }: TournamentDayVM, now = Date.now()) => matches.find((m) => m.us === null && !m.playing && Date.parse(m.startsAt) > now) ?? null

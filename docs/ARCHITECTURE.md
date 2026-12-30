@@ -126,7 +126,7 @@ Also all in `private`. How it works is in [GESTOR.md](GESTOR.md#how-its-built).
 | `private.blocked_teams` (M12) | `team_id`, `blocked_team_id` | Neither one finds the other. Only the team that blocked knows |
 | `private.staff_phones` (M12) | `team_id`, `user_id`, `phone` | Each captain's and admin's own number. Deleted when they stop being one |
 
-### Tournaments (M13 to M15)
+### Tournaments (M13 to M16)
 
 All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-built).
 
@@ -142,6 +142,8 @@ All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-bui
 | `tournaments.entry_cents`, `tournament_teams.paid_at` (M15) | | What a team pays the organiser, and when they ticked it. Only a note: the money never goes through the app |
 | `tournament_teams.team_id` (M15) | | The 5aside team that gets the games. Once per tournament |
 | `events.tournament_team_id`, `events.tournament_day` (M15) | | A day of a tournament, as a game in that team. Kept in step by `private.sync_tournament_games()`, and never changed by hand |
+| `tournaments.parts`, `tournaments.break_minutes` (M16) | | 1 or 2 parts, and the break between them. `match_minutes` is the time played, without the break |
+| `tournament_matches.started_at`, `break_at`, `second_at` (M16) | | When each step was tapped, only while a match is being played: a result empties them. The app works out the clock. They don't change `version`, so a result being typed can still be saved |
 
 ## Security (Row Level Security)
 

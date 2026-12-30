@@ -6,7 +6,7 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconCheck, IconMinus, IconPlus } from '@/components/icons'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
 import { requestTournament, setPrizes } from '@/data/liveTournaments'
-import { isOpenTournament, isPlayed, MAX_PRIZES, MAX_TEAMS, placesFrom, tournamentCents, type MyTournamentVM } from '@/data/tournaments'
+import { hasBegun, isOpenTournament, MAX_PRIZES, MAX_TEAMS, placesFrom, tournamentCents, type MyTournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
@@ -42,7 +42,7 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
   const asked = request?.places === places
   const at = sizes.indexOf(places)
   // More places are only useful while teams can still come in.
-  const canAsk = isOpenTournament(state) && sizes.length > 0 && !(code && tournament.matches.some(isPlayed))
+  const canAsk = isOpenTournament(state) && sizes.length > 0 && !(code && tournament.matches.some(hasBegun))
 
   function submit(event: FormEvent) {
     event.preventDefault()

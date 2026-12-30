@@ -370,3 +370,12 @@ Nothing changed in the database.
 3. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
 4. **Claude** puts the app online by merging `m15-tournament-teams` into `main`. It has to come after the database, because it asks for what's new. The privacy page's date (`UPDATED` in `site/pages/privacy.ts`) has to be the day it goes online.
 5. **You** try it: in a published tournament open **Inscrições**, write a price and tick a team. With the account that accepted a team's invite, open **Torneios** and put the games in a team. They show on Início, and you answer "Vou".
+
+## 27. Put the matches being played online
+
+**Not online yet.** In this order, because until step 3 the live app keeps working as it was. Rehearsed on this computer on 2026-12-30: today's app on the new database opens the tournament and its page, draws with the times its form says, and saves a result over a match being played. The alert sender doesn't change.
+
+1. **Claude** updates the live database (migration `20261230092846_live_matches`).
+2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
+3. **Claude** puts the app online by merging `m16-live-matches` into `main`. It has to come after the database, because it asks for what's new.
+4. **You** try it: in a published tournament whose first day has come, open a match and tap **Começar jogo**. Open the tournament's page on another phone, and see it being played. End it with the result: the captain of a team that didn't play it gets the alert too, if they accepted the invite with an account.

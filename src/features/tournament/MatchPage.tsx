@@ -6,16 +6,17 @@ import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { clearTournamentResult, moveMatch, saveTournamentResult } from '@/data/liveTournaments'
-import { goalsIn, isHelper, isOpenTournament, isPlayed, isWritable, topScorers, type MyTournamentVM, type Scorer, type TournamentMatchVM, type TournamentResultInput } from '@/data/tournaments'
+import { goalsIn, isHelper, isOpenTournament, isPlayed, isPlaying, isWritable, matchStep, topScorers, type MyTournamentVM, type Scorer, type TournamentMatchVM, type TournamentResultInput } from '@/data/tournaments'
 import { Goals } from '@/features/match/ResultPage'
 import { dateValue, longDate, time } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { useMyTournament, useTournamentAction } from './hooks'
 import { fieldLabel, NeedsOnline } from './OwnerScreen'
+import { canStart, PlayPanel } from './Playing'
 import { ScorersField } from './Scorers'
 import { namesOf, roundText, sideText } from './text'
 
-/** One match: its result, for the organiser and whoever helps, and moving it to another time or pitch, only for the organiser. */
+/** One match: playing it and its result, for the organiser and whoever helps, and moving it to another time or pitch, only for the organiser. */
 export function TournamentMatchPage({ id, matchId }: { id: string; matchId: string }) {
   const { t } = useTranslation()
   const query = useMyTournament(id)
@@ -68,14 +69,18 @@ function Match({ tournament, match }: { tournament: MyTournamentVM; match: Tourn
       </div>
       {isWritable(tournament.state) ? (
         known && !left ? (
-          <Result key={opened.version} tournament={tournament} match={opened} home={home} away={away} changed={changed} />
+          <>
+            {!isPlayed(match) && <PlayPanel tournament={tournament} match={match} />}
+            {/* The steps don't change the version, so what's typed here stays while it's being played. */}
+            <Result key={opened.version} tournament={tournament} match={opened} now={match} home={home} away={away} changed={changed} />
+          </>
         ) : (
           <Notice>{t(known ? 'tournament.leftNote' : 'tournament.unknownNote')}</Notice>
         )
       ) : (
         <Notice tone="warn">{t(tournament.code ? `tournament.stateText.${tournament.state as 'ended'}` : 'errors.tournament_not_published')}</Notice>
       )}
-      {isOpenTournament(tournament.state) && !isPlayed(match) && !isHelper(tournament) && <Move key={match.startsAt} tournament={tournament} match={match} />}
+      {isOpenTournament(tournament.state) && !isPlayed(match) && !isPlaying(tournament, match) && !isHelper(tournament) && <Move key={match.startsAt} tournament={tournament} match={match} />}
     </>
   )
 }
@@ -83,7 +88,8 @@ function Match({ tournament, match }: { tournament: MyTournamentVM; match: Tourn
 type Side = 'home' | 'away'
 const SIDES: Side[] = ['home', 'away']
 
-function Result({ tournament, match, home, away, changed }: { tournament: MyTournamentVM; match: TournamentMatchVM; home: string; away: string; changed: ReactNode }) {
+/** match is what was there when this opened, and now what's there now. */
+function Result({ tournament, match, now, home, away, changed }: { tournament: MyTournamentVM; match: TournamentMatchVM; now: TournamentMatchVM; home: string; away: string; changed: ReactNode }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const online = useOnline()
@@ -105,6 +111,11 @@ function Result({ tournament, match, home, away, changed }: { tournament: MyTour
   const busy = save.isPending || clear.isPending
   const stale = !busy && !save.isSuccess && !clear.isSuccess && changed
   const byPens = match.stage !== 'table' && noShow === 'nobody' && goals.home === goals.away
+  const step = matchStep(now)
+  const playing = isPlaying(tournament, now)
+  // Before it starts, starting it is the main thing to do here.
+  const starts = step === 'waiting' && canStart(tournament)
+  const Save = starts ? SecondaryButton : PrimaryButton
   const goBack = () => void navigate({ to: listOf(tournament), params: { id: tournament.id }, replace: true })
 
   function type(side: Side, value: number) {
@@ -118,6 +129,7 @@ function Result({ tournament, match, home, away, changed }: { tournament: MyTour
     const problem = byPens && pens.home === pens.away ? t('errors.penalties_needed') : waiting ? t('tournament.scorerWaiting', { name: waiting }) : null
     setProblem(problem)
     if (problem) return
+    if (tournament.parts === 2 && (step === 'first' || step === 'break') && noShow === 'nobody' && !window.confirm(t('tournament.play.endEarly'))) return
     const all = noShow === 'nobody' ? SIDES.flatMap((side) => scorers[side].map(({ name, goals }) => ({ side, name, goals }))) : []
     save.mutate({ home: goals.home, away: goals.away, homePens: byPens ? pens.home : null, awayPens: byPens ? pens.away : null, noShow: noShow === 'nobody' ? null : noShow, scorers: all, version: match.version }, { onSuccess: goBack })
   }
@@ -143,6 +155,12 @@ function Result({ tournament, match, home, away, changed }: { tournament: MyTour
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      {(playing || starts) && (
+        <div className="mt-1">
+          <SectionLabel>{t('result.title')}</SectionLabel>
+          <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{t(playing ? 'tournament.play.endText' : 'tournament.play.orWrite')}</p>
+        </div>
+      )}
       {noShow === 'nobody' ? (
         <div className="grid grid-cols-2 gap-2">
           <Goals label={home} value={goals.home} onChange={(n) => type('home', n)} />
@@ -188,9 +206,9 @@ function Result({ tournament, match, home, away, changed }: { tournament: MyTour
       />
       {stale ? <div role="alert">{stale}</div> : problem ? <ErrorText>{problem}</ErrorText> : <ErrorNotice error={save.error ?? clear.error} />}
       <NeedsOnline />
-      <PrimaryButton type="submit" disabled={busy || !online || !!stale}>
-        {t('result.save')}
-      </PrimaryButton>
+      <Save type="submit" disabled={busy || !online || !!stale}>
+        {t(playing ? 'tournament.play.end' : 'result.save')}
+      </Save>
       {isPlayed(match) && (
         <SecondaryButton type="button" disabled={busy || !online || !!stale} onClick={() => window.confirm(t('tournament.clearConfirm')) && clear.mutate(undefined, { onSuccess: goBack })} className="!text-danger">
           {t('tournament.clear')}

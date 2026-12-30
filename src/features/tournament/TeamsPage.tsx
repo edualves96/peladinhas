@@ -5,7 +5,7 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMore } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { addTeams, confirmTeam, removeTeam, renameTeam, renewTeamInvite, withdrawTeam } from '@/data/liveTournaments'
-import { isOpenTournament, isPlayed, teamInviteLink, teamNames, type MyTournamentVM, type TournamentTeamVM } from '@/data/tournaments'
+import { hasBegun, isOpenTournament, teamInviteLink, teamNames, type MyTournamentVM, type TournamentTeamVM } from '@/data/tournaments'
 import { useOnline } from '@/lib/useOnline'
 import { useTournamentAction } from './hooks'
 import { NeedsOnline, OwnerScreen } from './OwnerScreen'
@@ -24,7 +24,7 @@ export function TournamentTeamsPage({ id }: { id: string }) {
 function Teams({ tournament }: { tournament: MyTournamentVM }) {
   const { t } = useTranslation()
   const { teams, places, state } = tournament
-  const started = tournament.matches.some(isPlayed)
+  const started = tournament.matches.some(hasBegun)
   const open = isOpenTournament(state)
   const sorted = [...teams].sort((a, b) => Number(a.left) - Number(b.left) || a.name.localeCompare(b.name, 'pt'))
   return (

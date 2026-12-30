@@ -44,7 +44,7 @@ export function EntryLine({ cents, paid }: { cents: number | null; paid: boolean
 
 function DayMatch({ match, format }: { match: TournamentDayMatchVM; format: NonNullable<TournamentDayVM['format']> }) {
   const { t } = useTranslation()
-  const { startsAt, pitch, opponent, us, them, usPens, themPens, noShow } = match
+  const { startsAt, pitch, opponent, us, them, usPens, themPens, noShow, playing } = match
   return (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0 first:pt-0.5">
       <span className="w-14 shrink-0 text-center">
@@ -55,6 +55,7 @@ function DayMatch({ match, format }: { match: TournamentDayMatchVM; format: NonN
         <span className={`block break-words text-[15px] leading-snug ${opponent ? 'font-semibold' : 'text-muted'}`}>{opponentText(t, match)}</span>
         <span className="mt-0.5 block text-xs text-muted">{[roundText(t, match, format), noShow && t(noShow === 'us' ? 'tournament.day.weNoShow' : 'tournament.noShow')].filter(Boolean).join(' · ')}</span>
       </span>
+      {us === null && playing && <span className="shrink-0 text-[13px] font-bold text-accent">{t('tournament.play.now')}</span>}
       {us !== null && (
         <span className="shrink-0 whitespace-nowrap font-display text-[22px] font-bold leading-none tabular-nums">
           {us}–{them}
