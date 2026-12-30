@@ -240,10 +240,11 @@ Each milestone ends with something you can install and use. The real group start
 - The organiser chooses 1 or 2 parts and the break between them, and the schedule makes room for it.
 - From the tournament's first day, the organiser and the helpers start a match, take it to the break and to the second part, and end it with the result.
 - Everyone sees it as "A jogar", with the minute.
+- Each result alerts the captain of every team, not only the two that played.
 
 **Done when:** a referee starts a match on their phone, and someone with only the link sees it being played.
 
-**Status (2026-12-30): built, not online yet.** It was tried in the browser on this computer with an organiser, a referee, a captain and a visitor. Step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-4-step-by-step).
+**Status (2026-12-30): live.** The database and the app are online. It was tried in the browser on this computer with an organiser, a referee, a captain and a visitor. The owner hasn't confirmed trying it online yet, nor an alert on a real phone. Step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-4-step-by-step).
 
 ## Not in the MVP
 

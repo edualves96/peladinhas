@@ -373,7 +373,7 @@ Nothing changed in the database.
 
 ## 27. Put the matches being played online
 
-**Not online yet.** In this order, because until step 3 the live app keeps working as it was. Rehearsed on this computer on 2026-12-30: today's app on the new database opens the tournament and its page, draws with the times its form says, and saves a result over a match being played. The alert sender doesn't change.
+**Online since 2026-12-30, 10:18.** Steps 1 to 3 are done. What's left is step 4. In this order, because until step 3 the live app keeps working as it was. Rehearsed on this computer on 2026-12-30: today's app on the new database opens the tournament and its page, draws with the times its form says, and saves a result over a match being played. The alert sender doesn't change.
 
 1. **Claude** updates the live database (migration `20261230092846_live_matches`).
 2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
