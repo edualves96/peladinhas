@@ -153,13 +153,15 @@ What the owner asked for (2026-12-30): from the tournament's first day, the orga
 |---|---|---|
 | The matches are set, or set again (once it's published) | Captains with an account, and helpers | Only in the app |
 | A match changes time or pitch | The two captains | Email, only if it's within 24 hours |
-| A result is written or corrected | The two captains | Only in the app |
+| A result is written or corrected | The captain of every team (since part 4; before, only the two that played) | Only in the app |
 | The tournament is cancelled, or is back on | Captains with an account, and helpers | Email |
 
 - **A captain with an account** is someone who accepted an invite and kept the tournament. Accepting without an account still works, but gives no alerts.
 - **Whoever did it** doesn't get the alert about it.
 - **Alerts never say who scored,** because the names may be hidden.
 - **They wait for the morning,** like the others (23:00 to 09:00), except when a tournament is cancelled and its next match is early that day.
+- **Every team hears about every result** (the owner asked for it on 2026-12-30), with their own next match. A league of 10 teams has 45 matches, so that's up to 45 alerts for each captain. Someone with two teams in the tournament gets one for each match.
+- **When a team leaves,** only the ones who were still going to play it hear, or the others would get one for each of its matches. The team that left gets no more results.
 - **Results never go by email:** a day with 24 matches would use up the free 100 emails a day.
 
 **What teams pay the organiser (part 3)**

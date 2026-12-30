@@ -491,6 +491,90 @@ begin
 end;
 $$;
 
+-- ---------- every team hears about a result ----------
+
+/* A team's next match: when, where, and against whom if that's known. Not the one it's playing now. */
+create or replace function private.next_tournament_match(p_team_id uuid)
+returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object('starts_at', m.starts_at, 'pitch', m.pitch, 'opponent', o.name)
+  from private.tournament_matches m
+  left join private.tournament_teams o on o.id = case when m.home_id = p_team_id then m.away_id else m.home_id end
+  where p_team_id in (m.home_id, m.away_id) and m.home_goals is null and m.started_at is null
+  order by m.starts_at, m.number limit 1;
+$$;
+
+/* To the captain of every team in the tournament, not only the two that played: all of them follow the table. When a team
+   leaves, only the ones who were going to play it hear, or the others would get one for each of its matches. A corrected
+   result goes out again, unless the first was still waiting. Never who scored: the names may be hidden. */
+create or replace function private.notify_tournament_result(p_match_id uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_now timestamptz := private.clock();
+  m private.tournament_matches;
+  t private.tournaments;
+  v_last jsonb;
+  r record;
+begin
+  select * into m from private.tournament_matches where id = p_match_id;
+  select * into t from private.tournaments where id = m.tournament_id;
+  perform private.take_back_tournament_alerts('tournament_result', t.id, m.id);
+  if m.home_goals is null then
+    return;
+  end if;
+  -- It has been played, so nobody needs its new time.
+  perform private.take_back_tournament_alerts('tournament_moved', t.id, m.id);
+  for r in
+    select distinct on (x.user_id) x.user_id, x.id as team_id from private.tournament_teams x
+    where x.tournament_id = t.id and (x.id in (m.home_id, m.away_id) or not m.auto)
+      and x.user_id is not null and x.user_id is distinct from (select auth.uid()) and x.withdrawn_at is null
+    -- Someone with two teams gets one, about the team that played.
+    order by x.user_id, x.id = m.home_id desc, x.id = m.away_id desc, x.seat
+  loop
+    select n.payload into v_last from public.notifications n
+      where n.user_id = r.user_id and n.type = 'tournament_result' and n.payload ->> 'match_id' = m.id::text order by n.created_at desc limit 1;
+    continue when v_last @> (private.tournament_score(m) || jsonb_build_object('left', m.auto));
+    perform private.queue_tournament_alert(r.user_id, 'tournament_result', t, jsonb_build_object('page', t.code, 'match_id', m.id, 'match', m.number, 'corrected', coalesce(not (v_last ->> 'left')::boolean, false),
+        'home', (select name from private.tournament_teams where id = m.home_id), 'away', (select name from private.tournament_teams where id = m.away_id),
+        'left', m.auto, 'for_team', r.team_id, 'next', private.next_tournament_match(r.team_id)) || private.tournament_score(m),
+      private.next_awake(v_now), private.next_awake(v_now) + interval '1 day');
+  end loop;
+  perform private.wake_sender();
+end;
+$$;
+
+/* Whether an alert is still true, and still for this person, when its time comes. */
+create or replace function private.tournament_alert_holds(p_alert public.notifications)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select case
+    when p_alert.type = 'tournament_requested' then exists (
+      select 1 from private.tournament_requests r join private.managers m on m.user_id = p_alert.user_id
+      where r.id = (p_alert.payload ->> 'request')::uuid and r.closed_at is null)
+    when p_alert.type = 'tournament_published' then exists (
+      select 1 from private.tournaments t
+      where t.id = (p_alert.payload ->> 'tournament_id')::uuid and t.organiser_id = p_alert.user_id and t.published_at is not null and t.stopped_at is null)
+    else exists (
+      select 1 from private.tournaments t
+      where t.id = (p_alert.payload ->> 'tournament_id')::uuid and t.published_at is not null and t.stopped_at is null
+        and (t.cancelled_at is not null) = (p_alert.type = 'tournament_cancelled')
+        and case when p_alert.type in ('tournament_result', 'tournament_moved') then exists (
+            select 1 from private.tournament_matches m join private.tournament_teams x on x.tournament_id = m.tournament_id
+            where m.id = (p_alert.payload ->> 'match_id')::uuid and x.user_id = p_alert.user_id
+              -- A result is for every team that's still in. A new time is only for the two that play.
+              and (x.id in (m.home_id, m.away_id) or (p_alert.type = 'tournament_result' and x.withdrawn_at is null))
+              and case p_alert.type when 'tournament_result' then p_alert.payload @> private.tournament_score(m)
+                else m.home_goals is null and m.starts_at = (p_alert.payload ->> 'starts_at')::timestamptz and m.pitch = (p_alert.payload ->> 'pitch')::integer end)
+          else (p_alert.type <> 'tournament_matches' or exists (select 1 from private.tournament_matches where tournament_id = t.id))
+            and (exists (select 1 from private.tournament_teams where tournament_id = t.id and user_id = p_alert.user_id and withdrawn_at is null)
+              or exists (select 1 from private.tournament_helpers where tournament_id = t.id and user_id = p_alert.user_id)) end)
+  end;
+$$;
+
 -- ---------- what the app reads ----------
 
 /* The public part. Whoever organises it gets this and more, from private.my_tournament(). Nothing here may say who accepted

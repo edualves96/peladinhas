@@ -2,7 +2,7 @@
 -- (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(182);
+select plan(202);
 
 -- On this computer there may be teams, tournaments, alerts and Gestores already. These tests start without any.
 delete from private.manager_log;
@@ -462,6 +462,88 @@ select pg_temp.time_is('2037-02-09', '09:10');
 select pg_temp.score('k', 'A1', 1, 'D1', 0);
 select is((select format('%s|%s', x ->> 'corrected', x ->> 'left') from pg_temp.alert(2, 'tournament_result') x), 'false|false', 'and the result they play isn''t a correction');
 select is(pg_temp.waiting('tournament_moved'), 'Carla tournament_moved', 'whose alert no longer waits to say it''s on');
+
+-- ---------- alerts: every team hears about a result ----------
+
+-- A1 is Bruno's, B1 Carla's and C1 Eva's. D1 accepted without an account. Diogo is the referee.
+select pg_temp.act_as_owner();
+select pg_temp.forget_alerts();
+select pg_temp.time_is('2037-02-06', '12:00');
+select pg_temp.new_one('m', 'league', 6);
+select pg_temp.draw('m', 'league');
+select pg_temp.publish('m');
+select pg_temp.act_as(n), public.accept_tournament_invite(pg_temp.invite('m', x), 'Capitão'), public.claim_tournament_team(pg_temp.invite('m', x)) from (values (2, 'A1'), (3, 'B1'), (5, 'C1')) v (n, x);
+select pg_temp.visitor();
+select public.accept_tournament_invite(pg_temp.invite('m', 'D1'), 'Alguém');
+select pg_temp.act_as(1);
+select public.add_tournament_helper(pg_temp.id('m'), 'Diogo');
+select set_config('test.helps', (pg_temp.helper('m', 'Diogo')).code, true);
+select pg_temp.act_as(4);
+select public.accept_tournament_help(current_setting('test.helps'));
+select pg_temp.act_as_owner();
+select pg_temp.forget_alerts();
+select pg_temp.time_is('2037-02-09', '12:00');
+select pg_temp.act_as(4);
+select pg_temp.score('m', 'A1', 2, 'B1', 1);
+select is(pg_temp.waiting(), 'Bruno tournament_result, Carla tournament_result, Eva tournament_result', 'a result goes to every team with an account, also the ones that didn''t play');
+select is((select format('%s|%s', x ->> 'for_team' = pg_temp.team('m', 'C1')::text, x -> 'next' ->> 'opponent' is not null) from pg_temp.alert(5, 'tournament_result') x), 't|t', 'with their own next match');
+select is((select count(*) from (select pg_temp.sent()) s where s.sent like '%Bruno tournament_result by push%'), 1::bigint, 'and it goes out');
+select is(pg_temp.waiting(), null, 'to all of them');
+select pg_temp.act_as_owner();
+select is((select count(*) from public.notifications where type = 'tournament_result'), 3::bigint, 'nobody''s was dropped on the way');
+select pg_temp.time_is('2037-02-09', '12:01');
+select pg_temp.act_as(4);
+select pg_temp.score('m', 'E1', 3, 'F1', 0);
+select is(pg_temp.waiting(), 'Bruno tournament_result, Carla tournament_result, Eva tournament_result', 'also between two teams without an account');
+select pg_temp.score('m', 'E1', 3, 'F1', 1);
+select is(pg_temp.waiting(), 'Bruno tournament_result, Carla tournament_result, Eva tournament_result', 'corrected before it went out, only the last one waits');
+select is(pg_temp.alert(5, 'tournament_result') ->> 'corrected', 'false', 'and isn''t called a correction');
+select pg_temp.act_as_owner();
+select pg_temp.keep('m_next', (select id from private.tournament_matches where pg_temp.team('m', 'C1') in (home_id, away_id) and home_goals is null order by starts_at, number limit 1));
+update private.tournament_matches set started_at = private.clock() where id = pg_temp.id('m_next');
+select pg_temp.act_as(4);
+select pg_temp.score('m', 'E1', 3, 'F1', 2);
+select ok(pg_temp.alert(5, 'tournament_result') -> 'next' ->> 'starts_at' is not null, 'a team that''s playing meanwhile still hears what comes next');
+select pg_temp.act_as_owner();
+select ok((pg_temp.alert(5, 'tournament_result') -> 'next' ->> 'starts_at')::timestamptz > (select starts_at from private.tournament_matches where id = pg_temp.id('m_next')), 'and it isn''t the match it''s playing');
+update private.tournament_matches set started_at = null where id = pg_temp.id('m_next');
+select pg_temp.act_as(4);
+select pg_temp.clear('m', 'E1', 'F1');
+select is(pg_temp.waiting(), null, 'cleared, nobody hears');
+select pg_temp.time_is('2037-02-09', '12:05');
+select pg_temp.score('m', 'A1', 2, 'B1', 2);
+select is(pg_temp.waiting(), 'Bruno tournament_result, Carla tournament_result, Eva tournament_result', 'a correction goes to everyone who heard the first');
+select is(pg_temp.alert(5, 'tournament_result') ->> 'corrected', 'true', 'and says so');
+select pg_temp.act_as(1);
+select public.move_tournament_match((pg_temp.between('m', 'A1', 'C1')).id, '2037-02-20', '10:00', 1);
+select is(pg_temp.waiting('tournament_moved'), 'Bruno tournament_moved, Eva tournament_moved', 'a new time is still only for the two that play');
+select pg_temp.act_as_owner();
+select pg_temp.forget_alerts();
+select pg_temp.act_as(1);
+select public.withdraw_tournament_team(pg_temp.team('m', 'B1'), true);
+select is(pg_temp.waiting('tournament_result'), 'Eva tournament_result', 'a team that leaves is only news to who was still going to play it, and Bruno already had');
+select pg_temp.act_as_owner();
+select pg_temp.forget_alerts();
+select pg_temp.act_as(1);
+select pg_temp.score('m', 'E1', 1, 'F1', 0);
+select is(pg_temp.waiting(), 'Bruno tournament_result, Eva tournament_result', 'and it doesn''t get the results any more');
+select public.renew_tournament_invite(pg_temp.team('m', 'C1'));
+select pg_temp.time_is('2037-02-09', '12:10');
+select is(pg_temp.sent(), 'Bruno tournament_result by push', 'nor does someone who isn''t the captain by the time it goes out');
+select pg_temp.act_as(2);
+select public.claim_tournament_team(pg_temp.invite('m', 'C1'));
+select pg_temp.act_as_owner();
+select pg_temp.forget_alerts();
+select pg_temp.act_as(1);
+select pg_temp.score('m', 'C1', 1, 'D1', 0);
+select is(pg_temp.waiting(), 'Bruno tournament_result', 'someone with two teams gets it once');
+select is(pg_temp.alert(2, 'tournament_result') ->> 'for_team', pg_temp.team('m', 'C1')::text, 'about the one that played');
+select pg_temp.act_as_owner();
+select pg_temp.forget_alerts();
+update private.tournament_teams set user_id = pg_temp.uid(1) where id = pg_temp.team('m', 'D1');
+select pg_temp.act_as(1);
+select pg_temp.score('m', 'D1', 1, 'E1', 0);
+select is(pg_temp.waiting(), 'Bruno tournament_result', 'whoever writes it doesn''t get their own');
 
 -- ---------- alerts: cancelled ----------
 
