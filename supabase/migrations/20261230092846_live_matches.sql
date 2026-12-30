@@ -407,6 +407,56 @@ as $$
   group by 1;
 $$;
 
+/* With the tournaments it plays in: they count for the record and for how many matches each one played. Who scored stays in the
+   tournament, where names are just what someone wrote. */
+create or replace function private.team_results(p_team_id uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform private.require_member(p_team_id, private.require_user());
+  return (
+    with played as materialized (
+      select e.id, null::uuid as match_id, e.starts_at, e.ends_at, private.opponent_name(e) as opponent, null::text as tournament, null::integer as us_pens, null::integer as them_pens, null::text as no_show,
+        r.state, r.us, r.them, r.mine, r.lineup_saved
+      from public.events e cross join lateral private.match_result(e) r
+      where e.team_id = p_team_id and e.match_id is not null and e.status = 'scheduled' and e.starts_at <= private.clock()
+        and (r.state is not null or (e.ends_at <= private.clock() and private.opponent_name(e) is not null))
+      union all
+      -- A tournament's matches with a result: it's the organiser's, so there's nothing for the team to write or confirm.
+      select e.id, m.id, m.starts_at, m.starts_at + make_interval(mins => t.match_minutes + t.break_minutes), o.name, t.name, case when h.home then m.home_pens else m.away_pens end, case when h.home then m.away_pens else m.home_pens end,
+        case when m.no_show is not null then case when (m.no_show = 'home') = h.home then 'us' else 'them' end end,
+        'final', case when h.home then m.home_goals else m.away_goals end, case when h.home then m.away_goals else m.home_goals end, true, false
+      from public.events e
+      join private.tournament_teams x on x.id = e.tournament_team_id
+      join private.tournaments t on t.id = x.tournament_id
+      join private.tournament_matches m on x.id in (m.home_id, m.away_id) and m.home_goals is not null and not m.auto and private.lisbon_day(m.starts_at) = e.tournament_day
+      cross join lateral (select m.home_id = x.id as home) h
+      join private.tournament_teams o on o.id = case when h.home then m.away_id else m.home_id end
+      where e.team_id = p_team_id and e.status = 'scheduled'
+    ), numbers as (
+      select n.user_id, count(*) as matches, sum(n.goals) as goals
+      from (
+        select l.user_id, l.goals from played p join private.match_players l on l.event_id = p.id where p.lineup_saved and l.user_id is not null
+        union all
+        select v.user_id, 0 from played p join public.rsvps v on v.event_id = p.id and v.status = 'going' where p.state = 'final' and not p.lineup_saved and p.no_show is null
+      ) n group by n.user_id
+    )
+    select jsonb_build_object(
+      'record', (select jsonb_build_object('won', count(*) filter (where us > them), 'drawn', count(*) filter (where us = them), 'lost', count(*) filter (where us < them),
+          'scored', coalesce(sum(us), 0), 'conceded', coalesce(sum(them), 0)) from played where state = 'final'),
+      'matches', (select coalesce(jsonb_agg(jsonb_build_object('event_id', id, 'opponent', opponent, 'starts_at', starts_at, 'ends_at', ends_at,
+          'state', state, 'us', us, 'them', them, 'mine', mine, 'lineup', lineup_saved,
+          'match_id', match_id, 'tournament', tournament, 'us_pens', us_pens, 'them_pens', them_pens, 'no_show', no_show) order by starts_at desc), '[]')
+        from (select * from played order by starts_at desc limit 100) latest),
+      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', n.user_id, 'name', p.display_name, 'matches', n.matches, 'goals', n.goals)
+          order by n.goals desc, n.matches desc, p.display_name), '[]')
+        from numbers n
+        join public.team_members m on m.team_id = p_team_id and m.user_id = n.user_id
+        join public.profiles p on p.id = n.user_id)));
+end;
+$$;
+
 -- Two more arguments. The old ones go away, or the app wouldn't know which of the two it's calling.
 drop function public.plan_tournament(uuid, text, integer, integer, integer, boolean, date, time, time, boolean, integer, integer, integer, boolean);
 drop function private.plan_tournament(uuid, text, integer, integer, integer, boolean, date, time, time, boolean, integer, integer, integer, boolean);
