@@ -7,13 +7,14 @@ import { IconShuffle } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { planTournament, swapTeams } from '@/data/liveTournaments'
 import { addDays } from '@/data/plan'
-import { fits, GROUP_COUNTS, isOpenTournament, isPlayed, matchCount, THROUGH_COUNTS, type MyTournamentVM, type TournamentPlan } from '@/data/tournaments'
+import { fits, GROUP_COUNTS, hasBegun, isOpenTournament, matchCount, THROUGH_COUNTS, type MyTournamentVM, type TournamentPlan } from '@/data/tournaments'
 import { dateValue } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { FormatChoice } from './DetailsPages'
 import { useTournamentAction } from './hooks'
 import { fieldLabel, NeedsOnline, OwnerScreen, Tick } from './OwnerScreen'
 import { Parts } from './parts'
+import { shapeText } from './text'
 import { LevelTeams } from './TournamentPage'
 
 /** The matches. Before the draw, how to play and when; after it, everything that's scheduled, with each result a tap away. */
@@ -29,7 +30,7 @@ export function TournamentMatchesPage({ id }: { id: string }) {
 function Matches({ tournament }: { tournament: MyTournamentVM }) {
   const { t } = useTranslation()
   const [changing, setChanging] = useState(false)
-  const canDraw = isOpenTournament(tournament.state) && !tournament.matches.some(isPlayed)
+  const canDraw = isOpenTournament(tournament.state) && !tournament.matches.some(hasBegun)
   if (tournament.teams.length < 2) return <Notice tone="warn">{t('errors.too_few_teams')}</Notice>
   if (canDraw && (changing || tournament.matches.length === 0)) return <Plan tournament={tournament} onDone={() => setChanging(false)} />
   return (
@@ -58,6 +59,8 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
   const [plan, setPlan] = useState<TournamentPlan>(tournament)
   const [minutes, setMinutes] = useState(String(tournament.matchMinutes))
   const [gap, setGap] = useState(String(tournament.gapMinutes))
+  const parts = plan.parts ?? 1
+  const [rest, setRest] = useState(String(tournament.parts === 2 ? (tournament.breakMinutes ?? 0) : 5))
   const [problem, setProblem] = useState<string | null>(null)
   const save = useTournamentAction(({ shuffle, ...next }: TournamentPlan & { shuffle: boolean }) => planTournament(id, next, shuffle))
   const set = (change: Partial<TournamentPlan>) => {
@@ -70,15 +73,18 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
   const groupCount = groupCounts.includes(plan.groupCount) ? plan.groupCount : (groupCounts[0] ?? 2)
   const throughCounts = THROUGH_COUNTS.filter((n) => fits('groups', count, groupCount, n))
   const through = throughCounts.includes(plan.through) ? plan.through : (throughCounts.at(-1) ?? 1)
-  const chosen: TournamentPlan = { ...plan, groupCount, through, matchMinutes: Number(minutes), gapMinutes: Number(gap) }
+  const chosen: TournamentPlan = { ...plan, groupCount, through, matchMinutes: Number(minutes), parts, breakMinutes: parts === 2 ? Number(rest) : 0, gapMinutes: Number(gap) }
   const possible = plan.format !== 'groups' || groupCounts.length > 0
   const today = dateValue(new Date())
+  const validMinutes = Number.isInteger(chosen.matchMinutes) && chosen.matchMinutes >= 5 && chosen.matchMinutes <= 120
+  const validBreak = parts === 1 || (rest.trim() !== '' && Number.isInteger(chosen.breakMinutes) && chosen.breakMinutes! >= 0 && chosen.breakMinutes! <= 30)
 
   function submit(shuffle: boolean) {
-    const { matchMinutes, gapMinutes, startsOn, firstTime, lastTime } = chosen
+    const { gapMinutes, startsOn, firstTime, lastTime } = chosen
     if (!possible) return setProblem(t('tournament.fewForGroups'))
     if (!startsOn || !firstTime || !lastTime) return setProblem(t('tournament.errorWhen'))
-    if (!Number.isInteger(matchMinutes) || matchMinutes < 5 || matchMinutes > 120 || !Number.isInteger(gapMinutes) || gapMinutes < 0 || gapMinutes > 60 || gap.trim() === '') return setProblem(t('tournament.errorMinutes'))
+    if (!validMinutes || !Number.isInteger(gapMinutes) || gapMinutes < 0 || gapMinutes > 60 || gap.trim() === '') return setProblem(t('tournament.errorMinutes'))
+    if (!validBreak) return setProblem(t('tournament.errorBreak'))
     if (!plan.weekly && lastTime < firstTime) return setProblem(t('tournament.errorTimes'))
     setProblem(null)
     save.mutate({ ...chosen, shuffle }, { onSuccess: onDone })
@@ -156,14 +162,36 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
             </select>
           </label>
           <label className={fieldLabel}>
-            {t('tournament.minutes')}
-            <TextInput inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} maxLength={3} autoComplete="off" />
-          </label>
-          <label className={fieldLabel}>
             {t('tournament.gap')}
             <TextInput inputMode="numeric" value={gap} onChange={(e) => setGap(e.target.value)} maxLength={2} autoComplete="off" />
           </label>
         </div>
+        <Choice
+          label={t('tournament.partCount')}
+          value={parts}
+          onChange={(n) => set({ parts: n })}
+          options={[
+            { value: 1, label: t('tournament.onePart') },
+            { value: 2, label: t('tournament.twoParts') },
+          ]}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <label className={fieldLabel}>
+            {t('tournament.minutes')}
+            <TextInput inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} maxLength={3} autoComplete="off" />
+          </label>
+          {parts === 2 && (
+            <label className={fieldLabel}>
+              {t('tournament.break')}
+              <TextInput inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} maxLength={2} autoComplete="off" />
+            </label>
+          )}
+        </div>
+        {validMinutes && validBreak && (
+          <p role="status" className="m-0 text-[13px] leading-snug text-soft">
+            {t('tournament.play.takes', { shape: shapeText(t, chosen), total: chosen.matchMinutes + chosen.breakMinutes! })}
+          </p>
+        )}
         <p className="m-0 text-xs leading-snug text-muted">{t(plan.weekly ? 'tournament.weeklyText' : 'tournament.sameDayText')}</p>
 
         {possible && (

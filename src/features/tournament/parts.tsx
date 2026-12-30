@@ -3,9 +3,10 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionLabel } from '@/components/bits'
 import { IconLink, IconShare } from '@/components/icons'
-import { groupLetter, groupsOf, isPlayed, knockoutRounds, winnerOf, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
+import { groupLetter, groupsOf, isPlayed, isPlaying, knockoutRounds, matchStep, winnerOf, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
 import { dateValue, longDate, time } from '@/lib/format'
 import { shareLink } from '@/lib/share'
+import { Minute } from './Playing'
 import { TopScorers } from './Scorers'
 import { dayText, goalsText, knockoutText, namesOf, placeText, roundText, scorerText, sideText } from './text'
 
@@ -24,6 +25,7 @@ function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & {
   const { t } = useTranslation()
   const names = namesOf(tournament)
   const winner = isPlayed(match) ? winnerOf(match) : null
+  const playing = isPlaying(tournament, match)
   const side = (which: 'home' | 'away') => {
     const [known, from, goals, pens] = which === 'home' ? [match.home, match.homeFrom, match.homeGoals, match.homePens] : [match.away, match.awayFrom, match.awayGoals, match.awayPens]
     const lost = winner !== null && winner !== which
@@ -42,21 +44,23 @@ function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & {
   const content = (
     <>
       <span className="w-14 shrink-0 text-center">
-        <span className="block font-display text-xl font-bold leading-none tabular-nums">{time(match.startsAt)}</span>
+        <span className={`block font-display text-xl font-bold leading-none tabular-nums ${playing ? 'text-accent' : ''}`}>{playing ? <Minute tournament={tournament} match={match} /> : time(match.startsAt)}</span>
         <span className="mt-1 block text-[11px] text-muted">{t('tournament.pitch', { number: match.pitch })}</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-[15px] leading-snug">
         {side('home')}
         {side('away')}
         <span className="text-xs text-muted">
+          {playing && <span className="font-semibold text-accent">{t('tournament.play.now')} · </span>}
+          {playing && tournament.parts === 2 && `${t(`tournament.play.step.${matchStep(match) as 'first'}`)} · `}
           {t('tournament.match', { number: match.number })} · {inKnockout ? dayText(dateValue(match.startsAt)) : roundText(t, match, tournament.format)}
         </span>
       </span>
     </>
   )
-  const box = 'flex items-center gap-2.5 rounded-xl border border-line bg-surface py-2.5 pl-1.5 pr-3'
+  const box = `flex items-center gap-2.5 rounded-xl border bg-surface py-2.5 pl-1.5 pr-3 ${playing ? 'border-accent' : 'border-line'}`
   return id ? (
-    <Link to="/torneios/$id/jogo/$matchId" params={{ id, matchId: match.id }} className={`${box} hover:border-muted`}>
+    <Link to="/torneios/$id/jogo/$matchId" params={{ id, matchId: match.id }} className={`${box} ${playing ? '' : 'hover:border-muted'}`}>
       {content}
     </Link>
   ) : (
@@ -83,19 +87,39 @@ export function MatchDays({ matches, ...shown }: Shown & { matches: TournamentMa
   ))
 }
 
+/** The ones being played now, if any, before everything else. */
+export function PlayingNow({ matches, ...shown }: Shown & { matches: TournamentMatchVM[] }) {
+  const { t } = useTranslation()
+  if (matches.length === 0) return null
+  return (
+    <section aria-label={t('tournament.play.now')} className="flex flex-col gap-1.5">
+      <SectionLabel className="!text-accent">{t('tournament.play.now')}</SectionLabel>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {matches.map((m) => (
+          <li key={m.id}>
+            <MatchRow {...shown} match={m} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** More than this, and what's still to play and the results take turns, or the results would be too far down. */
 const SHORT_LIST = 8
 
-/** What's still to play first, and then the results, the latest first. */
+/** What's being played, then what's still to play, and then the results, the latest first. */
 export function MatchList(shown: Shown) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<'toPlay' | 'results'>('toPlay')
   const matches = shown.team ? shown.tournament.matches.filter((m) => m.home === shown.team || m.away === shown.team) : shown.tournament.matches
-  const lists = { toPlay: matches.filter((m) => !isPlayed(m)), results: matches.filter(isPlayed).toReversed() }
+  const playing = matches.filter((m) => isPlaying(shown.tournament, m))
+  const lists = { toPlay: matches.filter((m) => !isPlayed(m) && !playing.includes(m)), results: matches.filter(isPlayed).toReversed() }
   const parts = (['toPlay', 'results'] as const).filter((part) => lists[part].length > 0)
   const takesTurns = parts.length > 1 && matches.length > SHORT_LIST
   return (
     <>
+      <PlayingNow {...shown} matches={playing} />
       {takesTurns && (
         <div role="group" aria-label={t('tournament.matches')} className="grid grid-cols-2 gap-1.5 lg:max-w-sm">
           {parts.map((part) => (

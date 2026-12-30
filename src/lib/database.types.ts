@@ -784,7 +784,7 @@ isOneToOne: false
             }[]
                            },
 "plan_tournament":
-{ Args: { "p_first_time": string,"p_format": string,"p_gap": number,"p_groups": number,"p_id": string,"p_last_time": string,"p_legs": number,"p_minutes": number,"p_pitches": number,"p_shuffle": boolean,"p_starts_on": string,"p_third": boolean,"p_through": number,"p_weekly": boolean }; Returns: undefined
+{ Args: { "p_break"?: number,"p_first_time": string,"p_format": string,"p_gap": number,"p_groups": number,"p_id": string,"p_last_time": string,"p_legs": number,"p_minutes": number,"p_parts"?: number,"p_pitches": number,"p_shuffle": boolean,"p_starts_on": string,"p_third": boolean,"p_through": number,"p_weekly": boolean }; Returns: undefined
                            },
 "push_public_key":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -869,6 +869,9 @@ isOneToOne: false
                            },
 "request_tournament":
 { Args: { "p_consent": boolean,"p_id": string,"p_teams": number }; Returns: undefined
+                           },
+"run_tournament_match":
+{ Args: { "p_from": string,"p_match_id": string,"p_to": string,"p_version": number }; Returns: undefined
                            },
 "save_match_area":
 { Args: { "p_area": string,"p_lat": number,"p_lon": number }; Returns: undefined

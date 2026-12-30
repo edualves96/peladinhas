@@ -6,7 +6,7 @@ import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { cancelTournament, createTournament, deleteTournament, updateTournament } from '@/data/liveTournaments'
-import { FORMATS, isOpenTournament, isPlayed, type MyTournamentVM, type TournamentDetails, type TournamentFormat } from '@/data/tournaments'
+import { FORMATS, hasBegun, isOpenTournament, type MyTournamentVM, type TournamentDetails, type TournamentFormat } from '@/data/tournaments'
 import { addDays } from '@/data/plan'
 import { dateValue } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
@@ -168,7 +168,7 @@ function Edit({ tournament }: { tournament: MyTournamentVM }) {
   return (
     <>
       {isOpenTournament(state) ? (
-        <DetailsForm start={{ name, venue, address, startsOn }} fixedDay={tournament.matches.some(isPlayed)} busy={save.isPending} error={save.error} button={t('tournament.save')} onSubmit={(details) => save.mutate(details, { onSuccess: goBack })} />
+        <DetailsForm start={{ name, venue, address, startsOn }} fixedDay={tournament.matches.some(hasBegun)} busy={save.isPending} error={save.error} button={t('tournament.save')} onSubmit={(details) => save.mutate(details, { onSuccess: goBack })} />
       ) : (
         <Notice tone="warn">{t(`tournament.stateText.${state}`)}</Notice>
       )}

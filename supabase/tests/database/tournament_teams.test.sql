@@ -40,8 +40,8 @@ create function pg_temp.id(name text) returns uuid language sql as $$ select cur
 create or replace function private.clock() returns timestamptz language sql stable set search_path = '' as $$ select current_setting('test.now')::timestamptz $$;
 create or replace function private.lisbon_today() returns date language sql stable set search_path = '' as $$ select private.lisbon_day(private.clock()) $$;
 create function pg_temp.time_is(day date, clock time default '12:00') returns void language sql as $$ select set_config('test.now', ((day + clock) at time zone 'Europe/Lisbon')::text, true) $$;
-/* The first draw is always random. As if there had been one, the teams keep the order they were written in. */
-create function pg_temp.in_order(p_key text) returns void language sql security definer as $$ update private.tournaments set drawn_at = private.clock() where id = pg_temp.id(p_key) $$;
+/* The first draw is always random. As if there had been one, in one part, the teams keep the order they were written in. */
+create function pg_temp.in_order(p_key text) returns void language sql security definer as $$ update private.tournaments set drawn_at = private.clock(), parts = 1, break_minutes = 0 where id = pg_temp.id(p_key) $$;
 /* A league or a knockout between A1, B1, C1 and so on, from Saturday 7 February 2037 at 10:00, on 2 pitches. */
 create function pg_temp.new_one(p_key text, p_format text, p_teams int, p_show boolean default true) returns void language plpgsql as $$
 begin

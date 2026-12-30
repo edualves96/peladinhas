@@ -7,12 +7,12 @@ import { IconCheck, IconChevron } from '@/components/icons'
 import { SecondaryButton } from '@/components/ui'
 import { orderLevelTeams } from '@/data/liveTournaments'
 import { useReadAlerts } from '@/data/queries'
-import { entryTotals, isHelper, isOpenTournament, isPlayed, isWritable, topScorers, tournamentCents, tournamentLink, type MyTournamentVM } from '@/data/tournaments'
+import { entryTotals, isHelper, isOpenTournament, isPlayed, isPlaying, isWritable, topScorers, tournamentCents, tournamentLink, type MyTournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
 import { HelperView } from './HelpersPages'
 import { useMyTournament, useTournamentAction } from './hooks'
-import { LinkButtons, MatchDays, Prizes } from './parts'
+import { LinkButtons, MatchDays, PlayingNow, Prizes } from './parts'
 import { dayText, daysText, namesOf } from './text'
 
 /** One tournament of mine: how it stands, and what there is to do. For a helper, the matches to write. */
@@ -74,17 +74,22 @@ function State({ tournament: { state, request, lastDay } }: { tournament: MyTour
   return <Notice tone={state === 'finished' ? 'ok' : 'warn'}>{text}</Notice>
 }
 
-/** The first matches without a result: what the organiser came for, once it's running. */
+/** What's being played and the first matches without a result: what the organiser came for, once it's running. */
 function ToWrite({ tournament }: { tournament: MyTournamentVM }) {
   const { t } = useTranslation()
-  const next = tournament.matches.filter((m) => !isPlayed(m)).slice(0, 4)
-  if (next.length === 0) return null
+  const playing = tournament.matches.filter((m) => isPlaying(tournament, m))
+  const next = tournament.matches.filter((m) => !isPlayed(m) && !playing.includes(m)).slice(0, 4)
   return (
-    <section aria-labelledby="a-seguir" className="flex flex-col gap-2">
-      <SectionLabel id="a-seguir">{t('tournament.next')}</SectionLabel>
-      <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.nextText')}</p>
-      <MatchDays tournament={tournament} id={tournament.id} matches={next} />
-    </section>
+    <>
+      <PlayingNow tournament={tournament} id={tournament.id} matches={playing} />
+      {next.length > 0 && (
+        <section aria-labelledby="a-seguir" className="flex flex-col gap-2">
+          <SectionLabel id="a-seguir">{t('tournament.next')}</SectionLabel>
+          <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.nextText')}</p>
+          <MatchDays tournament={tournament} id={tournament.id} matches={next} />
+        </section>
+      )}
+    </>
   )
 }
 

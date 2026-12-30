@@ -1,17 +1,20 @@
 # 5aside — Tournaments
 
-Version 4 of the app, in three parts:
+Version 4 of the app, in three parts, and an addition:
 
 | Part | Milestone | What it adds |
 |---|---|---|
 | 1. Create and play | M13 | Creating a tournament, teams and invites, the matches, results, tables, prizes, the public page, and activating it in the Gestor dashboard |
 | 2. People | M14 | Scorers, helpers who write results (such as referees), and alerts |
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
+| 4. Matches being played | M16 | Starting a match on the day, with its time on the page, in one or two parts with a break |
 
 **Status:**
 - **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
 - **Part 2 is live** since 2026-12-29: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online). The owner tried a helper's link there with a second account the same day, and it worked. An alert on a real phone isn't confirmed yet.
 - **Part 3** is live since 2026-12-29. The owner hasn't tried it online yet: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
+
+- **Part 4** was asked for by the owner on 2026-12-30, and it's built and tried on this computer. It isn't online yet: step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -72,18 +75,27 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 5. If the organiser moves a match, changes the place or cancels, the team's game follows, and the players get the alert.
 6. As results are written, they show on that game, and in the team's results.
 
+## Part 4, step by step
+
+What the owner asked for (2026-12-30): from the tournament's first day, the organiser and the referees can start a match, which then shows as being played. The organiser also chooses the break between the parts: a match of 30 minutes can be two parts of 15 with 5 minutes between them.
+
+1. In **Jogos**, before the draw, the organiser chooses 1 or 2 parts, the minutes of each match and the minutes of the break. The app says what that makes: "2 partes de 15 min, com 5 min de intervalo. No horário, cada jogo ocupa 35 min."
+2. From the first day, the organiser or a helper opens a match and taps **Começar jogo**. It shows as **A jogar**, with the minute, at the top of the tournament's page and in every list.
+3. They tap **Intervalo**, and then **Começar 2.ª parte**. The clock turns yellow once a part, or the break, has gone past its time.
+4. They write the result and tap **Terminar jogo e guardar**. That ends the match, and the tables update.
+
 ## Details filled in while planning and building (to be confirmed by the owner)
 
 **Before and after publishing**
 - **Invites work before paying,** because the organiser needs to know how many teams there are. Until it's published, whoever has an invite sees only the tournament's name, place, first day and organiser. The public page and the results open when it's published.
 - **At most 3 unpublished tournaments** per person at a time.
 - **A team that never answers** doesn't stop anything: the organiser can confirm it by hand.
-- **More teams after publishing:** possible until the first result is written. The organiser pays the difference, and the matches are made again.
+- **More teams after publishing:** possible until the first match starts or has a result. The organiser pays the difference, and the matches are made again.
 - **The 6 months** count from publishing. After that nothing can be written, and the page stays up to be read.
 - **Cancelling:** the page says so, and stays up. The organiser can delete a tournament only before publishing it.
 - **The organiser must be 18 or older,** and says so when creating the first one.
 - **Asking to publish** can be changed by asking again, up to 5 times a day.
-- **More places can't be asked for, or given, after the first result,** because no team could take them.
+- **More places can't be asked for, or given, once the first match has started or has a result,** because no team could take them.
 - **A new invite link** closes the old one, and the team goes back to not having answered. That's how someone who accepted by mistake is undone.
 - **Whoever accepted can keep the tournament in their account,** through the same link. It then shows on Início and in Torneios. Only one account per invite.
 
@@ -96,7 +108,7 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 - **Third-place match:** the organiser's choice.
 - **A team that doesn't show up** loses 3–0. If a team leaves the tournament, the matches it hasn't played are lost 3–0.
 - **When it's played:** on days in a row, from the first hour to the last, or one round a week. The app gives each team a rest between matches when it can. The organiser chooses the pitches (1 to 10) and the minutes, and can move any match by hand.
-- **Before the first result** the organiser can draw again, or swap two teams in the draw. After it, the teams and the draw don't change.
+- **Until the first match starts or has a result,** the organiser can draw again, or swap two teams in the draw. After that, the teams and the draw don't change.
 - **A corrected score** updates the tables. In the knockout it can't change who went through once the next match has a result: that one has to be cleared first.
 
 **The page**
@@ -108,10 +120,24 @@ An odd number pays like the next even one: 11 teams pay €11, like 12.
 
 **Helpers (part 2)**
 - **Each helper has their own link,** which works once and needs an account. That way the organiser knows who wrote each result, and can take one person out without changing the others' links. Up to 10 per tournament.
-- **They only write results and scorers.** They don't see the teams' invites, the other helpers, or anything about money, and can't change times, teams, prizes or who sees the names.
+- **They only start matches and write results and scorers.** They don't see the teams' invites, the other helpers, or anything about money, and can't change times, teams, prizes or who sees the names.
 - **They can be invited before publishing,** but can only write after it.
 - **Who wrote it:** each result says so, only to the organiser.
 - **Leaving or being taken out** stops it at once. The results they wrote stay.
+
+**Matches being played (part 4)**
+- **Minutos por jogo is the time played.** The break comes on top: 30 minutes and a break of 5 take 35 in the schedule, plus the minutes between matches. The break goes from 0 to 30 minutes.
+- **New tournaments start with 2 parts and a break of 5 minutes.** The ones made before keep 1 part and their times, until the organiser changes them.
+- **Any match can start from the tournament's first day,** before or after its time, because tournaments run early and late. Several can be played at once.
+- **Nothing happens by itself.** The referee taps each step, because the clock on the pitch is theirs. The app never ends a match, and past its time the page shows "15+".
+- **Each step can be undone,** after a question, for a tap by mistake.
+- **A match being played doesn't count yet:** the table and the knockout change only with the result. The page shows the minute, not the score so far.
+- **Starting is optional.** A result can still be written straight away, as before.
+- **While it's being played** the match can't change its time or pitch, and in the knockout the result before it can't change who plays it.
+- **If two people tap the same step,** it counts once.
+- **Clearing a result** takes the match back to not having started.
+- **No alert goes out** when a match starts.
+- **In the 5aside team,** that day's game also says "A jogar".
 
 **Scorers (part 2)**
 - **They're optional.** A name or a shirt number, up to 40 letters. Goals without a scorer stay without one, because an own goal has no scorer here. Goals in a penalty shoot-out don't count, and neither do those of a 3–0 for not showing up.
@@ -187,6 +213,7 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **The games inside a team** are ordinary rows of `events`, with `tournament_team_id` and `tournament_day`. That's what gives them answers, reminders, payments and guests without new code. `private.sync_tournament_games()` runs after everything that can change a day, and makes, moves, cancels or brings back what's needed. Nobody makes or changes them by hand: `update_event()` and `set_event_cancelled()` answer `tournament_game`.
 - **What a day shows** (matches, scores, whether the entry is paid) isn't copied to the team: `tournament_games()` reads it from the tournament each time.
 - **`tournament_day` stays** when the team is deleted from the tournament, so that the game doesn't turn into an ordinary one that anyone can change.
+- **Matches being played** keep the time each step was tapped (`started_at`, `break_at`, `second_at`), and `run_tournament_match()` moves one step at a time. The goals stay empty until the result, because everything else (tables, who goes through, alerts) takes a goal as final. The minute is worked out on each phone, so nothing has to be sent every second.
 - **The code** is downloaded apart from the rest of the app (`TournamentArea`), and kept for when there's no signal.
 - **The demo** doesn't get tournaments, like matches between teams.
 
@@ -195,3 +222,4 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **Part 1:** someone without a team creates a tournament with 10 teams, some that aren't on 5aside accept, a Gestor activates it, and a phone without an account follows it to the winner.
 - **Part 2:** a referee writes a score and the scorers on their own phone, and the captains who have an account get the alert.
 - **Part 3:** the organiser marks who has paid, and a 5aside team answers "Vou" to its next tournament match.
+- **Part 4:** a referee starts a match on their phone, and someone with only the link sees it being played.

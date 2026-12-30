@@ -22,6 +22,7 @@ const REFUSALS = [
   'tournament_not_found', 'tournament_closed', 'tournament_changed', 'tournament_started', 'tournament_too_long', 'round_too_long', 'next_match_played', 'tournament_invite_not_found', 'tournament_invite_taken', 'bad_name',
   'too_many_tournaments', 'teams_dont_fit', 'tournament_full', 'team_name_taken', 'tournament_not_published', 'tournament_published', 'penalties_needed', 'too_few_teams', 'bad_tournament_size', 'too_long',
   'scorers_over_score', 'too_many_helpers', 'helper_invite_not_found', 'tournament_game', 'tournament_team_linked',
+  'tournament_not_begun', 'match_playing', 'next_match_playing',
   'not_manager', 'person_not_found', 'team_not_found', 'request_closed', 'team_is_free', 'nothing_to_end',
 ]
 

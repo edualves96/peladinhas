@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { done, must } from './live'
 import { RefusedError } from './teams'
-import type { HelperInviteVM, MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
+import type { HelperInviteVM, MatchStep, MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
 
 // Tournaments, from the real database. The first three work without an account.
 
@@ -75,6 +75,8 @@ export const planTournament = async (id: string, plan: TournamentPlan, shuffle: 
       p_pitches: plan.pitches,
       p_minutes: plan.matchMinutes,
       p_gap: plan.gapMinutes,
+      p_parts: plan.parts,
+      p_break: plan.breakMinutes,
       p_shuffle: shuffle,
     }),
   )
@@ -101,6 +103,10 @@ export const markPaid = async (teamId: string, paid: boolean) => done(await supa
 
 export const moveMatch = async (matchId: string, date: string, time: string, pitch: number) =>
   done(await supabase.rpc('move_tournament_match', { p_match_id: matchId, p_date: date, p_time: time, p_pitch: pitch }))
+
+/** One step of a match being played, or one back. from: what was on the screen, so that two people tapping the same don't skip one. */
+export const runMatch = async (matchId: string, version: number, from: MatchStep, to: MatchStep) =>
+  done(await supabase.rpc('run_tournament_match', { p_match_id: matchId, p_version: version, p_from: from, p_to: to }))
 
 export const saveTournamentResult = async (matchId: string, { home, away, homePens, awayPens, noShow, scorers, version }: TournamentResultInput) =>
   done(

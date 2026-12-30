@@ -41,6 +41,19 @@ export interface TournamentMatchVM {
   noShow: 'home' | 'away' | null
   /** Goes back when saving, so that two people never write over each other without seeing it. */
   version: number
+  /** When the referee tapped each step. Only while it's being played: a result takes them away. */
+  startedAt?: string | null
+  breakAt?: string | null
+  secondAt?: string | null
+}
+
+/** How long a match takes. matchMinutes is the time played, without the break. All missing in a copy kept on this device since before M16. */
+export interface MatchTimes {
+  matchMinutes?: number
+  /** 1 or 2. */
+  parts?: number
+  /** Between the two parts. */
+  breakMinutes?: number
 }
 
 export interface TableRowVM {
@@ -68,7 +81,7 @@ export interface ScorerVM {
 }
 
 /** What everyone may see. */
-export interface TournamentVM {
+export interface TournamentVM extends MatchTimes {
   /** Of the public page. Null until it's published. */
   code: string | null
   name: string
@@ -87,7 +100,7 @@ export interface TournamentVM {
   /** The first is for the first place. */
   prizes: string[]
   teams: TournamentTeamVM[]
-  /** In the order they're played. */
+  /** In the order they're scheduled. */
   matches: TournamentMatchVM[]
   table: TableRowVM[]
   /** Team ids by place, as soon as they're known. */
@@ -119,6 +132,8 @@ export interface TournamentPlan {
   weekly: boolean
   pitches: number
   matchMinutes: number
+  parts?: number
+  breakMinutes?: number
   gapMinutes: number
 }
 
@@ -136,6 +151,7 @@ export interface HelperVM {
 /** The same, for whoever organises it. A helper gets it too, without the invites, the other helpers or the money. */
 export interface MyTournamentVM extends TournamentVM, TournamentPlan {
   id: string
+  matchMinutes: number
   /** This and the next three are missing in a copy kept on this device since before M14, when only the organiser had one. */
   role?: 'organiser' | 'helper'
   /** Null while the organiser hasn't said. That counts as hidden. */
@@ -276,6 +292,30 @@ export function matchCount({ format, legs, groupCount, through, thirdPlace }: Pi
 }
 
 export const isPlayed = (match: TournamentMatchVM) => match.homeGoals !== null
+
+/** What the referee taps, in order. A result ends it at any point. The same as private.match_step(). */
+export type MatchStep = 'waiting' | 'first' | 'break' | 'second' | 'over'
+
+export const matchStep = (match: TournamentMatchVM): MatchStep =>
+  isPlayed(match) ? 'over' : match.secondAt ? 'second' : match.breakAt ? 'break' : match.startedAt ? 'first' : 'waiting'
+
+/** Being played now. Not in a tournament that was cancelled or taken off the air halfway through a match. */
+export const isPlaying = ({ state }: Pick<TournamentVM, 'state'>, match: TournamentMatchVM) => state === 'live' && !isPlayed(match) && !!match.startedAt
+
+/** It has a result or is being played, so the draw, the teams and the first day no longer change. */
+export const hasBegun = (match: TournamentMatchVM) => isPlayed(match) || !!match.startedAt
+
+/** How far a match being played has got, in seconds. The second part goes on from where the first should have ended, as on TV. */
+export function matchClock(match: TournamentMatchVM, { matchMinutes = 0, parts = 1, breakMinutes = 0 }: MatchTimes, now: number) {
+  const step = matchStep(match)
+  const part = (matchMinutes * 60) / parts
+  const [from, length] = step === 'second' ? [match.secondAt, part] : step === 'break' ? [match.breakAt, breakMinutes * 60] : [match.startedAt, part]
+  // This device's clock may be a little behind the server's.
+  const passed = Math.max(0, Math.floor((now - Date.parse(from ?? '')) / 1000) || 0)
+  const before = step === 'second' ? part : 0
+  /** late: how long ago this part, or the break, should have ended. Null while there's still time. */
+  return { step, seconds: before + Math.min(passed, length), end: before + length, late: passed >= length ? passed - length : null }
+}
 
 /** Published and not over, so results can be written. */
 export const isWritable = (state: TournamentState) => state === 'live' || state === 'finished'
