@@ -1268,7 +1268,7 @@
       "nameExample": "24 Horas de Futsal",
       "placeExample": "Pavilhão e localidade",
       "errorPlace": "Escreve onde se joga.",
-      "lastDay": "Último dia (opcional)",
+      "lastDay": "Último dia",
       "lastDayText": "O último dia só é preciso se durar mais do que um.",
       "link": "Link (opcional)",
       "linkExample": "O site ou a página do torneio",

@@ -82,7 +82,7 @@ function ExternalForm({ old }: { old?: ExternalTournamentVM }) {
         {t('tournament.venue')}
         <TextInput value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t('gestor.external.placeExample')} maxLength={120} autoComplete="off" />
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 min-[360px]:grid-cols-2">
         <label className={fieldLabel}>
           {t('tournament.firstDay')}
           <TextInput type="date" value={firstDay} max={addDays(today, 366)} onChange={(e) => setFirstDay(e.target.value)} className="!px-3 [color-scheme:dark]" />
@@ -91,7 +91,7 @@ function ExternalForm({ old }: { old?: ExternalTournamentVM }) {
           {t('gestor.external.lastDay')}
           <TextInput type="date" value={lastDay} min={firstDay || today} onChange={(e) => setLastDay(e.target.value)} className="!px-3 [color-scheme:dark]" />
         </label>
-        <p className="col-span-2 -mt-1.5 mb-0 text-xs leading-snug text-muted">{t('gestor.external.lastDayText')}</p>
+        <p className="-mt-1.5 min-[360px]:col-span-2 mb-0 text-xs leading-snug text-muted">{t('gestor.external.lastDayText')}</p>
       </div>
       <label className={fieldLabel}>
         {t('gestor.external.link')}
