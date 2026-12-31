@@ -263,7 +263,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a Gestor adds one, and someone else with an account sees it.
 
-**Status (2026-12-31): built, not online yet.** It was tried in the browser on this computer with a Gestor and with a team's admin, who can't write there. Step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
+**Status (2026-12-31): live.** The database and the app are online. The owner hasn't tried it online yet. It was tried in the browser on this computer with a Gestor and with a team's admin, who can't write there. Step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
 
 ## Not in the MVP
 
