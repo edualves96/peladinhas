@@ -61,7 +61,7 @@ begin
       'helpers', '[]'::jsonb, 'written', '{}'::jsonb, 'level', '[]'::jsonb);
   end if;
   return v_facts || jsonb_build_object(
-    'listed', t.listed, 'listed', t.listed, 'entry_cents', t.entry_cents, 'paid', (select coalesce(jsonb_object_agg(x.id, x.paid_at), '{}') from private.tournament_teams x where x.tournament_id = p_id and x.paid_at is not null),
+    'listed', t.listed, 'entry_cents', t.entry_cents, 'paid', (select coalesce(jsonb_object_agg(x.id, x.paid_at), '{}') from private.tournament_teams x where x.tournament_id = p_id and x.paid_at is not null),
     'places', private.tournament_places(t), 'request', private.open_tournament_request(t.id),
     'invites', (select coalesce(jsonb_object_agg(x.id, jsonb_build_object('code', x.code, 'accepted_by', x.accepted_by, 'confirmed', x.confirmed)), '{}')
       from private.tournament_teams x where x.tournament_id = p_id),
@@ -78,6 +78,7 @@ begin
         and r.place <= case t.format when 'groups' then t.through_count else greatest(3, cardinality(t.prizes)) end) g));
 end;
 $$;
+
 -- ---------- the list ----------
 
 /* The tournaments on the list, and where each one goes: "now", "soon" or "over". The 3–0 of a team that left doesn't count as
