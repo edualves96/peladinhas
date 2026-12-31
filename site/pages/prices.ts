@@ -49,7 +49,7 @@ ${table('Equipas no torneio', 'Uma vez', 'equipas', TOURNAMENT_SIZES.map((x) => 
 <p>Lê <a href="/organizar-torneio-futebol-5">como organizar um torneio de futebol 5</a>.</p>
 
 <h2>Como se paga</h2>
-<p>Ainda não se paga dentro da app. Pedes a ativação na app, falamos contigo por email para combinar o pagamento, e a seguir ativamos.</p>
+<p>Ainda não se paga dentro da app. Pedes a ativação na app, falamos contigo por email${whatsapp()} para combinar o pagamento, e a seguir ativamos.</p>
 <p>São preços finais: não se acrescenta IVA.</p>
 <p>Para um reembolso, fala com a equipa da 5aside: ${mailto('Reembolso')}${whatsapp()}.</p>
 ${updatedOn(UPDATED)}

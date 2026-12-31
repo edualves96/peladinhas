@@ -40,7 +40,7 @@ export const updatedOn = (day: string) =>
 export const mailto = (subject: string, text = CONTACT) => `<!--email_off--><a href="mailto:${CONTACT}?subject=${encodeURIComponent(subject)}">${text}</a><!--/email_off-->`
 
 /** " ou pelo WhatsApp", for right after the email. Nothing while there's no number. */
-export const whatsapp = (number = WHATSAPP) => (number ? ` ou pelo <a href="https://wa.me/${number.slice(1)}" rel="noopener">WhatsApp</a>` : '')
+export const whatsapp = (number: string | null = WHATSAPP) => (number ? ` ou pelo <a href="https://wa.me/${number.slice(1)}" rel="noopener">WhatsApp</a>` : '')
 
 const STYLE = `
 *{box-sizing:border-box}

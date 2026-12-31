@@ -35,7 +35,7 @@ export function PricesPage() {
         <h2 id="precos-pagar" className="m-0 text-base font-bold text-ink">
           {t('prices.howToPay')}
         </h2>
-        <p className="m-0">{t('prices.byEmail')}</p>
+        <p className="m-0">{t(WHATSAPP ? 'prices.byWhatsapp' : 'prices.byEmail')}</p>
         <p className="m-0">{t('prices.noVat')}</p>
         <p className="m-0">
           {t('prices.refunds')}{' '}
