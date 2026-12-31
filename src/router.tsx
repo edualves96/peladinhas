@@ -209,9 +209,15 @@ const createRealRoutes = () => {
   const myTournamentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/torneios',
-    // Whoever accepted an invite without an account comes here to keep it in one.
-    validateSearch: (search: Record<string, unknown>): { convite?: string } => (typeof search.convite === 'string' ? { convite: search.convite } : {}),
-    component: () => <LazyTournament screen={{ name: 'list', invite: myTournamentsRoute.useSearch().convite }} />,
+    // convite: whoever accepted an invite without an account comes here to keep it in one. ver: everyone's or mine.
+    validateSearch: ({ convite, ver }: Record<string, unknown>): { convite?: string; ver?: 'todos' | 'meus' } => ({
+      ...(typeof convite === 'string' && { convite }),
+      ...((ver === 'todos' || ver === 'meus') && { ver }),
+    }),
+    component: function Tournaments() {
+      const { convite, ver } = myTournamentsRoute.useSearch()
+      return <LazyTournament screen={{ name: 'list', invite: convite, tab: ver }} />
+    },
   })
   const myTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id', component: () => <LazyTournament screen={{ name: 'one', id: myTournamentRoute.useParams().id }} /> })
   const editTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/torneios/$id/editar', component: () => <LazyTournament screen={{ name: 'edit', id: editTournamentRoute.useParams().id }} /> })

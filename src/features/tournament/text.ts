@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { nextMatch, type TournamentDayMatchVM, type TournamentDayVM } from '@/data/tournamentDays'
-import { groupLetter, type matchClock, type MatchTimes, type TournamentMatchVM, type TournamentSummary, type TournamentVM } from '@/data/tournaments'
+import { groupLetter, type ListedTournamentVM, type matchClock, type MatchesFrom, type MatchTimes, type TournamentMatchVM, type TournamentSummary, type TournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { dateValue, euros, shortDate, time } from '@/lib/format'
 
@@ -12,8 +12,21 @@ export function daysText(t: TFunction, matches: TournamentMatchVM[]): string {
   const days = matches.map((m) => dateValue(m.startsAt)).sort()
   const [first, last] = [days[0], days.at(-1)]
   if (!first || !last) return ''
-  return first === last ? planDay(first) : t('tournament.days', { from: planDay(first), to: planDay(last) })
+  return first === last ? planDay(first) : spanText(t, first, last)
 }
+
+/** "7 fev a 9 fev", or "7 fev a 9 fev 2028": the year only once, unless it changes in between. */
+const spanText = (t: TFunction, first: string, last: string, now?: Date) => t('tournament.days', { from: planDay(first, new Date(`${last}T12:00:00Z`)), to: planDay(last, now) })
+
+/** When one in everyone's list is played: "Sáb 7 fev", "7 fev a 9 fev", or "Amanhã, sáb 7 fev". */
+export function whenText(t: TFunction, { firstDay, lastDay }: Pick<ListedTournamentVM, 'firstDay' | 'lastDay'>, now = new Date()): string {
+  const days = firstDay === lastDay ? dayText(firstDay) : spanText(t, firstDay, lastDay, now)
+  return dateValue(new Date(now.getTime() + 86_400_000)) === firstDay ? t('tournament.list.tomorrow', { days: days.toLowerCase() }) : days
+}
+
+/** "Rui (Leões FC)", or "Rui (Leões FC) e Zé (Águias)". */
+export const bestText = (t: TFunction, { best, teams }: Pick<ListedTournamentVM, 'best' | 'teams'>) =>
+  new Intl.ListFormat('pt').format((best ?? []).map(({ name, team }) => `${scorerText(t, name)} (${namesOf({ teams }).get(team) ?? '?'})`))
 
 /** "1.º" */
 export const placeText = (place: number) => `${place}.º`
@@ -56,7 +69,7 @@ export function dayLine(t: TFunction, day: TournamentDayVM, started = false): st
 export const entryText = (t: TFunction, cents: number | null, paid: boolean) =>
   cents ? t(paid ? 'tournament.entry.paid' : 'tournament.entry.unpaid', { amount: euros(cents) }) : t('tournament.entry.paidOnly')
 
-export const namesOf = ({ teams }: Pick<TournamentVM, 'teams'>): ReadonlyMap<string, string> => new Map(teams.map((team) => [team.id, team.name]))
+export const namesOf = ({ teams }: Pick<MatchesFrom, 'teams'>): ReadonlyMap<string, string> => new Map(teams.map((team) => [team.id, team.name]))
 
 /** "Rui", or "N.º 7" when all that whoever wrote it knew was the shirt number. */
 export const scorerText = (t: TFunction, name: string) => (/^\d+$/.test(name) ? t('tournament.shirt', { number: name }) : name)

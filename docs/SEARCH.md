@@ -28,7 +28,7 @@ Except for the home page, they're plain pages, one file each in `site/pages/`, m
 
 - **Everything inside the app.** Without a login there's nothing to see there.
 - **Invites and challenges.** They're for whoever has the link.
-- **Tournament pages.** "Anyone with the link" was the decision, and they have the names of teams and people. To be confirmed by the owner: the default is to keep them out. If the answer changes, it should be each organiser's choice.
+- **Tournament pages.** "Anyone with the link" was the decision, and they have the names of teams and people. To be confirmed by the owner: the default is to keep them out. If the answer changes, it should be each organiser's choice, apart from the one they already make about the list inside the app (M17), which needs an account.
 
 They aren't blocked in `robots.txt`: Google has to be able to open a page to read that it shouldn't list it.
 

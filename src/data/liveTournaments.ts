@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { done, must } from './live'
 import { RefusedError } from './teams'
-import type { HelperInviteVM, MatchStep, MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
+import type { HelperInviteVM, ListedTournamentVM, MatchStep, MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
 
 // Tournaments, from the real database. The first three work without an account.
 
@@ -51,9 +51,15 @@ export async function getMyTournament(id: string): Promise<MyTournamentVM> {
   }
 }
 
-/** showScorers: whether everyone sees the names of who scores. It can change later. */
-export const createTournament = async ({ name, venue, address, startsOn, format, adult, showScorers }: TournamentDetails & { format: TournamentFormat; adult: boolean; showScorers: boolean }) =>
-  must(await supabase.rpc('create_tournament', { p_name: name, p_venue: venue, p_address: address, p_starts_on: startsOn, p_format: format, p_adult: adult, p_show_scorers: showScorers }))
+/** Everyone's list, for someone logged in. */
+export const getTournamentList = async () =>
+  (must(await supabase.rpc('tournament_list')) as { matches: object[] }[]).map(({ matches, ...row }): ListedTournamentVM => ({ ...camel<Omit<ListedTournamentVM, 'matches'>>(row), matches: matches.map((m) => camel<TournamentMatchVM>(m)) }))
+
+/** showScorers: whether everyone sees the names of who scores. listed: whether it's on everyone's list. Both can change later. */
+export const createTournament = async ({ name, venue, address, startsOn, format, adult, showScorers, listed }: TournamentDetails & { format: TournamentFormat; adult: boolean; showScorers: boolean; listed: boolean }) =>
+  must(await supabase.rpc('create_tournament', { p_name: name, p_venue: venue, p_address: address, p_starts_on: startsOn, p_format: format, p_adult: adult, p_show_scorers: showScorers, p_listed: listed }))
+
+export const listTournament = async (id: string, listed: boolean) => done(await supabase.rpc('list_tournament', { p_id: id, p_listed: listed }))
 
 export const updateTournament = async (id: string, { name, venue, address, startsOn }: TournamentDetails) =>
   done(await supabase.rpc('update_tournament', { p_id: id, p_name: name, p_venue: venue, p_address: address, p_starts_on: startsOn }))

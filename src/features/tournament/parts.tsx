@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionLabel } from '@/components/bits'
 import { IconLink, IconShare } from '@/components/icons'
-import { groupLetter, groupsOf, isPlayed, isPlaying, knockoutRounds, matchStep, winnerOf, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
+import { groupLetter, groupsOf, isPlayed, isPlaying, knockoutRounds, matchStep, winnerOf, type MatchesFrom, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
 import { dateValue, longDate, time } from '@/lib/format'
 import { shareLink } from '@/lib/share'
 import { Minute } from './Playing'
@@ -20,8 +20,8 @@ interface Shown {
   team?: string
 }
 
-/** One match: when and where, then the two teams, one above the other, and the score. In the knockout the round is already above, so it says the day. */
-function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & { match: TournamentMatchVM; inKnockout?: boolean }) {
+/** One match: when and where, then the two teams, one above the other, and the score. It says the round, or the day where that isn't above it. flat: inside a card that already says what these are, without a box of its own. */
+export function MatchRow({ tournament, id, match, showDay = false, flat = false, team }: Omit<Shown, 'tournament'> & { tournament: MatchesFrom; match: TournamentMatchVM; showDay?: boolean; flat?: boolean }) {
   const { t } = useTranslation()
   const names = namesOf(tournament)
   const winner = isPlayed(match) ? winnerOf(match) : null
@@ -43,7 +43,7 @@ function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & {
   }
   const content = (
     <>
-      <span className="w-14 shrink-0 text-center">
+      <span className={`w-14 shrink-0 ${flat ? '' : 'text-center'}`}>
         <span className={`block font-display text-xl font-bold leading-none tabular-nums ${playing ? 'text-accent' : ''}`}>{playing ? <Minute tournament={tournament} match={match} /> : time(match.startsAt)}</span>
         <span className="mt-1 block text-[11px] text-muted">{t('tournament.pitch', { number: match.pitch })}</span>
       </span>
@@ -51,14 +51,14 @@ function MatchRow({ tournament, id, match, inKnockout = false, team }: Shown & {
         {side('home')}
         {side('away')}
         <span className="text-xs text-muted">
-          {playing && <span className="font-semibold text-accent">{t('tournament.play.now')} · </span>}
+          {playing && !flat && <span className="font-semibold text-accent">{t('tournament.play.now')} · </span>}
           {playing && tournament.parts === 2 && `${t(`tournament.play.step.${matchStep(match) as 'first'}`)} · `}
-          {t('tournament.match', { number: match.number })} · {inKnockout ? dayText(dateValue(match.startsAt)) : roundText(t, match, tournament.format)}
+          {t('tournament.match', { number: match.number })} · {showDay ? dayText(dateValue(match.startsAt)) : roundText(t, match, tournament.format)}
         </span>
       </span>
     </>
   )
-  const box = `flex items-center gap-2.5 rounded-xl border bg-surface py-2.5 pl-1.5 pr-3 ${playing ? 'border-accent' : 'border-line'}`
+  const box = `flex items-center gap-2.5 py-2.5 ${flat ? '' : `rounded-xl border bg-surface pl-1.5 pr-3 ${playing ? 'border-accent' : 'border-line'}`}`
   return id ? (
     <Link to="/torneios/$id/jogo/$matchId" params={{ id, matchId: match.id }} className={`${box} ${playing ? '' : 'hover:border-muted'}`}>
       {content}
@@ -224,7 +224,7 @@ export function Knockout({ tournament, ...shown }: Shown) {
             {matches.map((m) => (
               <li key={m.id} className="flex flex-col gap-1">
                 {m.stage === 'third' && <span className="mt-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">{t('tournament.round.third')}</span>}
-                <MatchRow {...shown} tournament={tournament} match={m} inKnockout />
+                <MatchRow {...shown} tournament={tournament} match={m} showDay />
               </li>
             ))}
           </ul>

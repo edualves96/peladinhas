@@ -1,6 +1,6 @@
 # 5aside — Tournaments
 
-Version 4 of the app, in three parts, and an addition:
+Version 4 of the app, in three parts, and two additions:
 
 | Part | Milestone | What it adds |
 |---|---|---|
@@ -8,13 +8,14 @@ Version 4 of the app, in three parts, and an addition:
 | 2. People | M14 | Scorers, helpers who write results (such as referees), and alerts |
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
 | 4. Matches being played | M16 | Starting a match on the day, with its time on the page, in one or two parts with a break |
+| 5. Everyone's list | M17 | Seeing which tournaments are on, coming up or just over, with results and who scored |
 
 **Status:**
 - **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
 - **Part 2 is live** since 2026-12-29: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online). The owner tried a helper's link there with a second account the same day, and it worked. An alert on a real phone isn't confirmed yet.
 - **Part 3** is live since 2026-12-29. The owner hasn't tried it online yet: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
-
-- **Part 4** was asked for by the owner on 2026-12-30, and it's built and tried on this computer. It isn't online yet: step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online).
+- **Part 4** was asked for by the owner on 2026-12-30, and it's live since the same day. The owner hasn't confirmed trying it online yet: step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online).
+- **Part 5** was asked for by the owner on 2026-12-31. It's built and tested on this computer, and isn't online yet: step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -84,6 +85,18 @@ What the owner asked for (2026-12-30): from the tournament's first day, the orga
 3. They tap **Intervalo**, and then **Começar 2.ª parte**. The clock turns yellow once a part, or the break, has gone past its time.
 4. They write the result and tap **Terminar jogo e guardar**. That ends the match, and the tables update.
 
+## Part 5, step by step
+
+What the owner asked for (2026-12-31): a menu where people see which tournaments are on, coming up, or just over, with the results and who scored.
+
+1. **Torneios** in the menu has two tabs: **Todos** and **Os meus**. It opens on Os meus for someone who has a tournament, and on Todos for everyone else.
+2. **Todos** has three groups: **A decorrer**, **A seguir** and **Terminados**.
+   - **A decorrer** shows the matches being played with their minute, the last three results with who scored, and the best scorer. When nothing is being played, it shows the next two matches.
+   - **A seguir** shows the day, the place, the format and how many teams.
+   - **Terminados** shows the first three places, the final and the best scorer.
+3. A tap opens the tournament's page, with everything else.
+4. The organiser says if theirs is on the list, when creating it. They can change it at any time, in the tournament's screen.
+
 ## Details filled in while planning and building (to be confirmed by the owner)
 
 **Before and after publishing**
@@ -138,6 +151,18 @@ What the owner asked for (2026-12-30): from the tournament's first day, the orga
 - **Clearing a result** takes the match back to not having started.
 - **No alert goes out** when a match starts.
 - **In the 5aside team,** that day's game also says "A jogar".
+
+**Everyone's list (part 5)**
+- **Being on it is the organiser's choice,** because until now a tournament was only for whoever had the link. The form asks, and the tick starts on when there are no players under 18, and off when there are, or when the organiser doesn't know: the list says where and when they play. A tournament made in an app that hasn't updated isn't on the list until its organiser says so.
+- **It's for people with an account.** The page itself still opens for anyone with the link.
+- **Only published tournaments,** and not the ones cancelled or taken off the air. Nor the ones whose organiser deleted their account, because nobody would be left to take them out.
+- **When it moves:** a tournament is on from the day of its first match, or from the first match that starts or gets a result. The 3–0 of a team that left doesn't count for this. It's over when every match has a result, and stays on the list for 30 days.
+- **A league that ends level at the top** is over too, and the list says that first place is still to be decided.
+- **One that was left halfway** goes away a week after its last match or its last result, whichever is later. So does one without matches, once its first day has passed.
+- **Names of who scored** follow the same choice as on the page: hidden there, hidden here.
+- **It never shows** the organiser, who accepted an invite, or anything about money.
+- **Up to 30 tournaments in each group.** With more than that, it's time for a search.
+- **It refreshes by itself** every minute while there's a tournament on, and only while it's on screen.
 
 **Scorers (part 2)**
 - **They're optional.** A name or a shirt number, up to 40 letters. Goals without a scorer stay without one, because an own goal has no scorer here. Goals in a penalty shoot-out don't count, and neither do those of a 3–0 for not showing up.
@@ -216,6 +241,7 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **What a day shows** (matches, scores, whether the entry is paid) isn't copied to the team: `tournament_games()` reads it from the tournament each time.
 - **`tournament_day` stays** when the team is deleted from the tournament, so that the game doesn't turn into an ordinary one that anyone can change.
 - **Matches being played** keep the time each step was tapped (`started_at`, `break_at`, `second_at`), and `run_tournament_match()` moves one step at a time. The goals stay empty until the result, because everything else (tables, who goes through, alerts) takes a goal as final. The minute is worked out on each phone, so nothing has to be sent every second.
+- **Everyone's list** is one function, `tournament_list()`, only for someone logged in, so visitors still have exactly three. It sends what the cards show, not whole tournaments. `tournaments.listed` is empty until the organiser says, and empty counts as no.
 - **The code** is downloaded apart from the rest of the app (`TournamentArea`), and kept for when there's no signal.
 - **The demo** doesn't get tournaments, like matches between teams.
 
@@ -225,3 +251,4 @@ Charging €10 by hand is already a sale. What's still open in [BILLING.md](BILL
 - **Part 2:** a referee writes a score and the scorers on their own phone, and the captains who have an account get the alert.
 - **Part 3:** the organiser marks who has paid, and a 5aside team answers "Vou" to its next tournament match.
 - **Part 4:** a referee starts a match on their phone, and someone with only the link sees it being played.
+- **Part 5:** someone who isn't in any tournament opens Torneios and sees what's on, with the results and who scored.

@@ -12,6 +12,7 @@ import { planDay } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
 import { HelperView } from './HelpersPages'
 import { useMyTournament, useTournamentAction } from './hooks'
+import { ListedTick } from './Listed'
 import { LinkButtons, MatchDays, PlayingNow, Prizes } from './parts'
 import { dayText, daysText, namesOf } from './text'
 
@@ -57,6 +58,7 @@ export function TournamentPage({ id }: { id: string }) {
             {t('tournament.seePage')}
             <IconChevron />
           </Link>
+          {isWritable(state) && <ListedTick tournament={tournament} />}
         </Panel>
       )}
       {isWritable(state) && <ToWrite tournament={tournament} />}

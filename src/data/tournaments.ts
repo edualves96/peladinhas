@@ -109,6 +109,33 @@ export interface TournamentVM extends MatchTimes {
   scorers?: ScorerVM[] | null
 }
 
+/** What showing a match takes: the whole tournament has it, and so does a card of everyone's list. */
+export interface MatchesFrom extends MatchTimes, Pick<TournamentVM, 'format' | 'state' | 'scorers'> {
+  teams: Pick<TournamentTeamVM, 'id' | 'name'>[]
+}
+
+/** now: being played these days. soon: still to come. over: ended in the last 30 days. */
+export const PHASES = ['now', 'soon', 'over'] as const
+export type TournamentPhase = (typeof PHASES)[number]
+
+/** One in everyone's list (M17). It has only the teams, the matches and the scorers that its card shows. */
+export interface ListedTournamentVM extends MatchesFrom {
+  code: string
+  name: string
+  venue: string
+  phase: TournamentPhase
+  /** Of the first and the last match. */
+  firstDay: string
+  lastDay: string
+  teamCount: number
+  /** While it's on: the ones being played, the next two and the last three results. Once it's over: the final, if there is one. */
+  matches: TournamentMatchVM[]
+  /** The first three places, once it's over. Empty when a league ended level at the top. */
+  podium: Partial<Record<string, string>>
+  /** Whoever scored the most, up to three people level. Null with more than that, or when the names are hidden. */
+  best: { team: string; name: string; goals: number }[] | null
+}
+
 export interface TournamentRequestVM {
   id: string
   places: number
@@ -157,6 +184,8 @@ export interface MyTournamentVM extends TournamentVM, TournamentPlan {
   /** Null while the organiser hasn't said. That counts as hidden. */
   scorersPublic?: boolean | null
   helpers?: HelperVM[]
+  /** Whether it's on everyone's list. Null while the organiser hasn't said, which counts as no. Only for the organiser, and missing in a copy from before M17. */
+  listed?: boolean | null
   /** Who wrote a result, by match, when it wasn't the organiser. */
   written?: Partial<Record<string, string>>
   drawn: boolean

@@ -24,7 +24,7 @@ export const SIZES: [number, string, number, number, number][] = [
   [32, '8 grupos de 4', 64, 64, 33],
 ]
 
-const UPDATED = '2026-12-29'
+const UPDATED = '2026-12-31'
 
 export const tournament: Page = {
   path: '/organizar-torneio-futebol-5',
@@ -87,6 +87,7 @@ ${SIZES.map(([teams, format, matches, one, two]) => `<tr><td>${teams}</td><td>${
 <li>Liga, eliminatórias, ou grupos e eliminatórias, com 2 a 32 equipas.</li>
 <li>Um link de convite para cada equipa, que se aceita sem criar conta.</li>
 <li>Uma página com jogos, resultados, classificação, marcadores e prémios, que se abre sem conta.</li>
+<li>Se quiseres, um lugar na lista de torneios da app: quem tem conta vê o que está a decorrer, o que vem a seguir, os resultados e quem marcou.</li>
 <li>Os árbitros também podem escrever os resultados e quem marcou, no telemóvel deles. Tu escolhes se os nomes ficam à vista de todos.</li>
 <li>Um sítio para apontares que equipas já te pagaram a inscrição. O dinheiro nunca passa pela 5aside.</li>
 <li>As equipas que usam a 5aside podem ter lá os jogos: cada jogador diz se vai e recebe os lembretes.</li>
