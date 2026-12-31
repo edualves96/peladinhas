@@ -254,7 +254,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** someone who isn't in any tournament opens Torneios and sees what's on, with the results and who scored.
 
-**Status (2026-12-31): built, not online yet.** It was tried in the browser on this computer with an organiser, someone else with an account and a visitor. Step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-5-step-by-step).
+**Status (2026-12-31): live.** The database and the app are online. It was tried in the browser on this computer with an organiser, someone else with an account and a visitor. The owner hasn't confirmed trying it online yet. Step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-5-step-by-step).
 
 ## Not in the MVP
 
