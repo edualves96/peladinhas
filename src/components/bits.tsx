@@ -106,8 +106,8 @@ function useTabs() {
     { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || (onPoll && !fromTeam) },
     { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') || (onPoll && fromTeam) },
     ...(IS_DEMO ? [] : [{ to: '/torneios', label: t('tournament.title'), icon: <IconCup />, on: current.startsWith('/torneios') } as const]),
-    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') || current.startsWith('/plano') },
-    ...(IS_DEMO ? [] : [{ to: '/precos', label: t('nav.prices'), icon: <IconEuro size={22} />, on: current.startsWith('/precos') } as const]),
+    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') || current.startsWith('/plano/') },
+    ...(IS_DEMO ? [] : [{ to: '/plano', label: t('nav.prices'), icon: <IconEuro size={22} />, on: current === '/plano' } as const]),
     { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
   ] as const
 }
@@ -122,6 +122,8 @@ export function BottomNav() {
         <Link
           key={tab.to}
           to={tab.to}
+          // Only tab.on says which one is chosen: /plano/<team> is in Pagamentos, not in Preços.
+          activeOptions={{ exact: true }}
           aria-current={tab.on ? 'page' : undefined}
           className={`flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold ${tab.on ? 'text-accent' : 'text-muted hover:text-soft'}`}
         >
@@ -153,6 +155,7 @@ function SideNav() {
           <Link
             key={tab.to}
             to={tab.to}
+            activeOptions={{ exact: true }}
             aria-current={tab.on ? 'page' : undefined}
             className={sideLink(tab.on)}
           >

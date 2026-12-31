@@ -1,4 +1,7 @@
 import { dateValue } from '@/lib/format'
+import { MONTH_CENTS, PACK_CENTS } from '@/lib/prices'
+
+export { BASE_PLACES, MAX_PACKS, MONTH_CENTS, PACK_CENTS, PLACES_PER_PACK, TRIAL_DAYS } from '@/lib/prices'
 
 // What a team pays for the app, and how long it lasts. As with the rest, two sources implement it: the real
 // database (livePlan.ts) and the demo (demo.ts). The database decides who has paid and what a paused team can't do.
@@ -8,14 +11,6 @@ import { dateValue } from '@/lib/format'
 
 /** After the last day everything still works for these many. Then the team is paused. */
 export const EXTRA_DAYS = 3
-export const TRIAL_DAYS = 15
-export const MONTH_CENTS = 1000
-/** For each month of 5 extra places. */
-export const PACK_CENTS = 300
-export const PLACES_PER_PACK = 5
-/** In every team, before any pack. The same as private.member_limit(). */
-export const BASE_PLACES = 15
-export const MAX_PACKS = 3
 export const MAX_MONTHS = 12
 
 export interface PlanPaymentVM {

@@ -801,6 +801,10 @@
     "moreTeamsText": "A partir de {{count}} equipas, e até {{max}}. Se já publicaste, pagas só a diferença, e só antes do primeiro jogo.",
     "tableTournament": "Ao todo, por torneio",
     "entering": "As equipas que entram não pagam nada à 5aside.",
+    "howToPay": "Como se paga",
+    "byEmail": "Ainda não se paga na app. Pedes a ativação, falamos contigo por email para combinar o pagamento, e a seguir ativamos.",
+    "noVat": "São preços finais: não se acrescenta IVA.",
+    "refunds": "Para um reembolso, fala com a equipa da 5aside.",
     "newTournament": "Criar torneio"
   },
   "auth": {

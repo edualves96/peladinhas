@@ -269,7 +269,8 @@ const createRealRoutes = () => {
     teamAreaRoute,
     createRoute({ getParentRoute: () => rootRoute, path: '/equipa/resultados', component: ResultsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/precos', component: PricesPage }),
+    // The menu's Preços. /precos is the public page, for whoever has no account.
+    createRoute({ getParentRoute: () => rootRoute, path: '/plano', component: PricesPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/equipas', component: () => <LazyGestor page={{ name: 'teams' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/registo', component: () => <LazyGestor page={{ name: 'log' }} /> }),

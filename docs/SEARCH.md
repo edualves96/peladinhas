@@ -12,6 +12,7 @@ Before this, every address answered with the same empty page: 5aside.site had no
 | `/futebol-5` | What 5aside does for a group of friends |
 | `/organizar-torneio-futebol-5` | How to organise a tournament: formats, how many matches and hours, rules. Useful without 5aside too, because that's what people search for |
 | `/sorteio-de-equipas` | A free team draw, without an account |
+| `/precos` | What a team and a tournament cost, how it's paid, VAT and refunds |
 | `/patrocinios` | Sponsors, and tournaments and pitches 5aside supports ([SPONSORS.md](SPONSORS.md)) |
 | `/contacto` | Where to write to |
 | `/privacidade` | What's kept about people ([PRIVACY.md](PRIVACY.md)) |
@@ -42,7 +43,7 @@ WhatsApp keeps a preview for a while, so a corrected name can take time to show.
 
 ## Changing a page
 
-- **Everything in it must be true of the app that day.** If prices change, or teams start paying, change these first: "por agora é grátis" is on `/futebol-5`, on the home page (`index.html`) and in `llms.txt` (`site/pages.ts`). **Preços**, inside the app, follows the billing switch by itself, but its lines about paying by email don't: change them when payments work in the app.
+- **Everything in it must be true of the app that day.** The prices are in `src/lib/prices.ts`, for the app and for the public pages. The home page (`index.html`) has them written by hand, and the tests check it. The pages say teams pay after 15 days, so they'd have to change if billing were switched off again. `/precos` and **Preços** in the app both say it's paid by email: change that when payments work in the app.
 - **Never** invent reviews, ratings or numbers of users.
 - Change `updated` when the text changes, and the date written on the tournament page.
 - The table of matches comes from the app's own draw (`private.tournament_fixtures` and `private.tournament_times`).

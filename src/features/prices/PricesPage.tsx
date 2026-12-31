@@ -2,14 +2,10 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadingScreen, Panel, TabScreen } from '@/components/bits'
-import { BASE_PLACES, MAX_PACKS, PACK_CENTS, planCents, PLACES_PER_PACK, TRIAL_DAYS } from '@/data/plan'
 import { useMyTeams, useNewTeamPlan } from '@/data/queries'
-import { MAX_TEAMS, MIN_PLACES, tournamentCents } from '@/data/tournaments'
-import { euros } from '@/lib/format'
-
-/** From the fewest teams to the most, without every size in between. */
-const SIZES = [MIN_PLACES, 12, 16, 20, 24, MAX_TEAMS]
-const PACKS = Array.from({ length: MAX_PACKS + 1 }, (_, i) => i)
+import { WHATSAPP } from '@/lib/contact'
+import { whatsappUrl } from '@/lib/phone'
+import { BASE_PLACES, euros, MAX_PACKS, MAX_TEAMS, MIN_PLACES, MONTH_CENTS, PACK_CENTS, PLACES_PER_PACK, TEAM_SIZES, TOURNAMENT_SIZES, tournamentCents, TRIAL_DAYS } from '@/lib/prices'
 
 const button = 'flex h-12 items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-[15px] font-semibold text-ink hover:border-muted'
 const textLink = 'font-semibold text-accent hover:text-accent-hover'
@@ -35,6 +31,27 @@ export function PricesPage() {
         <TeamPrices start={query.data} />
         <TournamentPrices />
       </div>
+      <Panel aria-labelledby="precos-pagar" className="text-sm leading-relaxed text-soft">
+        <h2 id="precos-pagar" className="m-0 text-base font-bold text-ink">
+          {t('prices.howToPay')}
+        </h2>
+        <p className="m-0">{t('prices.byEmail')}</p>
+        <p className="m-0">{t('prices.noVat')}</p>
+        <p className="m-0">
+          {t('prices.refunds')}{' '}
+          <a href="/contacto" className={textLink}>
+            {t('prices.contact')}
+          </a>
+          {WHATSAPP && (
+            <>
+              {' · '}
+              <a href={whatsappUrl(WHATSAPP)} target="_blank" rel="noopener" className={textLink}>
+                WhatsApp
+              </a>
+            </>
+          )}
+        </p>
+      </Panel>
     </TabScreen>
   )
 }
@@ -44,7 +61,7 @@ function TeamPrices({ start }: { start: 'off' | 'trial' | 'no_trial' }) {
   const { t } = useTranslation()
   const mine = useMyTeams().data?.filter((team) => team.role.isAdmin) ?? []
   const off = start === 'off'
-  const month = euros(planCents(1, 0))
+  const month = euros(MONTH_CENTS)
   return (
     <Panel aria-labelledby="precos-equipa" className="gap-4">
       <h2 id="precos-equipa" className="m-0 text-base font-bold">
@@ -64,7 +81,7 @@ function TeamPrices({ start }: { start: 'off' | 'trial' | 'no_trial' }) {
           </>
         )}
       </Price>
-      <Table caption={t(off ? 'prices.tableLater' : 'prices.tableMonth')} rows={PACKS.map((packs) => [t('prices.people', { count: BASE_PLACES + packs * PLACES_PER_PACK }), euros(planCents(1, packs))])} />
+      <Table caption={t(off ? 'prices.tableLater' : 'prices.tableMonth')} rows={TEAM_SIZES.map(({ people, cents }) => [t('prices.people', { count: people }), euros(cents)])} />
       <p className="m-0 text-[13px] leading-snug text-muted">
         {t('plan.adminPays')} {t('prices.noRenewal')}
       </p>
@@ -97,10 +114,8 @@ function TournamentPrices() {
       <Price title={t('prices.moreTeams')} amount={`+${euros(tournamentCents(MIN_PLACES + 2) - tournamentCents(MIN_PLACES))}`} unit={t('prices.everyTwo')}>
         {t('prices.moreTeamsText', { count: MIN_PLACES, max: MAX_TEAMS })}
       </Price>
-      <Table caption={t('prices.tableTournament')} rows={SIZES.map((count) => [t('tournament.upTo', { count }), euros(tournamentCents(count))])} />
-      <p className="m-0 text-[13px] leading-snug text-muted">
-        {t('tournament.askNote')} {t('prices.entering')}
-      </p>
+      <Table caption={t('prices.tableTournament')} rows={TOURNAMENT_SIZES.map(({ teams, cents }) => [t('tournament.upTo', { count: teams }), euros(cents)])} />
+      <p className="m-0 text-[13px] leading-snug text-muted">{t('prices.entering')}</p>
       <Link to="/torneios/novo" className={button}>
         {t('prices.newTournament')}
       </Link>

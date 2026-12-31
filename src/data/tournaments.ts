@@ -2,6 +2,10 @@
 // The draw, the times, the tables and who goes through are all worked out in the database (docs/TOURNAMENTS.md): here
 // they're only shown. They exist only in the real app.
 
+import { MAX_TEAMS, MIN_PLACES } from '@/lib/prices'
+
+export { MAX_TEAMS, MIN_PLACES, tournamentCents } from '@/lib/prices'
+
 export const FORMATS = ['league', 'knockout', 'groups'] as const
 export type TournamentFormat = (typeof FORMATS)[number]
 
@@ -278,14 +282,9 @@ export interface TournamentResultInput {
 }
 
 export const MAX_HELPERS = 10
-export const MAX_TEAMS = 32
-export const MIN_PLACES = 10
 export const MAX_PRIZES = 10
 export const GROUP_COUNTS = [2, 4, 8]
 export const THROUGH_COUNTS = [1, 2, 4]
-
-/** The same as private.tournament_cents(): €10 for up to 10 teams, and €1 for every 2 after that. */
-export const tournamentCents = (teams: number) => 1000 + 100 * Math.ceil((Math.max(teams, MIN_PLACES) - MIN_PLACES) / 2)
 
 /** The places that can be paid for, from the fewest that fit these teams. */
 export function placesFrom(teams: number): number[] {
