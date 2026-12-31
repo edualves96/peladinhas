@@ -17,7 +17,7 @@ Version 4 of the app, in three parts, and three additions:
 - **Part 3** is live since 2026-12-29. The owner hasn't tried it online yet: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
 - **Part 4** was asked for by the owner on 2026-12-30, and it's live since the same day. The owner hasn't confirmed trying it online yet: step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online).
 - **Part 5** was asked for by the owner on 2026-12-31. It's live since the same day, and the owner has seen the list online: step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online).
-- **Part 6** was asked for by the owner on 2026-12-31. It's live since the same day. The owner hasn't tried it online yet: step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online).
+- **Part 6** was asked for by the owner on 2026-12-31. It's live since the same day, and the owner tried it online: step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 

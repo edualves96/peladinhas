@@ -391,7 +391,7 @@ Nothing changed in the database.
 
 ## 29. Put Torneios externos online
 
-**Steps 1 to 3 were done on 2026-12-31.** In this order, because until step 3 the live app keeps working as it was: it doesn't ask for anything this changes. The alert sender doesn't change.
+**Done on 2026-12-31.** In this order, because until step 3 the live app keeps working as it was: it doesn't ask for anything this changes. The alert sender doesn't change.
 
 1. **Claude** updates the live database (migrations `20261231142548_external_tournaments` and `20261231144808_external_tournaments_stay`).
 2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
