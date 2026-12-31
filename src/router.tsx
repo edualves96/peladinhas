@@ -209,10 +209,11 @@ const createRealRoutes = () => {
   const myTournamentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/torneios',
-    // convite: whoever accepted an invite without an account comes here to keep it in one. ver: everyone's or mine.
-    validateSearch: ({ convite, ver }: Record<string, unknown>): { convite?: string; ver?: 'todos' | 'meus' } => ({
+    // convite: whoever accepted an invite without an account comes here to keep it in one. ver: everyone's, mine, or the ones from outside.
+    validateSearch: ({ convite, ver }: Record<string, unknown>): { convite?: string; ver?: 'todos' | 'meus' | 'externos' } => ({
       ...(typeof convite === 'string' && { convite }),
-      ...((ver === 'todos' || ver === 'meus') && { ver }),
+      // Said even when there's none, or an address with something else in it would get here as it is.
+      ver: ver === 'todos' || ver === 'meus' || ver === 'externos' ? ver : undefined,
     }),
     component: function Tournaments() {
       const { convite, ver } = myTournamentsRoute.useSearch()
@@ -239,6 +240,7 @@ const createRealRoutes = () => {
     },
   })
   const managedTournamentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/gestor/torneios/$id', component: () => <LazyGestor page={{ name: 'tournament', id: managedTournamentRoute.useParams().id }} /> })
+  const externalRoute = createRoute({ getParentRoute: () => rootRoute, path: '/gestor/externos/$id', component: () => <LazyGestor page={{ name: 'external', id: externalRoute.useParams().id }} /> })
   return [
     challengeRoute,
     tournamentRoute,
@@ -257,6 +259,8 @@ const createRealRoutes = () => {
     publishRoute,
     tournamentMatchRoute,
     managedTournamentRoute,
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor/externos/novo', component: () => <LazyGestor page={{ name: 'external' }} /> }),
+    externalRoute,
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/torneios', component: () => <LazyGestor page={{ name: 'tournaments' }} /> }),
     resultRoute,
     findOpponentRoute,

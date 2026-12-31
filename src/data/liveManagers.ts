@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import type { ExternalTournamentVM } from './externals'
 import { done, must } from './live'
 import { toPlan, toRequest, type PlanRow, type RequestRow } from './livePlan'
 import { camel } from './liveTournaments'
@@ -76,3 +77,8 @@ export const activateTournament = async ({ id, tournamentId, places, cents, note
 export const dismissTournamentRequest = async (requestId: string) => done(await supabase.rpc('dismiss_tournament_request', { p_request_id: requestId }))
 export const refundTournament = async (paymentId: string, cents: number, note: string) => done(await supabase.rpc('refund_tournament', { p_payment_id: paymentId, p_cents: cents, p_note: note }))
 export const stopTournament = async (tournamentId: string, stopped: boolean, note: string) => done(await supabase.rpc('stop_tournament', { p_tournament_id: tournamentId, p_stopped: stopped, p_note: note }))
+
+/** isNew: changing one that someone else has just removed is refused, and doesn't bring it back. */
+export const saveExternalTournament = async ({ id, name, place, firstDay, lastDay, link, info }: ExternalTournamentVM, isNew: boolean) =>
+  done(await supabase.rpc('save_external_tournament', { p_id: id, p_new: isNew, p_name: name, p_place: place, p_first_day: firstDay, p_last_day: lastDay, p_link: link ?? undefined, p_info: info }))
+export const removeExternalTournament = async (id: string) => done(await supabase.rpc('remove_external_tournament', { p_id: id }))

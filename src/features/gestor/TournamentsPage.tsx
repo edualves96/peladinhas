@@ -19,6 +19,12 @@ export function TournamentsPage({ role }: { role: ManagerRole }) {
   const found = findTournaments(tournaments.data ?? [], search, filter)
   return (
     <Shell page="tournaments" role={role} query={tournaments}>
+      <p className="m-0 text-sm leading-relaxed text-soft">
+        {t('gestor.external.where')}{' '}
+        <Link to="/torneios" search={{ ver: 'externos' }} className="font-semibold text-accent hover:text-accent-hover">
+          {t('tournament.list.externos')}
+        </Link>
+      </p>
       <div className="flex flex-col gap-2">
         <TextInput type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('gestor.tournament.search')} placeholder={t('gestor.tournament.search')} className="lg:max-w-sm" />
         <div role="group" aria-label={t('gestor.filter.label')} className="flex flex-wrap gap-1.5">

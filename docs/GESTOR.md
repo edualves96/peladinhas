@@ -45,6 +45,8 @@ The owner can change any of these.
 
 **Torneios** lists every tournament there ever was, with who organises it, and is where one is published. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#details-filled-in-while-planning-and-building-to-be-confirmed-by-the-owner). Its money is shown apart from the plans'.
 
+**Torneios externos** (M18), the ones played outside 5aside, are written in the app itself: the tab in Torneios has the buttons for a Gestor. What each one does there is in **Registo**. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
+
 ## How it's built
 
 - **The rule lives in the database.** Every function checks who's asking (`private.require_manager()`, `private.require_owner()`). Hiding the page is only for tidiness.

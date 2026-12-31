@@ -889,6 +889,8 @@
     "payments_unavailable": "Agora não conseguimos abrir o pagamento. Nada foi cobrado: tenta daqui a pouco.",
     "too_many_requests": "Já fizeste vários pedidos nas últimas 24 horas. Falamos contigo por email.",
     "not_manager": "Só quem gere a 5aside pode fazer isto.",
+    "external_not_found": "Este torneio já não está na lista. Pode ter acabado, ou alguém o tirou.",
+    "bad_days": "Revê os dias: o torneio não pode já ter acabado nem ser daqui a mais de um ano, e o último dia não pode ser antes do primeiro.",
     "person_not_found": "Não há nenhuma conta com este email. A pessoa tem de entrar primeiro na 5aside.",
     "team_not_found": "Esta equipa já não existe.",
     "request_closed": "Este pedido já foi tratado, ou mudou entretanto. Vê como está agora.",
@@ -1204,7 +1206,10 @@
       "tournament_refunded": "Devolveu {{amount}}",
       "tournament_dismissed": "Dispensou um pedido · {{what}}",
       "tournament_stopped": "Tirou do ar",
-      "tournament_resumed": "Voltou a pôr no ar"
+      "tournament_resumed": "Voltou a pôr no ar",
+      "external_added": "Juntou aos torneios externos",
+      "external_changed": "Mudou nos torneios externos",
+      "external_removed": "Tirou dos torneios externos"
     },
     "logUndone": "Anulou uma oferta",
     "people": {
@@ -1254,6 +1259,25 @@
       "resumeText": "Volta a ficar como estava, até ao mesmo último dia.",
       "payments": "O que pagou",
       "refundText": "Isto só regista: o dinheiro és tu que o devolves. O torneio continua no ar, a não ser que o tires."
+    },
+    "external": {
+      "where": "Os torneios organizados fora da 5aside escrevem-se em",
+      "add": "Adicionar torneio externo",
+      "edit": "Mudar torneio externo",
+      "text": "Toda a gente com conta o vê em Torneios externos, até ao último dia. Ninguém recebe um aviso.",
+      "nameExample": "24 Horas de Futsal",
+      "placeExample": "Pavilhão e localidade",
+      "errorPlace": "Escreve onde se joga.",
+      "lastDay": "Último dia (opcional)",
+      "lastDayText": "O último dia só é preciso se durar mais do que um.",
+      "link": "Link (opcional)",
+      "linkExample": "O site ou a página do torneio",
+      "errorLink": "Este link não parece estar certo. Copia-o outra vez, por exemplo www.exemplo.pt/torneio.",
+      "info": "Mais informação (opcional)",
+      "infoExample": "Inscrições até 10 de fevereiro, €100 por equipa",
+      "infoText": "Não ponhas o telefone nem o email de uma pessoa sem ela deixar.",
+      "remove": "Tirar da lista",
+      "removeConfirm": "Tirar {{name}} da lista? Deixa de aparecer a toda a gente."
     }
   },
   "openTeam": {
@@ -1353,6 +1377,7 @@
       "tabs": "Que torneios ver",
       "todos": "Todos",
       "meus": "Os meus",
+      "externos": "Torneios externos",
       "now": "A decorrer",
       "soon": "A seguir",
       "over": "Terminados",
@@ -1794,6 +1819,14 @@
       "price": "Preço para a equipa (€)",
       "priceNote": "O que a equipa divide neste dia, por exemplo a inscrição. Deixa 0 se não houver nada a pagar.",
       "priceEntry": "O que a equipa divide neste dia. A inscrição no torneio são {{amount}}."
+    },
+    "external": {
+      "intro": "Torneios organizados fora da 5aside. Para te inscreveres ou confirmares os dias, fala com quem os organiza.",
+      "empty": "Ainda não há torneios externos para mostrar. Quando houver, aparecem aqui os próximos torneios organizados fora da 5aside.",
+      "add": "Adicionar torneio externo",
+      "open": "Ver em {{site}}",
+      "edit": "Mudar",
+      "editOne": "Mudar {{name}}"
     }
   }
 }
