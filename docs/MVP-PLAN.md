@@ -154,7 +154,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a team pays a real month, and it shows in the app.
 
-**Status (2026-12-26): online, switched off.** Pull request 12 is merged and https://5aside.site runs it. What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
+**Status (2026-12-26): online, switched off until 2026-12-31 (M19).** Pull request 12 is merged and https://5aside.site runs it. What's left, and who does it: [BILLING.md](BILLING.md#order-of-work).
 - Payments were only tried with a pretend Stripe on this computer. The real one is still to be tried, first in its test mode.
 - Tested with three people logged in at once (an admin, a captain and a plain member): the trial, its end, the 3 extra days, the pause, paying, extra places, splitting, a refund, a second team with no trial, and a team that never pays.
 - Stripe's confirmation arriving late, three times, or only later: the months are added once, and the page never claims more than it knows. Eight at the same moment also add them once.
@@ -169,7 +169,7 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a team asks for a plan, the owner activates it in the dashboard, and the team's admin gets the alert.
 
-**Status (2026-12-27): online at https://5aside.site, with its owner set.** The plan is still switched off, so teams see no change. Still to be tried: a real alert to a Gestor. The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
+**Status (2026-12-27): online at https://5aside.site, with its owner set.** The plan was switched on later, on 2026-12-31 (M19). Still to be tried: a real alert to a Gestor. The rules are in [GESTOR.md](GESTOR.md), and going online is step 17 of [HOSTED-SETUP.md](HOSTED-SETUP.md#17-put-the-gestor-dashboard-online).
 
 ## M10 — Matches between teams, part 1 (the start of v3)
 
@@ -291,7 +291,7 @@ Details filled in, to be confirmed by the owner:
 
 **Done when:** someone finds out what a team or a tournament costs without asking.
 
-**Status (2026-12-31): built, not online yet.** Step 30 of [HOSTED-SETUP.md](HOSTED-SETUP.md#30-put-preços-online-and-switch-payments-on).
+**Status (2026-12-31): online, with payments for teams switched on.** Step 30 of [HOSTED-SETUP.md](HOSTED-SETUP.md#30-put-preços-online-and-switch-payments-on). Still missing: the WhatsApp number.
 
 ## Not in the MVP
 

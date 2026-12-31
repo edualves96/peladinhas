@@ -1,6 +1,6 @@
 # Billing (M8, the start of v2)
 
-**Status (2026-12-26): online, switched off (pull request 12), and tested with a pretend Stripe. Never tried with the real Stripe, not even in its test mode. Still open: how refunds work.**
+**Status (2026-12-31): switched on. The launch day is 2026-12-31, 15:34, and the teams from before it have free days until 2027-01-15.** Payments are agreed by email and activated by hand in the [Gestor dashboard](GESTOR.md): `online_payments` is still off. Stripe was only tried with a pretend one, never with the real one, not even in its test mode. Still open: how refunds work, and the list under [What only the owner can do](#what-only-the-owner-can-do), which comes before the first real charge.
 
 Decided earlier: €10/month per team, paid by the admin, a 15-day free trial, up to 15 members, extra places in packs of +5, and the app shows each member their share.
 
@@ -144,6 +144,6 @@ insert into private.team_billing (team_id, testing) values ('…', true) on conf
 2. ✅ Put the database, the functions and the app online, switched off ([HOSTED-SETUP.md](HOSTED-SETUP.md#15-put-billing-online-switched-off), step 15).
 3. The owner creates the Stripe account. Claude and the owner then try everything in **Stripe's own test mode**, where cards are fake (step 16).
 4. The owner finishes the list above, and pays one real month as a test.
-5. Announce the launch day in the app, and switch it on.
+5. ✅ Switch it on. Done on 2026-12-31, on the day itself, without an announcement before: there was one team.
 
 The launch doesn't have to wait for Stripe: with the [Gestor dashboard](GESTOR.md) (M9), step 5 can come first, with payments by hand. Charging by hand is still selling, so the list above still counts, except for what's about Stripe.

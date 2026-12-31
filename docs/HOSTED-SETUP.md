@@ -400,7 +400,7 @@ Nothing changed in the database.
 
 ## 30. Put Preços online, and switch payments on
 
-**Not online yet.** In this order, because the live pages say teams pay nothing until step 1.
+**Done on 2026-12-31: steps 1 to 3.** The app at 15:33 and the launch day at 15:34. The one live team has free days until 2027-01-15, and no alert was sent. In this order, because the live pages said teams pay nothing until step 1.
 
 1. **Claude** puts the app online by merging `m19-prices` into `main`. The database's structure doesn't change.
 2. **Claude** sets the launch day to that moment (`update private.billing set launch_at = now()`). `online_payments` stays off, so admins ask for the activation and a Gestor does it by hand. Tried on this computer on 2026-12-31: every team that exists gets 15 free days, nobody is paused, and no alert is sent that day.
