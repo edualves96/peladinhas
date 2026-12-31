@@ -2,7 +2,7 @@
 -- (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(58);
 
 -- On this computer there may be teams, tournaments, alerts and Gestores already. These tests start without any.
 delete from private.manager_log;
@@ -117,31 +117,32 @@ select is((select jsonb_agg(jsonb_build_array(x -> 'manager', x -> 'action', x -
     ["Fábio", "external_added", "Liga de Inverno"], ["Fábio", "external_added", "Torneio da Páscoa"], ["Fábio", "external_changed", "Taça da Páscoa"]]', 'the Gestores see who did what, once each');
 select is((select count(*)::integer from jsonb_array_elements(public.manager_log()) x where x -> 'tournament_id' <> 'null'), 0, 'without a link to a tournament of the app');
 
--- ---------- when they go ----------
+-- ---------- when they're over ----------
 
 select pg_temp.act_as(2);
 select pg_temp.today('2037-02-02');
-select is(pg_temp.names(), 'Liga de Inverno, 24 Horas de Futsal', 'on its last day it''s still there');
+select is(pg_temp.names(), 'Liga de Inverno, 24 Horas de Futsal', 'on its last day it still comes first');
 select pg_temp.today('2037-02-03');
-select is(pg_temp.names(), '24 Horas de Futsal', 'and the day after it isn''t');
+select is(pg_temp.names(), '24 Horas de Futsal, Liga de Inverno', 'the day after it stays, after the ones to come');
 select pg_temp.act_as(5);
-select throws_ok($$ select pg_temp.save('c', false, 'Liga de Inverno', '2037-01-10', '2037-02-02') $$, 'P0001', 'bad_days', 'one that''s over isn''t changed');
-select pg_temp.today('2037-03-04');
-select pg_temp.save('d', true, 'Taça de Verão', '2037-07-01');
-select pg_temp.act_as_owner();
-select is((select count(*)::integer from private.external_tournaments), 3, 'for a month it''s still in the database');
-select pg_temp.today('2037-03-05');
-select pg_temp.act_as(5);
-select pg_temp.save('e', true, 'Taça de Outono', '2037-10-01');
-select pg_temp.act_as_owner();
-select is((select string_agg(name, ', ' order by first_day) from private.external_tournaments), '24 Horas de Futsal, Taça de Verão, Taça de Outono', 'and then it''s forgotten');
+select lives_ok($$ select pg_temp.save('c', false, 'Liga de Inverno', '2037-01-10', '2037-02-02', null, 'Ganhou a Barreira') $$, 'one that''s over can still be corrected');
+select is(pg_temp.one('Liga de Inverno') ->> 'info', 'Ganhou a Barreira', 'and it''s corrected');
+select throws_ok($$ select pg_temp.save('c', false, 'Liga de Inverno', '2037-02-02', '2037-01-10') $$, 'P0001', 'bad_days', 'but it still can''t end before it begins');
+select throws_ok($$ select pg_temp.save('d', true, 'Taça Antiga', '2037-02-02') $$, 'P0001', 'bad_days', 'and one that''s over can''t be added');
+select pg_temp.today('2039-06-01');
+select pg_temp.save('d', true, 'Taça de Verão', '2039-07-01');
+select pg_temp.save('e', true, 'Taça de Junho', '2039-06-01', '2039-06-30');
+select is(pg_temp.names(), 'Taça de Junho, Taça de Verão, 24 Horas de Futsal, Liga de Inverno', 'two years later nothing was forgotten, and the latest to end comes first');
+select public.remove_external_tournament(md5('a')::uuid);
+select is(pg_temp.names(), 'Taça de Junho, Taça de Verão, Liga de Inverno', 'until a Gestor takes one out');
 
 -- ---------- how many ----------
 
-insert into private.external_tournaments (id, name, place, first_day, last_day, created_at) select gen_random_uuid(), 'Taça ' || n, 'Leiria', '2037-08-01', '2037-08-01', now() from generate_series(1, 120) n;
+select pg_temp.act_as_owner();
+insert into private.external_tournaments (id, name, place, first_day, last_day, created_at) select gen_random_uuid(), 'Taça ' || n, 'Leiria', '2038-08-01', '2038-08-01', now() from generate_series(1, 600) n;
 select pg_temp.act_as(2);
-select is(jsonb_array_length(public.external_tournaments()), 100, 'the list has the next hundred');
-select is(public.external_tournaments() -> 0 ->> 'name', '24 Horas de Futsal', 'from the soonest');
+select is(jsonb_array_length(public.external_tournaments()), 500, 'the list has a limit, far from what anyone writes by hand');
+select is(public.external_tournaments() -> 1 ->> 'name', 'Taça de Verão', 'and what it leaves out is never one to come');
 
 select * from finish();
 rollback;

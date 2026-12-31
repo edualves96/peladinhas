@@ -259,7 +259,7 @@ Each milestone ends with something you can install and use. The real group start
 ## M18 — Tournaments: Torneios externos
 
 - **Torneios** gets a third tab, with tournaments played outside 5aside: name, place, days, a link and a short text.
-- Only information. The Gestores write it, in the tab itself, and each one leaves after its last day.
+- Only information. The Gestores write it, in the tab itself, and each one stays until a Gestor takes it out.
 
 **Done when:** a Gestor adds one, and someone else with an account sees it.
 

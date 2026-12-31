@@ -65,7 +65,7 @@ function ExternalForm({ old }: { old?: ExternalTournamentVM }) {
     if (name.trim().length < 3) return setProblem(t('tournament.errorName'))
     if (place.trim().length < 2) return setProblem(t('gestor.external.errorPlace'))
     if (!firstDay) return setProblem(t('tournament.errorDay'))
-    if (last < firstDay || last < today || last > addDays(firstDay, 366) || firstDay > addDays(today, 366)) return setProblem(t('errors.bad_days'))
+    if (last < firstDay || (!old && last < today) || last > addDays(firstDay, 366) || firstDay > addDays(today, 366)) return setProblem(t('errors.bad_days'))
     if (link.trim() && !address) return setProblem(t('gestor.external.errorLink'))
     setProblem(null)
     save.mutate({ id, name, place, firstDay, lastDay: last, link: address, info })

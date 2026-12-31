@@ -106,7 +106,7 @@ What the owner asked for (2026-12-31): another tab in Torneios, "Torneios extern
 1. **Torneios** has a third tab, **Torneios externos**. It's only information: nobody enters a tournament there.
 2. Each one has a name, a place and its days, and may have a link and a short text. The soonest comes first.
 3. **"An admin" is a Gestor,** as in the owner's request for the dashboard. In that tab, a Gestor also sees **Adicionar torneio externo**, and **Mudar** on each one. The admin of a team doesn't.
-4. Each one leaves the tab by itself, the day after its last day.
+4. **Each one stays until a Gestor takes it out** (decided by the owner, 2026-12-31). Nothing is removed by itself. The day after its last day it moves to **Terminados**, below the ones to come.
 
 Details filled in, to be confirmed by the owner:
 
@@ -117,7 +117,7 @@ Details filled in, to be confirmed by the owner:
 - **The tab says these aren't organised on 5aside,** and that entering and confirming the days is with the organiser.
 - **What a Gestor adds, changes or removes** goes to the dashboard's **Registo**, with who did it.
 - **It can be up to a year away, and last up to a year.** One that has begun can still be added or corrected.
-- **It's deleted from the database** when a new one is added and it has been over for more than a month.
+- **One that's over** can still be corrected, but can't be added. The latest to end comes first, and after six the rest comes with a tap.
 - **No posters or other images** for now.
 
 ## Details filled in while planning and building (to be confirmed by the owner)
