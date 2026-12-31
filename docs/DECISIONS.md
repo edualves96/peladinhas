@@ -85,7 +85,8 @@ Last updated 2026-12-25.
 4. **One free trial per person.**
 5. **A +5 pack costs €3 a month.**
 6. **The admin can split what they paid** across the whole team. It works like the pitch money.
-7. **Refunds:** only within 14 days. The owner wants a good reason first, but the law doesn't allow asking for one, so how it works is still open.
+7. **Refunds:** only within 14 days. The owner wants a good reason first, but the law doesn't allow asking for one, so how it works is still open. Since 2026-12-31 the pages just say to talk to the 5aside team.
+8. **No VAT** is added to the prices (2026-12-31).
 
 What was filled in while building it, to be confirmed by the owner, is in [BILLING.md](BILLING.md#details-filled-in-while-planning-and-building).
 

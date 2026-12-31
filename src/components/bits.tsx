@@ -2,7 +2,7 @@ import { Link, Navigate, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
-import { IconBack, IconBell, IconChart, IconCup, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { IconBack, IconBell, IconChart, IconCup, IconEuro, IconHome, IconTeam, IconUser, IconWallet } from './icons'
 import { Logo, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
 import { UnreadBadge } from '@/features/notifications/UnreadBadge'
@@ -106,21 +106,24 @@ function useTabs() {
     { to: '/', label: t('nav.home'), icon: <IconHome />, on: current === '/' || current.startsWith('/jogo') || (onPoll && !fromTeam) },
     { to: '/equipa', label: t('nav.team'), icon: <IconTeam />, on: current.startsWith('/equipa') || (onPoll && fromTeam) },
     ...(IS_DEMO ? [] : [{ to: '/torneios', label: t('tournament.title'), icon: <IconCup />, on: current.startsWith('/torneios') } as const]),
-    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') || current.startsWith('/plano') },
+    { to: '/pagamentos', label: t('nav.money'), icon: <IconWallet />, on: current.startsWith('/pagamentos') || current.startsWith('/plano/') },
+    ...(IS_DEMO ? [] : [{ to: '/plano', label: t('nav.prices'), icon: <IconEuro size={22} />, on: current === '/plano' } as const]),
     { to: '/perfil', label: t('nav.profile'), icon: <IconUser />, on: current.startsWith('/perfil') },
   ] as const
 }
 
-/** The main tabs, at the bottom on phones. Computers get the side menu instead. */
+/** The main tabs, at the bottom on phones, each as wide as its word needs: six equal ones don't fit the narrowest. Computers get the side menu instead. */
 export function BottomNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
   return (
-    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid auto-cols-auto grid-flow-col border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.to}
           to={tab.to}
+          // Only tab.on says which one is chosen: /plano/<team> is in Pagamentos, not in Preços.
+          activeOptions={{ exact: true }}
           aria-current={tab.on ? 'page' : undefined}
           className={`flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold ${tab.on ? 'text-accent' : 'text-muted hover:text-soft'}`}
         >
@@ -152,6 +155,7 @@ function SideNav() {
           <Link
             key={tab.to}
             to={tab.to}
+            activeOptions={{ exact: true }}
             aria-current={tab.on ? 'page' : undefined}
             className={sideLink(tab.on)}
           >

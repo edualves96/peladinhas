@@ -1,6 +1,7 @@
 // The frame every public page shares: the head, the top, the questions and the foot.
 
 import type { PUBLIC_PAGES } from '../src/lib/addresses.ts'
+import { WHATSAPP } from '../src/lib/contact.ts'
 import { SPONSORS } from '../src/lib/partners.ts'
 
 export const SITE = 'https://5aside.site'
@@ -37,6 +38,9 @@ export const updatedOn = (day: string) =>
 
 /** Cloudflare hides email addresses in pages behind a script of its own, unless the page asks it not to. */
 export const mailto = (subject: string, text = CONTACT) => `<!--email_off--><a href="mailto:${CONTACT}?subject=${encodeURIComponent(subject)}">${text}</a><!--/email_off-->`
+
+/** " ou pelo WhatsApp", for right after the email. Nothing while there's no number. */
+export const whatsapp = (number: string | null = WHATSAPP) => (number ? ` ou pelo <a href="https://wa.me/${number.slice(1)}" rel="noopener">WhatsApp</a>` : '')
 
 const STYLE = `
 *{box-sizing:border-box}

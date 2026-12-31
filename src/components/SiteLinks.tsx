@@ -6,6 +6,7 @@ const LABELS = {
   '/futebol-5': 'auth.aboutApp',
   '/organizar-torneio-futebol-5': 'auth.aboutTournaments',
   '/sorteio-de-equipas': 'auth.aboutDraw',
+  '/precos': 'nav.prices',
   '/patrocinios': 'auth.sponsors',
   '/contacto': 'auth.contact',
   '/privacidade': 'auth.privacy',

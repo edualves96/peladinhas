@@ -391,9 +391,21 @@ Nothing changed in the database.
 
 ## 29. Put Torneios externos online
 
-**Not online yet.** In this order, because until step 3 the live app keeps working as it was: it doesn't ask for anything this changes. The alert sender doesn't change.
+**Done on 2026-12-31.** In this order, because until step 3 the live app keeps working as it was: it doesn't ask for anything this changes. The alert sender doesn't change.
 
 1. **Claude** updates the live database (migrations `20261231142548_external_tournaments` and `20261231144808_external_tournaments_stay`).
 2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
 3. **Claude** puts the app online by merging `m18-external-tournaments` into `main`. It has to come after the database, because it asks for what's new.
 4. **You** try it, with an account that's a Gestor: **Torneios → Torneios externos → Adicionar torneio externo**. Then open the tab with another account: the tournament is there, without the buttons.
+
+## 30. Put Preços online, and switch payments on
+
+**Not online yet.** In this order, because the live pages say teams pay nothing until step 1.
+
+1. **Claude** puts the app online by merging `m19-prices` into `main`. The database's structure doesn't change.
+2. **Claude** sets the launch day to that moment (`update private.billing set launch_at = now()`). `online_payments` stays off, so admins ask for the activation and a Gestor does it by hand. Tried on this computer on 2026-12-31: every team that exists gets 15 free days, nobody is paused, and no alert is sent that day.
+3. **Claude** checks that each live team is on trial until the right day, and that the public pages show the prices.
+4. **You** open **Preços** in the menu and check that every price is what you want to charge. If one of the teams is your own group, make it free for good in **Painel → the team → Para sempre**.
+5. **You** ask Google to look at `https://5aside.site/precos` (step 23).
+
+To go back, `launch_at = null` makes everything free again. The public pages have their own text and would have to change too.

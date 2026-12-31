@@ -263,7 +263,35 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** a Gestor adds one, and someone else with an account sees it.
 
-**Status (2026-12-31): built, not online yet.** It was tried in the browser on this computer with a Gestor and with a team's admin, who can't write there. Step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
+**Status (2026-12-31): live.** The database and the app are online, and the owner tried it there on the same day. Before that, it was tried in the browser on this computer with a Gestor and with a team's admin, who can't write there. Step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
+
+## M19 — Preços
+
+Asked for by the owner on 2026-12-31: a new menu entry about what things cost: creating tournaments, managing a team, more people in a team, more teams in a tournament.
+
+- **Preços** is in the menu, on phones and on computers, for everyone with an account, with or without a team.
+- **A public page, `/precos`,** says the same to people without an account and to Google. To use the app they still need an account, with a code by email.
+- **Team:** €10 a month, and €3 a month for each 5 extra places. While billing is off, the page in the app starts with **Grátis por agora** and gives the €10 as what it will cost.
+- **Tournament:** preparing is free. Publishing costs €10 up to 10 teams, and €1 more for every 2 teams after that, up to 32.
+- Every amount comes from one file, `src/lib/prices.ts`, in the app and on the public pages.
+
+Decided by the owner on 2026-12-31:
+
+1. **Payments for teams are switched on now.** The day it goes online is the launch day: the teams there are get 15 free days from then, and the public pages stop saying it's free.
+2. **Extra places** are asked for in the app, which takes the request once billing is on.
+3. **Paying** is still agreed by email, or by WhatsApp. The number isn't chosen yet: `src/lib/contact.ts` has the place for it, and nothing shows until then.
+4. **The prices are public,** so that Google finds them.
+5. **No VAT** is added to the prices, and **refunds** are asked for by talking to the 5aside team.
+
+Details filled in, to be confirmed by the owner:
+
+- **Six entries in the phone's menu.** Each is as wide as its word, so they also fit on the narrowest phones.
+- **"São preços finais: não se acrescenta IVA"** is how the page says there's no VAT.
+- **The page doesn't say when a refund is given,** only who to talk to.
+
+**Done when:** someone finds out what a team or a tournament costs without asking.
+
+**Status (2026-12-31): built, not online yet.** Step 30 of [HOSTED-SETUP.md](HOSTED-SETUP.md#30-put-preços-online-and-switch-payments-on).
 
 ## Not in the MVP
 

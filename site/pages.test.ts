@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { isAppAddress, PUBLIC_PAGES } from '../src/lib/addresses'
+import { WHATSAPP } from '../src/lib/contact'
 import { SPONSORS, SUPPORTED } from '../src/lib/partners'
-import { CONTACT, pageHtml, sponsorsStrip } from './page'
+import { CONTACT, pageHtml, sponsorsStrip, whatsapp } from './page'
 import { llmsTxt, PAGES, sitemapXml } from './pages'
+import { TEAM_PRICE } from './pages/prices'
 
 const fonts = { text: '/assets/a.woff2', titles: '/assets/b.woff2' }
 const all = PAGES.map((page) => ({ page, html: pageHtml(page, fonts, PAGES, page.script && 'draw()') }))
@@ -11,7 +13,7 @@ const all = PAGES.map((page) => ({ page, html: pageHtml(page, fonts, PAGES, page
 const linksOf = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!)
 // Outside 5aside.site, only what's meant to be there: the inbox, WhatsApp and the data protection authority.
 const isKnown = (href: string) =>
-  isAppAddress(href) || PUBLIC_PAGES.some((path) => path === href) || href.startsWith(`mailto:${CONTACT}?subject=`) || ['https://wa.me/', 'https://www.cnpd.pt/', ...SPONSORS.map((x) => x.url), ...SUPPORTED.map((x) => x.url)].includes(href)
+  isAppAddress(href) || PUBLIC_PAGES.some((path) => path === href) || href.startsWith(`mailto:${CONTACT}?subject=`) || ['https://wa.me/', `https://wa.me/${WHATSAPP?.slice(1)}`, 'https://www.cnpd.pt/', ...SPONSORS.map((x) => x.url), ...SUPPORTED.map((x) => x.url)].includes(href)
 
 describe('the public pages', () => {
   it('are the ones in the list of addresses, and all in the sitemap', () => {
@@ -50,6 +52,24 @@ describe('the public pages', () => {
       expect(asked).toEqual(page.questions.map((x) => x.q))
       for (const question of asked) expect(html).toContain(`<h3>${question}</h3>`)
     }
+  })
+
+  it('say the prices we charge, and nowhere that teams are free', () => {
+    const html = all.find(({ page }) => page.path === '/precos')!.html
+    const rows = [...html.matchAll(/<tr><td>Até (.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map((m) => `${m[1]}: ${m[2]}`)
+    expect(rows).toEqual([
+      '15 pessoas: €10', '20 pessoas: €13', '25 pessoas: €16', '30 pessoas: €19',
+      '10 equipas: €10', '12 equipas: €11', '16 equipas: €13', '20 equipas: €15', '24 equipas: €17', '32 equipas: €21',
+    ]) // prettier-ignore
+    // The home page has a text of its own.
+    const home = readFileSync('index.html', 'utf8')
+    expect(home).toContain(TEAM_PRICE)
+    for (const text of [home, llmsTxt, ...all.map((x) => x.html)]) expect(text).not.toMatch(/por agora[^.]*grátis/i)
+  })
+
+  it('show a WhatsApp number only when there is one', () => {
+    expect(whatsapp(null)).toBe('')
+    expect(whatsapp('+351912345678')).toContain('href="https://wa.me/351912345678"')
   })
 
   it('have valid data for search engines on the home page', () => {

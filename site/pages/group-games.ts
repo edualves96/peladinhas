@@ -1,4 +1,5 @@
 import { image, start, type Page } from '../page.ts'
+import { TEAM_PRICE } from './prices.ts'
 import { PRICE } from './tournament.ts'
 
 export const groupGames: Page = {
@@ -7,12 +8,12 @@ export const groupGames: Page = {
   kind: 'Article',
   title: 'App para organizar futebol 5 com amigos | 5aside',
   description: 'Marca o jogo, vê quem vai, faz equipas equilibradas e divide o preço do campo. A 5aside é uma app em português para o futebol 5 entre amigos.',
-  updated: '2026-12-28',
+  updated: '2026-12-31',
   h1: 'Organiza os jogos de futebol 5 do teu grupo',
   body: `
 <p class="lead">A 5aside é uma app em português para quem joga futebol 5 com os amigos. Marcas o jogo, cada um responde se vai, e a app lembra quem falta responder, faz equipas equilibradas e mostra quem já pagou o campo.</p>
 ${start('Criar a minha equipa')}
-<p class="small">Por agora é grátis para as equipas. Abre no browser, no telemóvel ou no computador.</p>
+<p class="small">${TEAM_PRICE} <a href="/precos">Vê os preços</a>. Abre no browser, no telemóvel ou no computador.</p>
 
 <h2>Como funciona</h2>
 <div class="beside">
@@ -49,7 +50,7 @@ ${image('equipas', 'Ecrã da 5aside com os jogadores divididos em duas equipas e
 <p>Não precisas de ter equipa. Lê <a href="/organizar-torneio-futebol-5">como organizar um torneio de futebol 5</a>: formatos, número de jogos, horas de campo e regras.</p>
 `,
   questions: [
-    { q: 'Quanto custa a 5aside?', a: `Por agora, usar a 5aside com a tua equipa é grátis, e avisamos-te antes de haver qualquer cobrança. Nos torneios: ${PRICE.charAt(0).toLowerCase()}${PRICE.slice(1)}` },
+    { q: 'Quanto custa a 5aside?', a: `${TEAM_PRICE} Nada se renova sozinho. Nos torneios: ${PRICE.charAt(0).toLowerCase()}${PRICE.slice(1)}` },
     { q: 'Tenho de instalar alguma coisa?', a: 'Não. Abres 5aside.site no browser e entras com o teu email. Se quiseres um ícone no ecrã principal, instalas a app a partir do próprio site, no Android, no iPhone ou no computador.' },
     { q: 'Preciso de uma palavra-passe?', a: 'Não. Escreves o teu email e recebes um código de 6 dígitos para entrar.' },
     { q: 'Também dá para futebol 6, futebol 7 e futsal?', a: 'Dá. O capitão diz quantos jogadores são precisos em cada jogo, e cada um escolhe a sua posição de futebol ou de futsal.' },

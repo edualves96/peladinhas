@@ -1,5 +1,7 @@
 import { IS_DEMO } from './demoMode'
 
+export { euros } from './prices'
+
 // Portuguese labels for dates and money. A game's time is always the time in Portugal, even on a
 // phone set to another country. The demo makes its games up in the browser, so it uses local time.
 
@@ -75,13 +77,6 @@ export function relativeDay(d: Date | string, now = new Date()): string {
 /** Whole days from now until d, never below 0. */
 export const daysUntil = (d: Date | string, now = new Date()) =>
   Math.max(0, Math.ceil((toDate(d).getTime() - now.getTime()) / 86_400_000))
-
-/** "€5", "€0,83", "€12,50" */
-export function euros(cents: number): string {
-  const whole = cents % 100 === 0
-  const value = whole ? String(cents / 100) : (cents / 100).toFixed(2).replace('.', ',')
-  return `€${value}`
-}
 
 /** The same for a price field: "50", "12,50" */
 export const eurosText = (cents: number) => (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')

@@ -1,6 +1,7 @@
+import { euros, MAX_TEAMS, MIN_PLACES, tournamentCents } from '../../src/lib/prices.ts'
 import { image, start, updatedOn, type Page } from '../page.ts'
 
-export const PRICE = 'Criar e preparar é grátis. Só pagas para publicar: €10 até 10 equipas, e mais €1 por cada 2 equipas extra, até 32.'
+export const PRICE = `Criar e preparar é grátis. Só pagas para publicar: ${euros(tournamentCents(MIN_PLACES))} até ${MIN_PLACES} equipas, e mais ${euros(tournamentCents(MIN_PLACES + 2) - tournamentCents(MIN_PLACES))} por cada 2 equipas extra, até ${MAX_TEAMS}.`
 
 const SLOT = 35 // 30 minutes and 5 of rest
 const hours = (turns: number) => {

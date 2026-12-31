@@ -42,9 +42,12 @@ Whether Stripe would add VAT to these sales isn't confirmed. Its docs say it dep
 4. **One free trial per person.** Someone who already had one can make another team, but has to pay before booking its games, with no extra days.
 5. **A +5 pack costs €3 a month.** If it isn't renewed, nobody is removed, but nobody new can join.
 6. **Splitting the cost:** after paying, the app offers to split it across everyone in the team that day, the admin included. It shows in Pagamentos and works like the pitch money. The admin can choose not to split.
-7. **Refunds:** only within 14 days of paying. See below.
+7. **Refunds:** only within 14 days of paying. See below. On 2026-12-31 the owner chose what the pages say: whoever wants one talks to the 5aside team.
+8. **No VAT** is added to the prices (2026-12-31). An accountant should confirm it: see the list below.
 
 ### Refunds: one point still open
+
+**What the pages say since M19:** "Para um reembolso, fala com a equipa da 5aside." That promises nothing and refuses nothing, so each request is decided by the owner, with what follows in mind.
 
 The owner wants a good reason before giving money back, because the team already had 15 free days. "Não gostei" shouldn't be enough.
 
