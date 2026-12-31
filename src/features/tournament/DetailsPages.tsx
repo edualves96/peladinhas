@@ -81,6 +81,9 @@ export function NewTournamentPage() {
   // Whether some players are under 18. Never guessed: it decides if everyone sees the names of who scores.
   const [minors, setMinors] = useState<'no' | 'yes' | 'unsure' | null>(null)
   const [minorsMissing, setMinorsMissing] = useState(false)
+  // Whether it's on everyone's list. Until they touch it, it follows the answer above: the list says where and when people play.
+  const [chosen, setListed] = useState<boolean | null>(null)
+  const listed = chosen ?? minors === 'no'
   const create = useTournamentAction(createTournament)
   // Asked once: the database remembers it from the first one.
   const saidSo = !!useMyTournaments().data?.some((x) => x.mine)
@@ -101,7 +104,7 @@ export function NewTournamentPage() {
           setMissing(!saidSo && !adult)
           setMinorsMissing(!minors)
           if ((!saidSo && !adult) || !minors) return
-          create.mutate({ ...details, format, adult, showScorers: minors === 'no' }, { onSuccess: (id) => void navigate({ to: '/torneios/$id', params: { id }, replace: true }) })
+          create.mutate({ ...details, format, adult, showScorers: minors === 'no', listed }, { onSuccess: (id) => void navigate({ to: '/torneios/$id', params: { id }, replace: true }) })
         }}
       >
         <FormatChoice value={format} onChange={setFormat} />
@@ -122,6 +125,12 @@ export function NewTournamentPage() {
           <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{t('tournament.minorsText')}</p>
           {minorsMissing && <ErrorText>{t('tournament.minorsMissing')}</ErrorText>}
         </div>
+        <Tick checked={listed} onChange={setListed}>
+          <span className="font-semibold">{t('tournament.list.show')}</span>
+          <span className="mt-0.5 block text-[13px] text-muted">
+            {t('tournament.list.showText')} {t('tournament.list.showMinors')}
+          </span>
+        </Tick>
         {!saidSo && (
           <div>
             <Tick

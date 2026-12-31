@@ -246,11 +246,21 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-30): live.** The database and the app are online. It was tried in the browser on this computer with an organiser, a referee, a captain and a visitor. The owner hasn't confirmed trying it online yet, nor an alert on a real phone. Step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-4-step-by-step).
 
+## M17 — Tournaments: everyone's list
+
+- **Torneios** gets two tabs: everyone's tournaments, and mine.
+- Everyone's has the ones that are on, the next ones, and the ones that ended in the last 30 days, with matches being played, results, who scored and who won.
+- Being there is the organiser's choice, asked when creating the tournament and open to change at any time. Only people with an account see the list.
+
+**Done when:** someone who isn't in any tournament opens Torneios and sees what's on, with the results and who scored.
+
+**Status (2026-12-31): built, not online yet.** It was tried in the browser on this computer with an organiser, someone else with an account and a visitor. Step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-5-step-by-step).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
-- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above). Matches being played are M16 (above).
+- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above). Matches being played are M16 (above). Everyone's list is M17 (above).
 - **Later:** English, Google login, chat (never 😄).
 
 ## Decisions to make along the way (each has a default)

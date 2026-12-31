@@ -19,6 +19,7 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | Only an approximate area is kept, never shown | `player_locations`: 2 decimals, and only its owner can read it |
 | The phone shows until the day after the match | `match_contacts()` |
 | Scorers' names in a tournament are hidden until the organiser shows them | `tournament_page()` answers with no names, and the tests check it |
+| A tournament is on the app's list only if its organiser wants, and only people with an account see the list | `tournaments.listed`, empty until they say, and `tournament_list()`. The tests check what each card says, and that a visitor is refused |
 | The organiser of a tournament sees who helps and which results they wrote | `my_tournament()`. Helpers don't see each other |
 | Only the organiser sees every team that has paid them. Each team sees its own | `my_tournament()`, `my_tournaments()` and `tournament_games()`. The tests check that the public page, the helpers and the Gestores' record say nothing |
 | The organiser doesn't see who goes, or which 5aside team it is | `my_tournament()` never says it, and the tests check it |
@@ -36,6 +37,7 @@ Change the page, and the date on it, **before** the app starts keeping something
 Whoever organises a tournament, or helps, writes the names of who scored. Those people may not have an account, and may be under 18. That's why:
 
 - creating a tournament asks if there will be players under 18, and only a "Não" starts with the names visible;
+- with a "Sim" or a "Não sei", the tick that puts the tournament on the app's list starts off, because the list says where and when they play;
 - the organiser can hide the names, correct one or take it out, even after the tournament ends;
 - the names never go in alerts or emails.
 

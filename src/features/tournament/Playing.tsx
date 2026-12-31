@@ -3,7 +3,7 @@ import { Panel, SectionLabel } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { PrimaryButton } from '@/components/ui'
 import { runMatch } from '@/data/liveTournaments'
-import { matchClock, matchStep, type MatchStep, type MyTournamentVM, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
+import { matchClock, matchStep, type MatchStep, type MatchTimes, type MyTournamentVM, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { dateValue } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -15,7 +15,7 @@ import { clockText, minuteText, shapeText } from './text'
 export const canStart = ({ state, startsOn }: Pick<TournamentVM, 'state' | 'startsOn'>) => state === 'live' && dateValue(new Date()) >= startsOn
 
 /** The minute of a match being played, for the lists. */
-export function Minute({ tournament, match }: { tournament: TournamentVM; match: TournamentMatchVM }) {
+export function Minute({ tournament, match }: { tournament: MatchTimes; match: TournamentMatchVM }) {
   const { t } = useTranslation()
   return minuteText(t, matchClock(match, tournament, useNow()))
 }

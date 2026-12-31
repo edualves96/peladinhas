@@ -8,10 +8,10 @@ import { PrizesPage, PublishPage } from './PublishPage'
 import { ScorersPage } from './Scorers'
 import { TournamentTeamsPage } from './TeamsPage'
 import { TournamentPage } from './TournamentPage'
-import { TournamentsPage } from './TournamentsPage'
+import { TournamentsPage, type TournamentsTab } from './TournamentsPage'
 
 export type TournamentScreen =
-  | { name: 'list'; invite?: string }
+  | { name: 'list'; invite?: string; tab?: TournamentsTab }
   | { name: 'new' }
   | { name: 'one' | 'edit' | 'teams' | 'entries' | 'matches' | 'prizes' | 'helpers' | 'scorers' | 'publish'; id: string }
   | { name: 'match'; id: string; matchId: string }
@@ -21,7 +21,7 @@ export type TournamentScreen =
 export default function TournamentArea({ screen }: { screen: TournamentScreen }) {
   switch (screen.name) {
     case 'list':
-      return <TournamentsPage invite={screen.invite} />
+      return <TournamentsPage invite={screen.invite} tab={screen.tab} />
     case 'new':
       return <NewTournamentPage />
     case 'one':

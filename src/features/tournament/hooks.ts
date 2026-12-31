@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getHelperInvite, getMyTournament, getMyTournaments, getTournamentInvite, getTournamentPage } from '@/data/liveTournaments'
+import { getHelperInvite, getMyTournament, getMyTournaments, getTournamentInvite, getTournamentList, getTournamentPage } from '@/data/liveTournaments'
 import { useUserKey, withoutRefused } from '@/data/queries'
 import { hasBegun, isPlayed, type TournamentVM } from '@/data/tournaments'
 import { queryClient } from '@/lib/queryClient'
@@ -38,6 +38,12 @@ export const useTournamentInvite = (code: string) => withoutRefused(useQuery({ q
 export const useMyTournaments = () => {
   const key = useUserKey()
   return useQuery({ queryKey: [...key, 'tournaments'], retry: false, queryFn: getMyTournaments })
+}
+
+/** Everyone's list. While there's a tournament on, it asks again every minute, only while it's on screen. */
+export const useTournamentList = () => {
+  const key = useUserKey()
+  return useQuery({ queryKey: [...key, 'tournament-list'], retry: false, refetchInterval: ({ state }) => (state.data?.some((x) => x.phase === 'now') ? 60_000 : false), queryFn: getTournamentList })
 }
 
 /** A helper's link. Only for someone logged in. */

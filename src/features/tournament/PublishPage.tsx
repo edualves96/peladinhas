@@ -11,6 +11,7 @@ import { planDay } from '@/features/plan/text'
 import { euros, relativeDay } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { useTournamentAction } from './hooks'
+import { ListedTick } from './Listed'
 import { NeedsOnline, OwnerScreen, Tick } from './OwnerScreen'
 import { placeText } from './text'
 
@@ -90,6 +91,7 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
               ))}
             </ul>
           )}
+          {!code && <ListedTick tournament={tournament} />}
           {!asked && (
             <form onSubmit={submit} noValidate className="flex flex-col gap-3 border-t border-line pt-3">
               <Tick

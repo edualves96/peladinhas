@@ -644,7 +644,7 @@ isOneToOne: false
 { Args: { "p_city": string,"p_name": string }; Returns: string
                            },
 "create_tournament":
-{ Args: { "p_address": string,"p_adult": boolean,"p_format": string,"p_name": string,"p_show_scorers"?: boolean,"p_starts_on": string,"p_venue": string }; Returns: string
+{ Args: { "p_address": string,"p_adult": boolean,"p_format": string,"p_listed"?: boolean,"p_name": string,"p_show_scorers"?: boolean,"p_starts_on": string,"p_venue": string }; Returns: string
                            },
 "decline_challenge":
 { Args: { "p_code": string,"p_team_id": string }; Returns: undefined
@@ -715,6 +715,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"id": string,"is_owner": boolean,"name": string
             }[]
+                           },
+"list_tournament":
+{ Args: { "p_id": string,"p_listed": boolean }; Returns: undefined
                            },
 "manager_log":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -963,6 +966,9 @@ isOneToOne: false
                            },
 "tournament_invite":
 { Args: { "p_code": string }; Returns: Json
+                           },
+"tournament_list":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "tournament_page":
 { Args: { "p_code": string,"p_seen"?: number }; Returns: Json

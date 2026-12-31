@@ -4,7 +4,7 @@ import { mailto, updatedOn, type Page } from '../page.ts'
 const OWNER = '5aside Team'
 if (!OWNER && process.env.CI) throw new Error('site/pages/privacy.ts: write the name of who answers for the data before going live')
 
-const UPDATED = '2026-12-29'
+const UPDATED = '2026-12-31'
 
 const out = (href: string, text: string) => `<a href="${href}" rel="noopener">${text}</a>`
 
@@ -41,7 +41,7 @@ ${updatedOn(UPDATED)}
 <h3>Notificações</h3>
 <p>Se as ligares, guardamos o endereço que o teu browser nos dá para as enviar. As notificações dentro da app apagam-se ao fim de 60 dias.</p>
 <h3>Torneios</h3>
-<p>A página de um torneio publicado é aberta a quem tiver o link: nome, campo, equipas, jogos e resultados. Pedimos aos motores de busca que não a mostrem. Quem recebe um convite vê o nome do organizador. Quem aceita sem conta deixa só o nome que escreve, e o organizador vê-o.</p>
+<p>A página de um torneio publicado é aberta a quem tiver o link: nome, campo, equipas, jogos e resultados. Pedimos aos motores de busca que não a mostrem. Se quem organiza quiser, o torneio aparece também na lista de torneios da app, que só vê quem tem conta: com o campo, os dias, as equipas, os resultados e, se os nomes estiverem à vista de todos, quem marcou. Quem recebe um convite vê o nome do organizador. Quem aceita sem conta deixa só o nome que escreve, e o organizador vê-o.</p>
 <p>Quem organiza pode escrever o nome ou o número de quem marca, e escolhe se toda a gente os vê na página. Se houver jogadores com menos de 18 anos, os nomes começam escondidos: só os vê quem organiza e quem ajuda com os resultados. Se ajudares num torneio, por exemplo como árbitro, o organizador vê o teu nome e os resultados que escreveste.</p>
 <p>Quem organiza pode apontar que equipas já lhe pagaram a inscrição. Só quem organiza vê a lista toda. Quem aceitou o convite, e o capitão e o admin da equipa, veem apenas a parte da sua. Se puseres os jogos do torneio na tua equipa da 5aside, o organizador não fica a saber quem vai nem vê as contas.</p>
 
