@@ -405,7 +405,7 @@ Nothing changed in the database.
 1. **Claude** puts the app online by merging `m19-prices` into `main`. The database's structure doesn't change.
 2. **Claude** sets the launch day to that moment (`update private.billing set launch_at = now()`). `online_payments` stays off, so admins ask for the activation and a Gestor does it by hand. Tried on this computer on 2026-12-31: every team that exists gets 15 free days, nobody is paused, and no alert is sent that day.
 3. **Claude** checks that each live team is on trial until the right day, and that the public pages show the prices.
-4. **You** open **Preços** in the menu and check that every price is what you want to charge. If one of the teams is your own group, make it free for good in **Painel → the team → Para sempre**.
+4. **You** open **Preços** in the menu and check that every price is what you want to charge. If one of the teams is your own group, make it free for good in **Painel → the team → Para sempre**. Done by Claude on 2026-12-31, after the owner said which one it is.
 5. **You** ask Google to look at `https://5aside.site/precos` (step 23).
 
 To go back, `launch_at = null` makes everything free again. The public pages have their own text and would have to change too.
