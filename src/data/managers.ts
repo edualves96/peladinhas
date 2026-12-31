@@ -90,6 +90,9 @@ export interface LogEntry {
     | 'tournament_dismissed'
     | 'tournament_stopped'
     | 'tournament_resumed'
+    | 'external_added'
+    | 'external_changed'
+    | 'external_removed'
   /** Null when the team was closed since, and then there's still its name. */
   teamId: string | null
   team: string | null
@@ -99,6 +102,7 @@ export interface LogEntry {
   note: string | null
   /** Who was added or taken out. */
   person: string | null
+  /** Null for one played outside 5aside, and then there's still its name. */
   tournamentId: string | null
   tournament: string | null
   /** For how many teams. */

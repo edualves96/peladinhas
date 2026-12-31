@@ -254,13 +254,22 @@ Each milestone ends with something you can install and use. The real group start
 
 **Done when:** someone who isn't in any tournament opens Torneios and sees what's on, with the results and who scored.
 
-**Status (2026-12-31): built, not online yet.** It was tried in the browser on this computer with an organiser, someone else with an account and a visitor. Step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-5-step-by-step).
+**Status (2026-12-31): live.** The database and the app are online. It was tried in the browser on this computer with an organiser, someone else with an account and a visitor. The owner saw the list online on the same day. Step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-5-step-by-step).
+
+## M18 — Tournaments: Torneios externos
+
+- **Torneios** gets a third tab, with tournaments played outside 5aside: name, place, days, a link and a short text.
+- Only information. The Gestores write it, in the tab itself, and each one stays until a Gestor takes it out.
+
+**Done when:** a Gestor adds one, and someone else with an account sees it.
+
+**Status (2026-12-31): built, not online yet.** It was tried in the browser on this computer with a Gestor and with a team's admin, who can't write there. Step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
 
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
 - **v3:** matches against other teams. Part 1 is M10 (above). Part 2, results, scorers and player numbers, is M11 (above). Part 3, finding an opponent, is M12 (above).
-- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above). Matches being played are M16 (above). Everyone's list is M17 (above).
+- **v4:** tournaments. Part 1 is M13 (above). Part 2, scorers, helpers and alerts, is M14 (above). Part 3, entry fees and the games inside each team, is M15 (above). Matches being played are M16 (above). Everyone's list is M17 (above). Torneios externos are M18 (above).
 - **Later:** English, Google login, chat (never 😄).
 
 ## Decisions to make along the way (each has a default)

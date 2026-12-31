@@ -669,6 +669,9 @@ isOneToOne: false
               "event_id": string,"match": Json
             }[]
                            },
+"external_tournaments":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "find_opponents":
 { Args: { "p_event_id": string }; Returns: {
               "city": string,"id": string,"level": string,"matches": number,"name": string,"up_to_km": number
@@ -840,6 +843,9 @@ isOneToOne: false
               "people": number,"sends_at": string,"without_push": number
             }[]
                            },
+"remove_external_tournament":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "remove_guest":
 { Args: { "p_guest_id": string }; Returns: undefined
                            },
@@ -875,6 +881,9 @@ isOneToOne: false
                            },
 "run_tournament_match":
 { Args: { "p_from": string,"p_match_id": string,"p_to": string,"p_version": number }; Returns: undefined
+                           },
+"save_external_tournament":
+{ Args: { "p_first_day": string,"p_id": string,"p_info"?: string,"p_last_day"?: string,"p_link"?: string,"p_name": string,"p_new": boolean,"p_place": string }; Returns: undefined
                            },
 "save_match_area":
 { Args: { "p_area": string,"p_lat": number,"p_lon": number }; Returns: undefined

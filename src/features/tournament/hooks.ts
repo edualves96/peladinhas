@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getHelperInvite, getMyTournament, getMyTournaments, getTournamentInvite, getTournamentList, getTournamentPage } from '@/data/liveTournaments'
+import { getExternalTournaments, getHelperInvite, getMyTournament, getMyTournaments, getTournamentInvite, getTournamentList, getTournamentPage } from '@/data/liveTournaments'
 import { useUserKey, withoutRefused } from '@/data/queries'
 import { hasBegun, isPlayed, type TournamentVM } from '@/data/tournaments'
 import { queryClient } from '@/lib/queryClient'
@@ -38,6 +38,12 @@ export const useTournamentInvite = (code: string) => withoutRefused(useQuery({ q
 export const useMyTournaments = () => {
   const key = useUserKey()
   return useQuery({ queryKey: [...key, 'tournaments'], retry: false, queryFn: getMyTournaments })
+}
+
+/** The ones played outside 5aside. */
+export function useExternalTournaments() {
+  const key = useUserKey()
+  return withoutRefused(useQuery({ queryKey: [...key, 'external-tournaments'], queryFn: getExternalTournaments }))
 }
 
 /** Everyone's list. While there's a tournament on, it asks again every minute, only while it's on screen. */

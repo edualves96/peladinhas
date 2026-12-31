@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import type { ExternalTournamentVM } from './externals'
 import { done, must } from './live'
 import { RefusedError } from './teams'
 import type { HelperInviteVM, ListedTournamentVM, MatchStep, MyTournamentVM, TableRowVM, TournamentDetails, TournamentFormat, TournamentInviteVM, TournamentMatchVM, TournamentPlan, TournamentRequestVM, TournamentResultInput, TournamentSummary, TournamentVM } from './tournaments'
@@ -54,6 +55,9 @@ export async function getMyTournament(id: string): Promise<MyTournamentVM> {
 /** Everyone's list, for someone logged in. */
 export const getTournamentList = async () =>
   (must(await supabase.rpc('tournament_list')) as { matches: object[] }[]).map(({ matches, ...row }): ListedTournamentVM => ({ ...camel<Omit<ListedTournamentVM, 'matches'>>(row), matches: matches.map((m) => camel<TournamentMatchVM>(m)) }))
+
+/** The ones played outside 5aside, for someone logged in. */
+export const getExternalTournaments = async () => (must(await supabase.rpc('external_tournaments')) as object[]).map((row) => camel<ExternalTournamentVM>(row))
 
 /** showScorers: whether everyone sees the names of who scores. listed: whether it's on everyone's list. Both can change later. */
 export const createTournament = async ({ name, venue, address, startsOn, format, adult, showScorers, listed }: TournamentDetails & { format: TournamentFormat; adult: boolean; showScorers: boolean; listed: boolean }) =>

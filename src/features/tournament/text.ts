@@ -24,6 +24,12 @@ export function whenText(t: TFunction, { firstDay, lastDay }: Pick<ListedTournam
   return dateValue(new Date(now.getTime() + 86_400_000)) === firstDay ? t('tournament.list.tomorrow', { days: days.toLowerCase() }) : days
 }
 
+/** The same for one that's over and may stay in the list for years: "Sáb 7 fev 2026", once that isn't this year. More than one day already says it. */
+export function overText(t: TFunction, days: Pick<ListedTournamentVM, 'firstDay' | 'lastDay'>, now = new Date()): string {
+  const year = days.lastDay.slice(0, 4)
+  return days.firstDay === days.lastDay && year !== dateValue(now).slice(0, 4) ? `${dayText(days.lastDay)} ${year}` : whenText(t, days, now)
+}
+
 /** "Rui (Leões FC)", or "Rui (Leões FC) e Zé (Águias)". */
 export const bestText = (t: TFunction, { best, teams }: Pick<ListedTournamentVM, 'best' | 'teams'>) =>
   new Intl.ListFormat('pt').format((best ?? []).map(({ name, team }) => `${scorerText(t, name)} (${namesOf({ teams }).get(team) ?? '?'})`))

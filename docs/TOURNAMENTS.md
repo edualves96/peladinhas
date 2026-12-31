@@ -1,6 +1,6 @@
 # 5aside — Tournaments
 
-Version 4 of the app, in three parts, and two additions:
+Version 4 of the app, in three parts, and three additions:
 
 | Part | Milestone | What it adds |
 |---|---|---|
@@ -9,13 +9,15 @@ Version 4 of the app, in three parts, and two additions:
 | 3. Money and teams | M15 | Which teams have paid the organiser, and the matches inside the 5aside teams that play |
 | 4. Matches being played | M16 | Starting a match on the day, with its time on the page, in one or two parts with a break |
 | 5. Everyone's list | M17 | Seeing which tournaments are on, coming up or just over, with results and who scored |
+| 6. Torneios externos | M18 | Information about tournaments played outside 5aside, written by the Gestores |
 
 **Status:**
 - **Part 1 is live** since 2026-12-28. The owner tried it there the same day, and it worked.
 - **Part 2 is live** since 2026-12-29: step 25 of [HOSTED-SETUP.md](HOSTED-SETUP.md#25-put-part-2-of-the-tournaments-online). The owner tried a helper's link there with a second account the same day, and it worked. An alert on a real phone isn't confirmed yet.
 - **Part 3** is live since 2026-12-29. The owner hasn't tried it online yet: step 26 of [HOSTED-SETUP.md](HOSTED-SETUP.md#26-put-part-3-of-the-tournaments-online).
 - **Part 4** was asked for by the owner on 2026-12-30, and it's live since the same day. The owner hasn't confirmed trying it online yet: step 27 of [HOSTED-SETUP.md](HOSTED-SETUP.md#27-put-the-matches-being-played-online).
-- **Part 5** was asked for by the owner on 2026-12-31. It's built and tested on this computer, and isn't online yet: step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online).
+- **Part 5** was asked for by the owner on 2026-12-31. It's live since the same day, and the owner has seen the list online: step 28 of [HOSTED-SETUP.md](HOSTED-SETUP.md#28-put-everyones-list-of-tournaments-online).
+- **Part 6** was asked for by the owner on 2026-12-31. It's built and tested on this computer, and isn't online yet: step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online).
 
 ## The rules (decided by the owner, 2026-12-28)
 
@@ -96,6 +98,27 @@ What the owner asked for (2026-12-31): a menu where people see which tournaments
    - **Terminados** shows the first three places, the final and the best scorer.
 3. A tap opens the tournament's page, with everything else.
 4. The organiser says if theirs is on the list, when creating it. They can change it at any time, in the tournament's screen.
+
+## Part 6, step by step
+
+What the owner asked for (2026-12-31): another tab in Torneios, "Torneios externos", only with information about other tournaments that will happen, which an admin can write.
+
+1. **Torneios** has a third tab, **Torneios externos**. It's only information: nobody enters a tournament there.
+2. Each one has a name, a place and its days, and may have a link and a short text. The soonest comes first.
+3. **"An admin" is a Gestor,** as in the owner's request for the dashboard. In that tab, a Gestor also sees **Adicionar torneio externo**, and **Mudar** on each one. The admin of a team doesn't.
+4. **Each one stays until a Gestor takes it out** (decided by the owner, 2026-12-31). Nothing is removed by itself. The day after its last day it moves to **Terminados**, below the ones to come.
+
+Details filled in, to be confirmed by the owner:
+
+- **Only people with an account see the tab,** like the rest of Torneios.
+- **Nobody gets an alert** about a new one.
+- **The link** can only be a web address, and the card says which site it opens. The database refuses anything else.
+- **No phone or email field.** The form asks not to write a person's in the text without their permission. The link is there for that.
+- **The tab says these aren't organised on 5aside,** and that entering and confirming the days is with the organiser.
+- **What a Gestor adds, changes or removes** goes to the dashboard's **Registo**, with who did it.
+- **It can be up to a year away, and last up to a year.** One that has begun can still be added or corrected.
+- **One that's over** can still be corrected, but can't be added. The latest to end comes first, and after six the rest comes with a tap.
+- **No posters or other images** for now.
 
 ## Details filled in while planning and building (to be confirmed by the owner)
 

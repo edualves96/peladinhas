@@ -382,9 +382,18 @@ Nothing changed in the database.
 
 ## 28. Put everyone's list of tournaments online
 
-**Not online yet.** In this order, because until step 3 the live app keeps working as it was. Tried on this computer on 2026-12-31: creating a tournament the way today's app does still works on the new database, and it stays off the list. The alert sender doesn't change.
+**Online since 2026-12-31, 13:43.** Steps 1 to 3 are done, and the owner has seen the list online. In this order, because until step 3 the live app keeps working as it was. Tried on this computer on 2026-12-31: creating a tournament the way today's app does still works on the new database, and it stays off the list. The alert sender doesn't change.
 
 1. **Claude** updates the live database (migration `20261231124548_tournament_list`).
 2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
 3. **Claude** puts the app online by merging `m17-see-tournaments` into `main`. It has to come after the database, because it asks for what's new. The privacy page changes with it.
 4. **You** try it: open **Torneios → Todos**. With no tournaments yet, it says so. Create one with **Mostrar na lista de torneios da 5aside** ticked and publish it, and it shows in A seguir, on another account too.
+
+## 29. Put Torneios externos online
+
+**Not online yet.** In this order, because until step 3 the live app keeps working as it was: it doesn't ask for anything this changes. The alert sender doesn't change.
+
+1. **Claude** updates the live database (migrations `20261231142548_external_tournaments` and `20261231144808_external_tournaments_stay`).
+2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
+3. **Claude** puts the app online by merging `m18-external-tournaments` into `main`. It has to come after the database, because it asks for what's new.
+4. **You** try it, with an account that's a Gestor: **Torneios → Torneios externos → Adicionar torneio externo**. Then open the tab with another account: the tournament is there, without the buttons.

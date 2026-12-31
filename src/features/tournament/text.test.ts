@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import texts from '@/locales/pt-PT.json'
-import { bestText, whenText } from './text'
+import { bestText, overText, whenText } from './text'
 
 const words: Record<string, string> = { 'tournament.days': texts.tournament.days, 'tournament.list.tomorrow': texts.tournament.list.tomorrow, 'tournament.shirt': texts.tournament.shirt }
 const t = ((key: string, values: Record<string, string>) => words[key]!.replace(/\{\{(\w+)\}\}/g, (_, name: string) => values[name]!)) as unknown as TFunction
@@ -27,5 +27,14 @@ describe('the best scorers', () => {
   it('come with their team, and a shirt number says it is one', () => {
     expect(bestText(t, { teams, best: [{ team: 'a', name: 'Rui', goals: 3 }] })).toBe('Rui (Leões FC)')
     expect(bestText(t, { teams, best: [{ team: 'a', name: 'Rui', goals: 3 }, { team: 'b', name: '7', goals: 3 }] })).toBe('Rui (Leões FC) e N.º 7 (Águias)')
+  })
+})
+
+describe('the days of one that is over', () => {
+  const over = (firstDay: string, lastDay: string, now: string) => overText(t, { firstDay, lastDay }, new Date(now))
+  it('says the year once it is another one', () => {
+    expect(over('2026-12-30', '2026-12-30', '2026-12-31T12:00:00Z')).toBe('Qua 30 dez')
+    expect(over('2026-12-30', '2026-12-30', '2027-01-01T12:00:00Z')).toBe('Qua 30 dez 2026')
+    expect(over('2026-02-07', '2026-02-09', '2028-01-01T12:00:00Z')).toBe('7 fev a 9 fev 2026')
   })
 })

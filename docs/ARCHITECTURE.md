@@ -139,6 +139,7 @@ All in `private`. How it works is in [TOURNAMENTS.md](TOURNAMENTS.md#how-its-bui
 | `private.tournament_helpers` | `tournament_id`, `name`, `code`, `user_id`, `joined_at` | Who writes results besides the organiser. One link per person |
 | `private.tournament_requests` | `tournament_id`, `places`, `closed_at` | What organisers asked for while they can't pay online |
 | `private.tournament_payments` | `tournament_id`, `places`, `amount_cents`, `refunded_cents` | Apart from the plans' payments |
+| `private.external_tournaments` (M18) | `name`, `place`, `first_day`, `last_day`, `link`, `info` | Tournaments played outside 5aside. Only information, written by the Gestores |
 | `tournaments.entry_cents`, `tournament_teams.paid_at` (M15) | | What a team pays the organiser, and when they ticked it. Only a note: the money never goes through the app |
 | `tournament_teams.team_id` (M15) | | The 5aside team that gets the games. Once per tournament |
 | `events.tournament_team_id`, `events.tournament_day` (M15) | | A day of a tournament, as a game in that team. Kept in step by `private.sync_tournament_games()`, and never changed by hand |

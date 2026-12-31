@@ -6,16 +6,17 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPlus } from '@/components/icons'
 import { claimTournamentTeam } from '@/data/liveTournaments'
 import type { TournamentSummary } from '@/data/tournaments'
+import { ExternalList } from './ExternalList'
 import { useMyTournaments, useTournamentAction } from './hooks'
 import { MyEntries } from './MyEntries'
 import { TournamentLink } from './MyTournaments'
 import { TournamentList } from './TournamentList'
 
-const TABS = ['todos', 'meus'] as const
+const TABS = ['todos', 'meus', 'externos'] as const
 export type TournamentsTab = (typeof TABS)[number]
 
 /**
- * Torneios, one of the main screens: everyone's, and mine. Which one is on screen is in the address, so that coming back
+ * Torneios, one of the main screens: everyone's, mine, and the ones played outside 5aside. Which one is on screen is in the address, so that coming back
  * from a tournament finds the same one. With `invite`, someone accepted it without an account and has just logged in: now it's kept here.
  */
 export function TournamentsPage({ invite, tab }: { invite?: string; tab?: TournamentsTab }) {
@@ -45,7 +46,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
               {t('tournament.create')}
             </Link>
           </div>
-          <nav aria-label={t('tournament.list.tabs')} className="grid grid-cols-2 gap-1.5 lg:max-w-sm">
+          <nav aria-label={t('tournament.list.tabs')} className="grid grid-cols-[auto_auto_auto] gap-1.5 lg:max-w-md">
             {TABS.map((ver) => (
               <Link
                 key={ver}
@@ -53,7 +54,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
                 search={{ ver }}
                 replace
                 aria-current={ver === shown ? 'page' : undefined}
-                className={`flex h-11 items-center justify-center rounded-[10px] border text-sm font-semibold ${ver === shown ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
+                className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[10px] border px-2 text-sm font-semibold ${ver === shown ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
               >
                 {t(`tournament.list.${ver}`)}
               </Link>
@@ -64,7 +65,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
     >
       {claim.isSuccess && <Notice>{t('tournament.claimed')}</Notice>}
       <ErrorNotice error={claim.error} />
-      {shown === 'todos' ? <TournamentList /> : shown && mine ? <Mine list={mine} /> : <LoadingScreen query={query} />}
+      {shown === 'externos' ? <ExternalList /> : shown === 'todos' ? <TournamentList /> : shown && mine ? <Mine list={mine} /> : <LoadingScreen query={query} />}
     </TabScreen>
   )
 }

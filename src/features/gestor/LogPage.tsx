@@ -45,11 +45,15 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
                 {' · '}
               </>
             )}
-            {withTeam && entry.tournament && entry.tournamentId && (
+            {withTeam && entry.tournament && (
               <>
-                <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="text-accent hover:text-accent-hover">
-                  {entry.tournament}
-                </Link>
+                {entry.tournamentId ? (
+                  <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="text-accent hover:text-accent-hover">
+                    {entry.tournament}
+                  </Link>
+                ) : (
+                  entry.tournament
+                )}
                 {' · '}
               </>
             )}
