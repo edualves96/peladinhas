@@ -13,6 +13,8 @@ export const MONTH_CENTS = 1000
 /** For each month of 5 extra places. */
 export const PACK_CENTS = 300
 export const PLACES_PER_PACK = 5
+/** In every team, before any pack. The same as private.member_limit(). */
+export const BASE_PLACES = 15
 export const MAX_PACKS = 3
 export const MAX_MONTHS = 12
 

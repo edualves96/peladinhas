@@ -18,6 +18,7 @@ import { TeamAreaPage } from '@/features/match/TeamAreaPage'
 import { PaymentPage } from '@/features/money/PaymentPage'
 import { PaymentsPage } from '@/features/money/PaymentsPage'
 import { RecordPaymentPage } from '@/features/money/RecordPaymentPage'
+import { PricesPage } from '@/features/prices/PricesPage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { PlanPage } from '@/features/plan/PlanPage'
 import { SplitPlanPage } from '@/features/plan/SplitPlanPage'
@@ -268,6 +269,7 @@ const createRealRoutes = () => {
     teamAreaRoute,
     createRoute({ getParentRoute: () => rootRoute, path: '/equipa/resultados', component: ResultsPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/notificacoes', component: NotificationsPage }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/precos', component: PricesPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/equipas', component: () => <LazyGestor page={{ name: 'teams' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/registo', component: () => <LazyGestor page={{ name: 'log' }} /> }),

@@ -265,6 +265,26 @@ Each milestone ends with something you can install and use. The real group start
 
 **Status (2026-12-31): live.** The database and the app are online, and the owner tried it there on the same day. Before that, it was tried in the browser on this computer with a Gestor and with a team's admin, who can't write there. Step 29 of [HOSTED-SETUP.md](HOSTED-SETUP.md#29-put-torneios-externos-online). The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
 
+## M19 — Preços
+
+Asked for by the owner on 2026-12-31: a new menu entry about what things cost: creating tournaments, managing a team, more people in a team, more teams in a tournament.
+
+- **Preços** is in the menu, on phones and on computers, for everyone with an account, with or without a team.
+- **Team:** €10 a month, and €3 a month for each 5 extra places. While billing is off, it starts with **Grátis por agora** and gives the €10 as what it will cost.
+- **Tournament:** preparing is free. Publishing costs €10 up to 10 teams, and €1 more for every 2 teams after that, up to 32.
+- Every amount comes from the same place as what's charged, so the page changes with it.
+
+Details filled in, to be confirmed by the owner:
+
+- **Extra places while billing is off** are asked for by email, because the app doesn't take that request until then. The page links to **Contacto**.
+- **Six entries in the phone's menu.** Each is as wide as its word, so they also fit on the narrowest phones.
+- **It says nothing about refunds or VAT,** which are still open ([BILLING.md](BILLING.md)).
+- **Visitors without an account don't see it.** The public pages already say what a tournament costs, and that teams pay nothing for now.
+
+**Done when:** someone finds out what a team or a tournament costs without asking.
+
+**Status (2026-12-31): built, not online yet.** Step 30 of [HOSTED-SETUP.md](HOSTED-SETUP.md#30-put-preços-online).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).

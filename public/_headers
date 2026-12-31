@@ -36,6 +36,8 @@
   X-Robots-Tag: noindex
 /plano*
   X-Robots-Tag: noindex
+/precos*
+  X-Robots-Tag: noindex
 /sondage*
   X-Robots-Tag: noindex
 /torneio*

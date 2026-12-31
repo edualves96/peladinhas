@@ -42,7 +42,7 @@ WhatsApp keeps a preview for a while, so a corrected name can take time to show.
 
 ## Changing a page
 
-- **Everything in it must be true of the app that day.** If prices change, or teams start paying, change these first: "por agora é grátis" is on `/futebol-5`, on the home page (`index.html`) and in `llms.txt` (`site/pages.ts`).
+- **Everything in it must be true of the app that day.** If prices change, or teams start paying, change these first: "por agora é grátis" is on `/futebol-5`, on the home page (`index.html`) and in `llms.txt` (`site/pages.ts`). **Preços**, inside the app, follows the billing switch by itself, but its lines about paying by email don't: change them when payments work in the app.
 - **Never** invent reviews, ratings or numbers of users.
 - Change `updated` when the text changes, and the date written on the tournament page.
 - The table of matches comes from the app's own draw (`private.tournament_fixtures` and `private.tournament_times`).

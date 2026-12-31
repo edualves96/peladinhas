@@ -397,3 +397,10 @@ Nothing changed in the database.
 2. **Claude** checks the live database against the tested one, that someone without an account can still only call the three functions of the public page and the invites, and that there are as many teams, people, games and tournaments as before.
 3. **Claude** puts the app online by merging `m18-external-tournaments` into `main`. It has to come after the database, because it asks for what's new.
 4. **You** try it, with an account that's a Gestor: **Torneios → Torneios externos → Adicionar torneio externo**. Then open the tab with another account: the tournament is there, without the buttons.
+
+## 30. Put Preços online
+
+**Not online yet.** Only the app changes: nothing in the database, and no email or alert.
+
+1. **Claude** puts the app online by merging `m19-prices` into `main`.
+2. **You** open **Preços** in the menu and check that every price is what you want to charge.
