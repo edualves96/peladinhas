@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { balances, canSettle, mySummary, paymentTally, splitCents, withUnsentClaim, type PaymentVM, type ShareStatus, type ShareVM } from './money'
+import type { GuestVM, PlayerVM } from './games'
+import { balances, canSettle, mySummary, paymentTally, splitCents, whoShares, withUnsentClaim, type PaymentVM, type ShareStatus, type ShareVM } from './money'
 
 const member = { isAdmin: false, isCaptain: false, isStaff: false }
 const admin = { isAdmin: true, isCaptain: false, isStaff: true }
@@ -33,6 +34,29 @@ describe('splitCents', () => {
     const parts = splitCents(5000, [4, 3, 1, 2, 2])
     expect(parts.reduce((a, b) => a + b, 0)).toBe(5000)
     expect(parts[0]).toBeGreaterThanOrEqual(1666)
+  })
+})
+
+describe('whoShares', () => {
+  const player = (id: string, status: PlayerVM['status']): PlayerVM => ({ id, name: id, initials: 'XX', position: null, isMe: id === 'me', isCaptain: false, status, late: false })
+  const guest = (name: string, more: Partial<GuestVM> = {}) => ({ id: `g-${name}`, name, initials: 'XX', ...more }) as GuestVM
+  const game = {
+    players: [player('me', 'going'), player('Rui', 'going'), player('Eva', 'maybe'), player('Gil', null), player('Ana', 'not_going')],
+    guests: [guest('a', { addedBy: { id: 'Rui', name: 'Rui', isMe: false } }), guest('b', { addedBy: { id: 'Ana', name: 'Ana', isMe: false } }), guest('c', { addedBy: null }), guest('d', { playerId: 'found' })],
+  }
+  it('is whoever said they would go, with their guests, and the player found nearby', () => {
+    const { people, places } = whoShares(game, 'me')
+    expect(people).toEqual([
+      { userId: 'me', plays: true, guests: 1 }, // the guest whose friend left the team
+      { userId: 'Rui', plays: true, guests: 1 },
+      { userId: 'Ana', plays: false, guests: 1 },
+      { userId: 'found', plays: true, guests: 0 },
+    ])
+    expect(places).toBe(6)
+  })
+  it('follows what was changed by hand', () => {
+    const { people } = whoShares(game, 'Rui', { me: false, Gil: true }, { Rui: 0 })
+    expect(people.map((p) => [p.userId, p.plays, p.guests])).toEqual([['Rui', true, 0], ['Gil', true, 0], ['Ana', false, 1], ['found', true, 0]])
   })
 })
 

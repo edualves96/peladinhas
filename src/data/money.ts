@@ -1,4 +1,4 @@
-import type { GameKind } from './games'
+import type { GameKind, GameVM, PlayerVM } from './games'
 import type { Reminder } from './polls'
 import type { Role } from './teams'
 
@@ -107,6 +107,22 @@ export function splitCents(totalCents: number, places: number[]): number[] {
     upTo += n
     return Math.floor((totalCents * upTo) / all) - before
   })
+}
+
+/**
+ * Who shares what a game cost: whoever said "Vou", with the guests they brought. `plays` and `guests` are what was changed by
+ * hand, by person. The form and The Coach's card both use this, so they always split it the same way.
+ */
+export function whoShares(game: Pick<GameVM, 'players' | 'guests'>, payerId: string, plays: Readonly<Record<string, boolean>> = {}, guests: Readonly<Record<string, number>> = {}) {
+  // A player found nearby pays their own part. Someone's friend is paid for by who brought them, or by
+  // whoever paid the pitch when that person has left the team.
+  const found = game.guests.flatMap((g): PlayerVM[] => (g.playerId ? [{ id: g.playerId, name: g.name, initials: g.initials, position: null, isMe: false, isCaptain: false, status: 'going', late: false }] : []))
+  const friends = game.guests.filter((g) => !g.playerId)
+  const everyone = [...game.players, ...found.filter((f) => !game.players.some((p) => p.id === f.id))]
+  const playsOf = (p: PlayerVM) => plays[p.id] ?? p.status === 'going'
+  const guestsOf = (p: PlayerVM) => guests[p.id] ?? Math.min(MAX_GUESTS_EACH, friends.filter((g) => (g.addedBy ? g.addedBy.id === p.id : p.id === payerId)).length)
+  const people = everyone.map((p) => ({ userId: p.id, plays: playsOf(p), guests: guestsOf(p) })).filter((p) => p.plays || p.guests > 0)
+  return { everyone, friends, playsOf, guestsOf, people, places: people.reduce((n, p) => n + Number(p.plays) + p.guests, 0) }
 }
 
 export const byMeName = (a: ShareVM, b: ShareVM) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name, 'pt')

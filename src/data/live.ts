@@ -24,6 +24,7 @@ const REFUSALS = [
   'scorers_over_score', 'too_many_helpers', 'helper_invite_not_found', 'tournament_game', 'tournament_team_linked',
   'tournament_not_begun', 'match_playing', 'next_match_playing',
   'external_not_found', 'bad_days',
+  'coach_off', 'coach_day_over', 'coach_month_over', 'coach_unavailable',
   'not_manager', 'person_not_found', 'team_not_found', 'request_closed', 'team_is_free', 'nothing_to_end',
 ]
 

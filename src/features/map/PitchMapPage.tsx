@@ -54,6 +54,7 @@ function Mark({ game, venueId, header, forOpponent }: { game: GameVM; venueId: s
   return (
     <DetailScreen
       header={header}
+      coach={false}
       footer={
         <div className="flex flex-col gap-2">
           <ErrorNotice error={mark.error} />

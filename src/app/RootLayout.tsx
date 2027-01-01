@@ -10,6 +10,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfileSetupPage } from '@/features/profile/ProfileSetupPage'
 import { useAlertArrivals } from '@/features/notifications/useAlertArrivals'
 import { useProfile } from '@/features/profile/useProfile'
+import { Coach } from '@/features/coach/Coach'
 import { useDemoLiveData, useSendAnswers } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
 import { useOnline } from '@/lib/useOnline'
@@ -78,6 +79,7 @@ function SignedIn({ userId, accessToken }: { userId: string; accessToken: string
     <ProfileContext.Provider value={profile.data}>
       {IS_DEMO ? <DemoLiveData /> : <Alerts userId={userId} />}
       <Outlet />
+      {!IS_DEMO && <Coach userId={userId} />}
     </ProfileContext.Provider>
   )
 }

@@ -5,9 +5,10 @@ import { InstallButton } from './InstallButton'
 import { IconBack, IconBell, IconChart, IconCup, IconEuro, IconHome, IconTeam, IconUser, IconWallet } from './icons'
 import { Logo, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
+import { CoachButton } from '@/features/coach/CoachButton'
 import { UnreadBadge } from '@/features/notifications/UnreadBadge'
 import { IS_DEMO } from '@/lib/demoMode'
-import { useManagerRole } from '@/data/queries'
+import { useCoachStatus, useManagerRole } from '@/data/queries'
 import { usePollsFrom } from '@/lib/pollsFrom'
 
 /** Small uppercase heading above a block, as in the mockup. */
@@ -117,7 +118,7 @@ export function BottomNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
   return (
-    <nav aria-label={t('nav.label')} className="sticky bottom-0 z-10 grid auto-cols-auto grid-flow-col border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+    <nav aria-label={t('nav.label')} className="grid auto-cols-auto grid-flow-col border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.to}
@@ -194,27 +195,46 @@ export function AppFrame({ children }: { children: ReactNode }) {
   )
 }
 
+/** The Coach's button, just above whatever stays at the bottom of the screen. On computers, in the corner of the window. */
+function Bottom({ coach = true, raised, children }: { coach?: boolean; raised?: boolean; children?: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10">
+      {!IS_DEMO && coach && <CoachButton raised={raised} />}
+      {children}
+    </div>
+  )
+}
+
+/** With room under the last thing on the screen, so that the button never covers it. */
+const useRoom = (coach = true) => (useCoachStatus().data?.on && coach ? 'pb-20' : null)
+
 /** A main-tab screen: scrolling content with the bottom tabs (side menu on computers). */
 export function TabScreen({ header, children }: { header?: ReactNode; children: ReactNode }) {
+  const room = useRoom()
   return (
     <AppFrame>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-4xl lg:pt-4">
         {header}
-        <main className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-1">{children}</main>
-        <BottomNav />
+        <main className={`flex flex-1 flex-col gap-3 px-4 pt-1 ${room ?? 'pb-4'}`}>{children}</main>
+        <Bottom>
+          <BottomNav />
+        </Bottom>
       </div>
     </AppFrame>
   )
 }
 
-/** A screen below the tabs: back header, content, and an optional action bar at the bottom. */
-export function DetailScreen({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
+/** A screen below the tabs: back header, content, and an optional action bar at the bottom. Without The Coach where there's a map. */
+export function DetailScreen({ header, children, footer, coach }: { header: ReactNode; children: ReactNode; footer?: ReactNode; coach?: boolean }) {
+  const room = useRoom(coach)
   return (
     <AppFrame>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-2xl lg:pt-4">
         {header}
-        <main className="flex flex-1 flex-col gap-3.5 px-4 pb-5 pt-1">{children}</main>
-        {footer && <div className="sticky bottom-0 z-10 border-t border-line bg-[#10141a] px-4 pb-4 pt-3 lg:rounded-t-[14px] lg:border-x">{footer}</div>}
+        <main className={`flex flex-1 flex-col gap-3.5 px-4 pt-1 ${room ?? 'pb-5'}`}>{children}</main>
+        <Bottom coach={coach} raised={!!footer}>
+          {footer && <div className="border-t border-line bg-[#10141a] px-4 pb-4 pt-3 lg:rounded-t-[14px] lg:border-x">{footer}</div>}
+        </Bottom>
       </div>
     </AppFrame>
   )
