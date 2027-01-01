@@ -472,6 +472,10 @@
     "start-payment": {
       "verify_jwt": false
     },
+    // The same.
+    "coach": {
+      "verify_jwt": false
+    },
     // Called by Stripe, which proves it by signing each message.
     "stripe-webhook": {
       "verify_jwt": false

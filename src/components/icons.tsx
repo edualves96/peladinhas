@@ -21,6 +21,24 @@ function Icon({ size = 22, children, ...props }: IconProps & { children: ReactNo
   )
 }
 
+/** A referee's whistle. */
+export const IconWhistle = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="8.5" cy="15" r="5.5" />
+    <circle cx="8.5" cy="15" r="1.5" />
+    <path d="M8.5 9.5H20a1 1 0 0 1 1 1V13h-7.4M12 6V3.5M8 6 7 4M16 6l1-2" />
+  </Icon>
+)
+export const IconSend = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icon>
+)
+export const IconClose = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+)
 export const IconHome = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />

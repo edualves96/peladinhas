@@ -114,7 +114,7 @@ select is_empty(
   'the app can only call the functions meant for it, not the helpers behind them');
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('service_role', p.oid, 'execute')),
-  'claim_notifications confirm_plan_payment finish_notifications refund_plan_payment save_plan_session save_vapid_keys', 'the server functions have only their own six');
+  'claim_notifications confirm_plan_payment finish_coach_message finish_notifications refund_plan_payment save_plan_session save_vapid_keys start_coach_message', 'the server functions have only their own eight');
 
 -- ---------- "Aberto para jogo" ----------
 select pg_temp.act_as('Nuno');

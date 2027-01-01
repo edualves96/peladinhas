@@ -73,6 +73,7 @@ export function ChooseArea({ saved, header, texts, saving, onSave }: ChooseAreaP
   return (
     <DetailScreen
       header={header}
+      coach={false}
       footer={
         <div className="flex flex-col gap-2">
           <ErrorNotice error={saving.error} />

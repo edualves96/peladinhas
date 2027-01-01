@@ -568,6 +568,9 @@ isOneToOne: false
             "accept_challenge":
 { Args: { "p_code": string,"p_team_id": string,"p_terms": string }; Returns: string
                            },
+"accept_coach":
+{ Args: { "p_adult": boolean }; Returns: undefined
+                           },
 "accept_tournament_help":
 { Args: { "p_code": string }; Returns: string
                            },
@@ -621,6 +624,12 @@ isOneToOne: false
                            },
 "clear_tournament_result":
 { Args: { "p_match_id": string,"p_version": number }; Returns: undefined
+                           },
+"coach_context":
+{ Args: { "p_team_id"?: string }; Returns: Json
+                           },
+"coach_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "confirm_match_result":
 { Args: { "p_event_id": string,"p_them": number,"p_us": number }; Returns: undefined
@@ -681,6 +690,9 @@ isOneToOne: false
 { Args: { "p_event_id": string,"p_radius_km": number }; Returns: {
               "games": number,"name": string,"position": string,"up_to_km": number,"user_id": string
             }[]
+                           },
+"finish_coach_message":
+{ Args: { "p_cost": number,"p_id": string }; Returns: undefined
                            },
 "finish_notifications":
 { Args: { "p_key": string,"p_results": Json }; Returns: undefined
@@ -946,6 +958,9 @@ isOneToOne: false
                            },
 "show_tournament_scorers":
 { Args: { "p_id": string,"p_show": boolean }; Returns: undefined
+                           },
+"start_coach_message":
+{ Args: { "p_reserve": number,"p_user_id": string }; Returns: Json
                            },
 "start_plan_payment":
 { Args: { "p_consent": boolean,"p_months": number,"p_packs": number,"p_team_id": string }; Returns: Json

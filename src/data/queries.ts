@@ -4,6 +4,7 @@ import { getDemoApi, type DemoApi } from '@/demo/api'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
 import { clearCache, queryClient } from '@/lib/queryClient'
+import { getCoachStatus } from './coachStatus'
 import { setCurrentTeam, useCurrentTeamId } from './currentTeam'
 import { demoGames, demoMatches, demoMoney, demoPlan, demoPlayers, demoPolls, demoTeams } from './demo'
 import { withMyAnswer, type Answer, type GameDetailVM, type GamesApi, type GamesVM, type GameVM, type RsvpStatus } from './games'
@@ -387,6 +388,12 @@ export function usePlanAction<TArgs extends unknown[], TResult>(run: (api: PlanA
 export const useManagerRole = () => {
   const key = useUserKey()
   return useQuery({ ...options, enabled: !IS_DEMO, queryKey: [...key, 'manager-role'], queryFn: () => (IS_DEMO ? null : getManagerRole()) })
+}
+
+/** Whether The Coach is there for me, and how many messages I have left today. */
+export const useCoachStatus = () => {
+  const key = useUserKey()
+  return useQuery({ ...options, enabled: !IS_DEMO, staleTime: 60_000, queryKey: [...key, 'coach'], queryFn: () => (IS_DEMO ? null : getCoachStatus()) })
 }
 
 // ---------- finding players: real and demo ----------

@@ -6,7 +6,7 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMinus, IconPlus } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { answering, type GameVM, type PlayerVM } from '@/data/games'
-import { MAX_GUESTS_EACH, splitCents, type PaymentInput } from '@/data/money'
+import { MAX_GUESTS_EACH, splitCents, whoShares, type PaymentInput } from '@/data/money'
 import { useGame, usePaymentAction } from '@/data/queries'
 import type { Role } from '@/data/teams'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -47,13 +47,7 @@ function RecordForm({ game, role, checking, retry }: { game: GameVM; role: Role;
   const [guests, setGuests] = useState<Readonly<Record<string, number>>>({})
   const [error, setError] = useState<string | null>(null)
 
-  const playsOf = (p: PlayerVM) => plays[p.id] ?? p.status === 'going'
-  // A player found nearby pays their own part. Someone's friend is paid for by who brought them, or by
-  // whoever paid the pitch when that person has left the team.
-  const found = game.guests.flatMap((g): PlayerVM[] => (g.playerId ? [{ id: g.playerId, name: g.name, initials: g.initials, position: null, isMe: false, isCaptain: false, status: 'going', late: false }] : []))
-  const friends = game.guests.filter((g) => !g.playerId)
-  const everyone = [...game.players, ...found.filter((f) => !game.players.some((p) => p.id === f.id))]
-  const guestsOf = (p: PlayerVM) => guests[p.id] ?? Math.min(MAX_GUESTS_EACH, friends.filter((g) => (g.addedBy ? g.addedBy.id === p.id : p.id === payerId)).length)
+  const { everyone, friends, playsOf, guestsOf, people, places } = whoShares(game, payerId, plays, guests)
   const inIt = (p: PlayerVM) => p.status === 'going' || friends.some((g) => g.addedBy?.id === p.id)
 
   const groups = [
@@ -61,8 +55,6 @@ function RecordForm({ game, role, checking, retry }: { game: GameVM; role: Role;
     // Someone who left without playing has nothing to do with it.
     { label: t('recordPayment.others'), people: members.filter((p) => !inIt(p)) },
   ]
-  const people = everyone.map((p) => ({ userId: p.id, plays: playsOf(p), guests: guestsOf(p) })).filter((p) => p.plays || p.guests > 0)
-  const places = people.reduce((n, p) => n + Number(p.plays) + p.guests, 0)
   const totalCents = parseEuros(price)
   const each = totalCents && places > 0 ? splitCents(totalCents, Array<number>(places).fill(1)) : null
   const [least, most] = each ? [Math.min(...each), Math.max(...each)] : [0, 0]

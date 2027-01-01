@@ -6,7 +6,7 @@ The app was called Peladinhas until 2026-12-22. The GitHub repo, this folder and
 
 Each step says who does it. Claude adds to this file whenever a milestone needs something new.
 
-Never paste into the chat: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key, the **connection string**, or Stripe's **secret key** (`sk_…`, `rk_…`) and **webhook secret** (`whsec_…`). The project URL and the publishable key (`sb_publishable_…`) are fine. They're public by design.
+Never paste into the chat: the **database password**, the **secret key** (`sb_secret_…`), the **service_role** key, the **connection string**, or Stripe's **secret key** (`sk_…`, `rk_…`) and **webhook secret** (`whsec_…`), or **Anthropic's key** (`sk-ant-…`). The project URL and the publishable key (`sb_publishable_…`) are fine. They're public by design.
 
 ## Order
 
@@ -400,12 +400,30 @@ Nothing changed in the database.
 
 ## 30. Put Preços online, and switch payments on
 
-**Not online yet.** In this order, because the live pages say teams pay nothing until step 1.
+**Done on 2026-12-31: steps 1 to 3.** The app at 15:33 and the launch day at 15:34. The one live team has free days until 2027-01-15, and no alert was sent. In this order, because the live pages said teams pay nothing until step 1.
 
 1. **Claude** puts the app online by merging `m19-prices` into `main`. The database's structure doesn't change.
 2. **Claude** sets the launch day to that moment (`update private.billing set launch_at = now()`). `online_payments` stays off, so admins ask for the activation and a Gestor does it by hand. Tried on this computer on 2026-12-31: every team that exists gets 15 free days, nobody is paused, and no alert is sent that day.
 3. **Claude** checks that each live team is on trial until the right day, and that the public pages show the prices.
-4. **You** open **Preços** in the menu and check that every price is what you want to charge. If one of the teams is your own group, make it free for good in **Painel → the team → Para sempre**.
+4. **You** open **Preços** in the menu and check that every price is what you want to charge. If one of the teams is your own group, make it free for good in **Painel → the team → Para sempre**. Done by Claude on 2026-12-31, after the owner said which one it is.
 5. **You** ask Google to look at `https://5aside.site/precos` (step 23).
 
 To go back, `launch_at = null` makes everything free again. The public pages have their own text and would have to change too.
+
+## 31. Put The Coach online
+
+**Not done yet.** What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
+
+1. **You** prepare the account that pays for the AI, at [platform.claude.com](https://platform.claude.com). It's separate from a claude.ai subscription.
+   1. Create the account, and in **Billing** buy credit. $5 is the minimum, and it's enough to try. **With $5, The Coach stops at $5 and not at $8**, and it only comes back when you buy more, not by itself on day 1. $10 covers a whole month at the limit. Leave the automatic top-up off.
+   2. In [Spend limits](https://platform.claude.com/spending/spend-limits), set a monthly limit of $10. 5aside stops by itself at $8; this is the second lock.
+   3. In **API keys**, create a key called `5aside`. It's shown only once.
+   4. In Supabase, go to **Edge Functions → Secrets**. Add one with the name `ANTHROPIC_API_KEY`, paste the key as its value, and save. Don't paste it in the chat.
+2. **Claude** updates the live database (migration `20270101163040_coach`), and checks it against the tested one. Supabase asks for one confirmation.
+3. **Claude** puts the function `coach` online, with its three files. Like the others, it checks the login itself (`verify_jwt` off, as in `supabase/config.jsonc`).
+4. **Claude** puts the app online by merging `m20-coach` into `main`. The privacy page goes with it.
+5. **Claude** switches it on only for the Gestores: `update private.coach set state = 'gestores';`
+6. **You** try it with an account that's a Gestor: ask how to invite people, and have it prepare a game and a tournament. **These are the first real answers.** Claude checks what each one cost.
+7. **Claude** switches it on for everyone, after you say so: `update private.coach set state = 'everyone';`
+
+To switch it off at any moment: `update private.coach set state = 'off';`. The button goes away the next time each app asks, within a minute or so of being used.
