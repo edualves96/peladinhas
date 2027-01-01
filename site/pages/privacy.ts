@@ -4,7 +4,7 @@ import { mailto, updatedOn, type Page } from '../page.ts'
 const OWNER = '5aside Team'
 if (!OWNER && process.env.CI) throw new Error('site/pages/privacy.ts: write the name of who answers for the data before going live')
 
-const UPDATED = '2026-12-31'
+const UPDATED = '2027-01-01'
 
 const out = (href: string, text: string) => `<a href="${href}" rel="noopener">${text}</a>`
 
@@ -45,6 +45,10 @@ ${updatedOn(UPDATED)}
 <p>Quem organiza pode escrever o nome ou o número de quem marca, e escolhe se toda a gente os vê na página. Se houver jogadores com menos de 18 anos, os nomes começam escondidos: só os vê quem organiza e quem ajuda com os resultados. Se ajudares num torneio, por exemplo como árbitro, o organizador vê o teu nome e os resultados que escreveste.</p>
 <p>Quem organiza pode apontar que equipas já lhe pagaram a inscrição. Só quem organiza vê a lista toda. Quem aceitou o convite, e o capitão e o admin da equipa, veem apenas a parte da sua. Se puseres os jogos do torneio na tua equipa da 5aside, o organizador não fica a saber quem vai nem vê as contas.</p>
 
+<h3>The Coach, só se o usares</h3>
+<p>The Coach é um ajudante com inteligência artificial, só para maiores de 18 anos. Quando lhe escreves, vão para a Anthropic, a empresa que faz a IA: o que escreveste e as respostas dele, os nomes das tuas equipas e o que és em cada uma, o campo, a hora e o preço do costume, os próximos jogos, os que falta dividir e, se és admin, até quando está pago o plano. Não vão o teu nome, o teu email nem os nomes dos outros jogadores, a não ser que os escrevas. Por isso, não escrevas palavras-passe nem dados de outras pessoas.</p>
+<p>A 5aside não guarda a conversa: desaparece quando fechas a app. Guardamos só que disseste ter 18 anos ou mais e quantas mensagens mandaste em cada dia, por causa do limite diário.</p>
+
 <h2>Se não tens conta</h2>
 <p>Alguém de uma equipa pode escrever o teu nome como convidado de um jogo. Num torneio, podem escrever o da tua equipa, ou o teu se marcares um golo. Quem organiza pode corrigir ou apagar o teu nome, mesmo depois de o torneio acabar. Se preferires, escreve-nos e tratamos disso. No <a href="/sorteio-de-equipas">sorteio de equipas</a>, os nomes ficam no teu browser e nunca chegam até nós.</p>
 
@@ -54,7 +58,7 @@ ${updatedOn(UPDATED)}
 <h2>Porque o podemos fazer</h2>
 <ul>
 <li><strong>Para te dar a app que pediste:</strong> conta, equipas, jogos, contas do campo e torneios.</li>
-<li><strong>Porque disseste que sim:</strong> a zona, o telefone e as notificações. Podes mudar de ideias quando quiseres.</li>
+<li><strong>Porque disseste que sim:</strong> a zona, o telefone, as notificações e as conversas com The Coach. Podes mudar de ideias quando quiseres.</li>
 <li><strong>Para proteger a app e quem a usa:</strong> limites às procuras e registos técnicos contra abusos.</li>
 </ul>
 
@@ -63,10 +67,11 @@ ${updatedOn(UPDATED)}
 <li><strong>Supabase:</strong> a base de dados, que está na Irlanda.</li>
 <li><strong>Cloudflare:</strong> entrega o site. Tal como a Supabase, recebe o endereço IP de quem o abre, o que acontece em qualquer site.</li>
 <li><strong>Resend:</strong> envia os emails, como o do código para entrar. Guarda os registos de envio nos Estados Unidos.</li>
+<li><strong>Anthropic:</strong> responde quando escreves a The Coach. ${out('https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data', 'Apaga as conversas em 30 dias')}, ou guarda-as até 2 anos se os sistemas de segurança dela as marcarem como abuso (e a classificação que lhes deram, até 7 anos). Não as usa para treinar a IA.</li>
 <li><strong>Google, Apple, Mozilla ou Microsoft:</strong> entregam as notificações, conforme o teu browser.</li>
 <li><strong>OpenFreeMap e Photon:</strong> o mapa e a procura de moradas. Quando os usas, recebem o teu endereço IP e o que procuras, mas não quem és na 5aside.</li>
 </ul>
-<p>A Supabase, a Cloudflare e a Resend trabalham também fora da União Europeia. Nesses casos, os dados seguem com as cláusulas de proteção aprovadas pela Comissão Europeia.</p>
+<p>A Supabase, a Cloudflare, a Resend e a Anthropic trabalham também fora da União Europeia. Nesses casos, os dados seguem com as cláusulas de proteção aprovadas pela Comissão Europeia.</p>
 
 <h2>Durante quanto tempo</h2>
 <p>Enquanto tiveres conta. Quando a apagamos, desaparecem o email, a posição, as respostas, os votos, a nota, a zona, o telefone e as notificações. O teu nome pode continuar escrito nas contas de jogos já divididas, em torneios que organizaste ou em que aceitaste um convite, e no registo dos planos que pediste, porque fazem falta às outras pessoas ou às contas da 5aside. Se também o quiseres tirar daí, diz-nos. Os registos técnicos das empresas acima, como os dos emails enviados, apagam-se nos prazos de cada uma.</p>

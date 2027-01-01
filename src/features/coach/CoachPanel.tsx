@@ -53,7 +53,7 @@ function Welcome({ onAccept }: { onAccept: () => void }) {
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-6">
+    <form onSubmit={(event) => void submit(event)} noValidate className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-6 *:shrink-0">
       <p className="m-0 font-display text-[30px] font-bold leading-[1.05]">{t('coach.hello')}</p>
       <p className="m-0 text-[15px] leading-relaxed text-soft">{t('coach.what')}</p>
       <ul className="m-0 flex list-disc flex-col gap-2.5 pl-5 text-sm leading-relaxed text-soft marker:text-accent">
@@ -146,7 +146,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
 
   return (
     <>
-      <div ref={list} className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4">
+      <div ref={list} className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 *:shrink-0">
         <Bubble>{t('coach.first')}</Bubble>
         {count === 0 && (
           <div className="flex flex-wrap gap-2">

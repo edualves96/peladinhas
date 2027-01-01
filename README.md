@@ -39,6 +39,7 @@ To log in, enter any email. The 6-digit code arrives in the local mail viewer at
 | `npm run db:test` | Database security tests (pgTAP) |
 | `npm run db:reset` | Rebuild the local database from `supabase/migrations` |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` from the local database after a migration |
+| `npm run pretend-claude` | A pretend Claude, to try The Coach without paying ([how](supabase/README.md#the-coach-on-this-computer)) |
 | `npm run pretend-stripe` | A pretend Stripe, to try paying for the plan ([how](supabase/README.md#payments-on-this-computer)) |
 | `npm run icons` | Regenerate the app icons from `public/logo.svg` |
 | `npm run build:demo && npm run publish:demo` | Build the server-free demo and publish it to GitHub Pages (see below) |

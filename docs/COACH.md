@@ -24,6 +24,10 @@ A helper inside the app. People ask it anything about 5aside, and it can prepare
 - When it splits a cost, whoever asks is the one who paid. For someone else, or to change who played, it points to the usual screen.
 - Games against another team stay in the usual form.
 - It writes in European Portuguese, in short answers, with no links.
+- **The button has its name on it until the person starts using it**, and then only the whistle, which covers less of the screen.
+- **There's no button where there's a map**, in the Painel, on the public pages and in the demo.
+- "Começar de novo" starts a new conversation. Signing out ends it too.
+- "Mudar", on a card, sets it aside and asks what to change. That question costs nothing: the app asks it, not the AI.
 
 ## How it works
 
@@ -52,7 +56,7 @@ Nothing says who the person is: no name, email or account number. Anthropic [del
 - **No tools that read.** The facts go along with every message. They're small, and most messages then take a single call.
 - **The AI gets names like E1 and J2**, never the real ids. The function turns them back, and refuses any it didn't give.
 - **Between messages, only plain text is sent back.** What happened to each card goes at the start of the person's next message.
-- **Two answers never come from the AI: whether players are under 18, and whether the person is an adult.** They're asked on the tournament's card.
+- **Two answers never come from the AI: whether players are under 18, and whether the person is an adult.** The first is asked on the tournament's card. The second was answered on The Coach's first screen, without which there are no cards.
 
 ### Where things are
 
@@ -82,4 +86,6 @@ How much was spent: `select * from private.coach_months;` (in millionths of a do
 1. **The owner:** an account at platform.claude.com, $5 of credit (the minimum), a monthly limit there too, and a key. The key goes in Supabase → Edge Functions → Secrets, as `ANTHROPIC_API_KEY`. Never in a chat or in a file.
 2. **Claude, after a yes:** put the database part, the function and the app live, switched off.
 3. Switch it on for the Gestores and try it with real answers. **Until then, no real answer has ever been seen**: on this computer the AI is a pretend one.
-4. The privacy page goes live before it's switched on for everyone.
+4. The privacy page goes live together with the app, so before anyone can write to it.
+
+The steps, one by one, are in [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).

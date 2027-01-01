@@ -293,6 +293,21 @@ Details filled in, to be confirmed by the owner:
 
 **Status (2026-12-31): online, with payments for teams switched on.** Step 30 of [HOSTED-SETUP.md](HOSTED-SETUP.md#30-put-preços-online-and-switch-payments-on). Still missing: the WhatsApp number.
 
+## M20 — The Coach
+
+Asked for by the owner on 2027-01-01: a helper inside the app that people can ask anything.
+
+- **A button at the bottom right** opens a conversation with an AI (Claude Haiku 5.5).
+- It **answers "how do I…?"** about 5aside, and **prepares** a tournament, a game or training, a poll, or the split of a game's cost.
+- It **never does anything alone**: it shows a card, and only the person's tap creates it.
+- **For people who say they're 18 or older**, 20 messages a day each, and at most $8 a month in all.
+
+The decisions, how it works and what goes to Anthropic are in [COACH.md](COACH.md).
+
+**Done when:** someone who has never used 5aside creates a tournament by talking to it, and the month's cost stays under the limit.
+
+**Status (2027-01-01): built and tried on the owner's computer with a pretend AI, not online.** No real answer has been seen yet. Step 31 of [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).
+
 ## Not in the MVP
 
 - **v2:** billing, as milestones M8 and M9 (above).
