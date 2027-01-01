@@ -318,7 +318,7 @@ Asked for by the owner on 2027-01-01, after trying The Coach.
 
 **Done when:** the owner sees in the Painel what people ask, what it costs, and can turn it off without asking anyone.
 
-**Status (2027-01-01): built and tested on this computer, not online yet.** Step 32 of [HOSTED-SETUP.md](HOSTED-SETUP.md#32-put-the-coach-in-the-painel-online).
+**Status: online since 2027-01-01.** Not tried yet with a real account there. Step 32 of [HOSTED-SETUP.md](HOSTED-SETUP.md#32-put-the-coach-in-the-painel-online).
 
 ## Not in the MVP
 

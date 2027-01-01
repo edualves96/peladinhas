@@ -2,7 +2,7 @@
 
 A helper inside the app. People ask it anything about 5aside, and it can prepare a tournament, a game, a poll or the split of a cost. Asked for by the owner on 2027-01-01.
 
-**State: online, and on for everyone since 2027-01-01.** The Painel's page, keeping conversations for 30 days and answers that appear word by word (M21) are built and tested on this computer, not online yet. What's still to check is at the end.
+**State: online, and on for everyone since 2027-01-01.** The Painel's page, keeping conversations for 30 days and answers that appear word by word (M21) are online since the same day. What's still to check is at the end.
 
 ## What the owner decided (2027-01-01)
 

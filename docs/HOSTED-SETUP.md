@@ -431,7 +431,7 @@ To switch it off at any moment: **Painel → The Coach → Desligado** once step
 
 ## 32. Put The Coach in the Painel online
 
-Not done yet. In this order, so that nothing breaks for anyone in between: the new database works with the old function and the old app, and the new function with the old app. Nothing is kept until someone has seen the new first screen, which only comes with the last step, together with the new privacy page.
+Steps 1 to 3 were done on 2027-01-01. Step 4 is still to do. In this order, so that nothing breaks for anyone in between: the new database works with the old function and the old app, and the new function with the old app. Nothing is kept until someone has seen the new first screen, which only comes with the last step, together with the new privacy page.
 
 1. **Claude** updates the live database (migration `20270101181436_coach_messages`), and checks it against the tested one. Supabase asks for one confirmation.
 2. **Claude** puts the function `coach` online again, with its three files.
