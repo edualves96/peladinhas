@@ -412,7 +412,7 @@ To go back, `launch_at = null` makes everything free again. The public pages hav
 
 ## 31. Put The Coach online
 
-**Steps 2, 3 and 4 done on 2027-01-01. The key (step 1) isn't there yet.** What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
+**Steps 1 to 5 done on 2027-01-01.** Step 6 is still to do. What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
 
 To see whether the key is there, without seeing it: a `POST` to the function with any `authorization` header and `{}` answers 503 without the key, and 400 with it. It costs nothing.
 

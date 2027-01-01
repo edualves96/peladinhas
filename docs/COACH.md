@@ -2,7 +2,7 @@
 
 A helper inside the app. People ask it anything about 5aside, and it can prepare a tournament, a game, a poll or the split of a cost. Asked for by the owner on 2027-01-01.
 
-**State: online since 2027-01-01, still switched off** because the key isn't in Supabase yet. What's missing is at the end.
+**State: online, and on for everyone since 2027-01-01.** What's still to check is at the end.
 
 ## What the owner decided (2027-01-01)
 
@@ -81,11 +81,12 @@ update private.coach set state = 'gestores';
 
 How much was spent: `select * from private.coach_months;` (in millionths of a dollar).
 
-## What's missing before people can use it
+## What's still to check
 
-1. **The owner:** an account at platform.claude.com, credit ($5 is the minimum; with less than $8, The Coach stops when the credit ends, and the app only says that it couldn't answer), a monthly limit there too, and a key. The key goes in Supabase → Edge Functions → Secrets, as `ANTHROPIC_API_KEY`. Never in a chat or in a file.
-2. **Claude:** once the key is there, switch it on for everyone. The owner asked for that on 2027-01-01, without trying it on the Gestores first. **Until then, no real answer has ever been seen**: on this computer the AI is a pretend one.
+1. **The first real answers.** When it was switched on, none had been seen: on this computer the AI is a pretend one. The owner chose to open it to everyone without trying it on the Gestores first.
+2. **That the key works.** It's in Supabase, but only a real message shows whether Anthropic accepts it and whether the account has credit. With less than $8 of credit, The Coach stops when the credit ends, and the app only says that it couldn't answer.
+3. What each answer really costs, in `private.coach_months`.
 
-Done on 2027-01-01: the database part, the function, the app and the privacy page.
+Done on 2027-01-01: the database part, the function, the app, the privacy page, the key (entered by the owner) and the switch.
 
 The steps, one by one, are in [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).
