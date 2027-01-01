@@ -412,7 +412,7 @@ To go back, `launch_at = null` makes everything free again. The public pages hav
 
 ## 31. Put The Coach online
 
-**Steps 1 to 5 done on 2027-01-01.** Step 6 is still to do. What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
+**Done on 2027-01-01.** The owner tried it and it worked, but hasn't said whether a card was part of it. What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
 
 To see whether the key is there, without seeing it: a `POST` to the function with any `authorization` header and `{}` answers 503 without the key, and 400 with it. It costs nothing.
 
@@ -427,4 +427,13 @@ To see whether the key is there, without seeing it: a `POST` to the function wit
 5. **Claude** switches it on for everyone: `update private.coach set state = 'everyone';`. The owner chose this on 2027-01-01, over starting with only the Gestores (`state = 'gestores'`).
 6. **You** try it: ask how to invite people, and have it prepare a game and a tournament. **These are the first real answers.** Claude checks what each one cost.
 
-To switch it off at any moment: `update private.coach set state = 'off';`. The button goes away the next time each app asks, within a minute or so of being used.
+To switch it off at any moment: **Painel → The Coach → Desligado** once step 32 is done, and until then `update private.coach set state = 'off';`. The button goes away the next time each app asks, within a minute or so of being used.
+
+## 32. Put The Coach in the Painel online
+
+Not done yet. In this order, so that nothing breaks for anyone in between: the new database works with the old function and the old app, and the new function with the old app. Nothing is kept until someone has seen the new first screen, which only comes with the last step, together with the new privacy page.
+
+1. **Claude** updates the live database (migration `20270101181436_coach_messages`), and checks it against the tested one. Supabase asks for one confirmation.
+2. **Claude** puts the function `coach` online again, with its three files.
+3. **Claude** checks the date on the privacy page (`UPDATED` in `site/pages/privacy.ts`), and puts the app online by merging `m21-coach-painel` into `main`.
+4. **You** open The Coach: the first screen shows once more, saying that conversations are now kept. Ask something, and see the answer appear word by word. Then open **Painel → The Coach**: the conversation is there, with its cost.

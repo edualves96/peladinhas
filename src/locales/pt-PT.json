@@ -1114,6 +1114,7 @@
       "home": "Resumo",
       "teams": "Equipas",
       "tournaments": "Torneios",
+      "coach": "The Coach",
       "log": "Registo",
       "people": "Gestores"
     },
@@ -1255,7 +1256,10 @@
       "tournament_resumed": "Voltou a pôr no ar",
       "external_added": "Juntou aos torneios externos",
       "external_changed": "Mudou nos torneios externos",
-      "external_removed": "Tirou dos torneios externos"
+      "external_removed": "Tirou dos torneios externos",
+      "coach_everyone": "Ligou The Coach para toda a gente",
+      "coach_gestores": "Deixou The Coach só para os Gestores",
+      "coach_off": "Desligou The Coach"
     },
     "logUndone": "Anulou uma oferta",
     "people": {
@@ -1324,6 +1328,43 @@
       "infoText": "Não ponhas o telefone nem o email de uma pessoa sem ela deixar.",
       "remove": "Tirar da lista",
       "removeConfirm": "Tirar {{name}} da lista? Deixa de aparecer a toda a gente."
+    },
+    "coach": {
+      "switch": "Ligar e desligar",
+      "state": {
+        "everyone": "Ligado",
+        "gestores": "Só Gestores",
+        "off": "Desligado"
+      },
+      "stateText": {
+        "everyone": "Toda a gente com conta vê o botão. Cada pessoa pode mandar até {{count}} mensagens por dia.",
+        "gestores": "Só quem gere a 5aside vê o botão.",
+        "off": "Ninguém vê o botão, e quem tiver uma conversa aberta já não recebe respostas."
+      },
+      "switched": "Feito. Nas apps que estão abertas pode demorar um minuto.",
+      "costs": "Custos",
+      "thisMonth": "Este mês",
+      "ofLimit": "De {{limit}}, que é o limite do mês",
+      "over": "Chegou ao limite deste mês. Volta a responder no dia 1.",
+      "messagesMonth": "Mensagens este mês",
+      "people_one": "De {{count}} pessoa",
+      "people_other": "De {{count}} pessoas",
+      "average": "Cada mensagem",
+      "averageText": "Em média, este mês",
+      "costsNote": "Contas feitas pela 5aside, em dólares e sem IVA. O valor certo é o da tua conta da Anthropic.",
+      "before": "Meses anteriores",
+      "chats": "Conversas",
+      "chatsText": "Ficam guardadas 30 dias, sem dizer de quem são. Só aparece o que foi escrito por quem já leu que fica guardado.",
+      "noChats": "Ainda não há nenhuma.",
+      "messages_one": "{{count}} mensagem",
+      "messages_other": "{{count}} mensagens",
+      "refused": "A IA não quis responder.",
+      "failed": "Não chegou a haver resposta.",
+      "hasFailed": "sem resposta",
+      "hasRefused": "recusada",
+      "person": "Pessoa",
+      "card": "Mostrou um cartão",
+      "more": "Ver mais antigas"
     }
   },
   "openTeam": {
@@ -1884,7 +1925,9 @@
     "what": "Respondo a dúvidas sobre a 5aside, e preparo torneios, jogos, sondagens e contas contigo.",
     "youDecide": "Eu só preparo. Nada fica criado sem tocares no botão.",
     "canBeWrong": "Sou uma inteligência artificial e posso enganar-me. Confirma sempre o que te mostro.",
-    "whereItGoes": "O que escreves, os nomes das tuas equipas e os próximos jogos vão para a Anthropic, a empresa que faz a IA. A 5aside não guarda a conversa. Não escrevas palavras-passe nem dados de outras pessoas.",
+    "whereItGoes": "O que escreves, os nomes das tuas equipas e os próximos jogos vão para a Anthropic, a empresa que faz a IA. Não escrevas palavras-passe nem dados de outras pessoas.",
+    "kept": "As conversas ficam guardadas 30 dias. Quem gere a 5aside pode lê-las, sem ver o teu nome, para saber se respondo bem.",
+    "changed": "Isto mudou: as conversas passam a ficar guardadas 30 dias.",
     "adult": "Tenho 18 anos ou mais.",
     "adultMissing": "The Coach é só para quem tem 18 anos ou mais.",
     "start": "Começar",

@@ -93,6 +93,9 @@ export interface LogEntry {
     | 'external_added'
     | 'external_changed'
     | 'external_removed'
+    | 'coach_everyone'
+    | 'coach_gestores'
+    | 'coach_off'
   /** Null when the team was closed since, and then there's still its name. */
   teamId: string | null
   team: string | null
@@ -120,6 +123,54 @@ export interface Manager {
   name: string
   email: string
   isOwner: boolean
+}
+
+// ---------- The Coach ----------
+
+/** everyone: who has an account. gestores: only these, to try it. off: nobody sees it. */
+export const COACH_STATES = ['everyone', 'gestores', 'off'] as const
+export type CoachState = (typeof COACH_STATES)[number]
+
+/** Money is in millionths of a dollar, which is how the AI is charged. */
+export interface CoachRecord {
+  state: CoachState
+  monthLimit: number
+  dailyMessages: number
+  /** This month's first day. */
+  month: string
+  /** How many people wrote this month. */
+  people: number
+  /** The latest first. Without the ones when nobody wrote. */
+  months: { month: string; spent: number; messages: number }[]
+}
+
+export interface CoachMessage {
+  id: string
+  at: string
+  question: string
+  answer: string
+  /** As it was shown, without ids. */
+  card: Record<string, unknown> | null
+  result: 'answered' | 'refused' | 'failed'
+  cost: number
+}
+
+/** It doesn't say who wrote it: the database doesn't tell. */
+export interface CoachChat {
+  id: string
+  lastAt: string
+  cost: number
+  messages: CoachMessage[]
+}
+
+/** How many conversations come at a time. */
+export const CHATS = 20
+
+/** "$0,0008", "$0,015" or "$1,24": a message costs less than a cent, and would look free. */
+export function dollars(millionths: number): string {
+  const value = millionths / 1_000_000
+  if (Number.isInteger(value)) return `$${value}`
+  return `$${(value < 0.1 ? value.toFixed(4).replace(/0{1,2}$/, '') : value.toFixed(2)).replace('.', ',')}`
 }
 
 /** What can be counted week by week. Money is in cents. */

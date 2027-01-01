@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getLog, getManagedTeam, getManagedTeams, getManagedTournament, getManagedTournaments, getManagers, getStats } from '@/data/liveManagers'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getCoachChats, getCoachRecord, getLog, getManagedTeam, getManagedTeams, getManagedTournament, getManagedTournaments, getManagers, getStats } from '@/data/liveManagers'
+import { CHATS, type CoachChat } from '@/data/managers'
 import { useUserKey, withoutRefused } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 
@@ -16,6 +17,22 @@ export const useManagedTournaments = () => useGestorQuery(['tournaments'], getMa
 export const useManagedTournament = (id: string) => useGestorQuery(['tournament', id], () => getManagedTournament(id))
 export const useLog = () => useGestorQuery(['log'], getLog)
 export const useManagers = () => useGestorQuery(['managers'], getManagers)
+export const useCoachRecord = () => useGestorQuery(['coach'], getCoachRecord)
+
+/** What people wrote to The Coach, the latest first, and older ones on request. */
+export function useCoachChats() {
+  const key = useUserKey()
+  return withoutRefused(
+    useInfiniteQuery({
+      queryKey: [...key, 'gestor', 'coach-chats'],
+      queryFn: ({ pageParam }) => getCoachChats(pageParam),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last: CoachChat[]) => (last.length === CHATS ? last.at(-1)!.lastAt : undefined),
+      retry: false,
+      meta: { saved: false },
+    }),
+  )
+}
 
 /** What a form tells its page: that it's done, or that it was refused. */
 export interface Outcome {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findTeams, niceTop, type ManagedTeam } from './managers'
+import { dollars, findTeams, niceTop, type ManagedTeam } from './managers'
 import type { TeamPlanVM } from './plan'
 
 const now = new Date('2027-02-16T12:00:00Z')
@@ -49,5 +49,11 @@ describe('niceTop', () => {
   })
   it('works for money in cents', () => {
     expect([1000, 3000, 12_500].map(niceTop)).toEqual([1000, 4000, 20_000])
+  })
+})
+
+describe('dollars', () => {
+  it('shows what a message costs, and not zero', () => {
+    expect([0, 829, 1000, 15_000, 96_400, 100_000, 1_243_000, 8_000_000].map(dollars)).toEqual(['$0', '$0,0008', '$0,001', '$0,015', '$0,0964', '$0,10', '$1,24', '$8'])
   })
 })

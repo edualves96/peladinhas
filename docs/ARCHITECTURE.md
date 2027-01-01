@@ -322,13 +322,14 @@ The rules, and how it's built, are in [MATCHES.md](MATCHES.md#how-its-built).
 - **Finding an opponent** (M12) follows the same privacy rules as finding a player: about 1 km kept, only a distance range shown, and one weekly limit of 5 pitches for both searches.
 - **The other team's phone number** (M12) comes from `match_contacts()` and isn't saved on the device.
 
-## The Coach (M20)
+## The Coach (M20 and M21)
 
 How it works, what it costs and what goes to Anthropic: [COACH.md](COACH.md).
 
 - **The AI can't write anything.** The function `coach` only reads, as the person who asks, and gives back text or a filled-in card. Creating is done by the app, with the same functions as the forms, after a tap.
 - **The checks of the cards are shared.** `supabase/functions/coach/cards.ts` has no imports, so the function (Deno) and the app (Vite) use the same file.
 - **The money is set aside before asking** and corrected after, in one transaction each. Two messages at the same moment can't go over the month's limit, and an answer that never comes counts as the most it could have cost.
+- **Conversations are kept only from people who were told** (M21), and the database is what checks it, inside `finish_coach_message()`. The Painel reads them through functions that never say who wrote.
 
 **Secret:** `ANTHROPIC_API_KEY`, in the Edge Function secrets, set by the owner. Without it the app says that The Coach couldn't answer.
 

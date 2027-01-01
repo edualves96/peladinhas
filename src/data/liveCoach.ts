@@ -14,8 +14,9 @@ export interface CoachAnswer {
   left: number
 }
 
-export async function askCoach(said: Said[], teamId: string | null): Promise<CoachAnswer> {
-  const { data, error } = await supabase.functions.invoke<CoachAnswer>('coach', { body: { said, team_id: teamId }, timeout: 65_000 })
+/** `chat` is the same for the whole conversation, so that the Painel shows it together. */
+export async function askCoach(chat: string, said: Said[], teamId: string | null): Promise<CoachAnswer> {
+  const { data, error } = await supabase.functions.invoke<CoachAnswer>('coach', { body: { chat, said, team_id: teamId }, timeout: 65_000 })
   if (error) {
     const answer = error instanceof FunctionsHttpError ? ((await (error.context as Response).json().catch(() => null)) as { error?: string; code?: string } | null) : null
     throw toError({ code: answer?.code, message: answer?.error ?? String(error) })
@@ -24,4 +25,4 @@ export async function askCoach(said: Said[], teamId: string | null): Promise<Coa
   return data
 }
 
-export const acceptCoach = async () => done(await supabase.rpc('accept_coach', { p_adult: true }))
+export const acceptCoach = async () => done(await supabase.rpc('accept_coach', { p_adult: true, p_knows_kept: true }))

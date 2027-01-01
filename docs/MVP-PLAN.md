@@ -306,7 +306,19 @@ The decisions, how it works and what goes to Anthropic are in [COACH.md](COACH.m
 
 **Done when:** someone who has never used 5aside creates a tournament by talking to it, and the month's cost stays under the limit.
 
-**Status (2027-01-01): online, and on for everyone.** No real answer had been seen when it was switched on. Step 31 of [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).
+**Status (2027-01-01): online, and on for everyone.** The owner tried it and it worked. Step 31 of [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).
+
+## M21 — The Coach in the Painel
+
+Asked for by the owner on 2027-01-01, after trying The Coach.
+
+- **A page in the Painel** with the conversations of the last 30 days, what each one and each month cost, and a switch: Ligado, Só Gestores or Desligado.
+- **Answers appear word by word.**
+- **People are told first.** Conversations weren't kept until now, and the app said so. Everyone sees the first screen once more, and only what they write after that is kept.
+
+**Done when:** the owner sees in the Painel what people ask, what it costs, and can turn it off without asking anyone.
+
+**Status (2027-01-01): built and tested on this computer, not online yet.** Step 32 of [HOSTED-SETUP.md](HOSTED-SETUP.md#32-put-the-coach-in-the-painel-online).
 
 ## Not in the MVP
 
