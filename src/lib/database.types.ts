@@ -569,7 +569,7 @@ isOneToOne: false
 { Args: { "p_code": string,"p_team_id": string,"p_terms": string }; Returns: string
                            },
 "accept_coach":
-{ Args: { "p_adult": boolean }; Returns: undefined
+{ Args: { "p_adult": boolean,"p_knows_kept"?: boolean }; Returns: undefined
                            },
 "accept_tournament_help":
 { Args: { "p_code": string }; Returns: string
@@ -692,7 +692,7 @@ isOneToOne: false
             }[]
                            },
 "finish_coach_message":
-{ Args: { "p_cost": number,"p_id": string }; Returns: undefined
+{ Args: { "p_answer"?: string,"p_card"?: Json,"p_chat"?: string,"p_cost"?: number,"p_id": string,"p_question"?: string,"p_result"?: string }; Returns: undefined
                            },
 "finish_notifications":
 { Args: { "p_key": string,"p_results": Json }; Returns: undefined
@@ -733,6 +733,12 @@ isOneToOne: false
                            },
 "list_tournament":
 { Args: { "p_id": string,"p_listed": boolean }; Returns: undefined
+                           },
+"manager_coach":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"manager_coach_chats":
+{ Args: { "p_before"?: string }; Returns: Json
                            },
 "manager_log":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -929,6 +935,9 @@ isOneToOne: false
                            },
 "set_captain":
 { Args: { "p_team_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"set_coach_state":
+{ Args: { "p_state": string }; Returns: undefined
                            },
 "set_event_cancelled":
 { Args: { "p_cancelled": boolean,"p_event_id": string }; Returns: undefined

@@ -71,7 +71,7 @@ select pg_temp.act_as(1);
 select is(public.coach_status(), '{"on": false}', 'while only the Gestores try it, nobody else sees it');
 select throws_ok($$ select public.accept_coach(true) $$, 'P0001', 'coach_off', 'or can turn it on');
 select pg_temp.act_as(5);
-select is(public.coach_status(), '{"on": true, "accepted": false, "left": 20}', 'a Gestor does');
+select is(public.coach_status(), '{"on": true, "accepted": false, "knows_kept": false, "left": 20}', 'a Gestor does');
 select lives_ok($$ select public.accept_coach(true) $$, 'and accepts');
 select pg_temp.server();
 select is(pg_temp.say(5), 19, 'and asks');
@@ -82,7 +82,7 @@ select throws_ok($$ select pg_temp.ask(1) $$, 'P0001', 'coach_off', 'the others 
 select pg_temp.act_as_owner();
 update private.coach set state = 'everyone';
 select pg_temp.act_as(1);
-select is(public.coach_status(), '{"on": true, "accepted": false, "left": 20}', 'then everyone sees it');
+select is(public.coach_status(), '{"on": true, "accepted": false, "knows_kept": false, "left": 20}', 'then everyone sees it');
 select pg_temp.server();
 select throws_ok($$ select pg_temp.ask(1) $$, 'P0001', 'adults_only', 'but nobody asks before saying they''re 18 or older');
 select pg_temp.act_as(1);
@@ -91,7 +91,7 @@ select throws_ok($$ select public.accept_coach(null) $$, 'P0001', 'adults_only',
 select is(public.coach_status() ->> 'accepted', 'false', 'neither counts');
 select lives_ok($$ select public.accept_coach(true) $$, 'Ana says she is');
 select lives_ok($$ select public.accept_coach(true) $$, 'twice is the same as once');
-select is(public.coach_status(), '{"on": true, "accepted": true, "left": 20}', 'it''s remembered');
+select is(public.coach_status(), '{"on": true, "accepted": true, "knows_kept": false, "left": 20}', 'it''s remembered');
 select pg_temp.act_as(2);
 select is(public.coach_status() ->> 'accepted', 'false', 'for her only');
 select public.accept_coach(true);
