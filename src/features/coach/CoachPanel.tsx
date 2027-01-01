@@ -12,8 +12,9 @@ import { useCoachStatus, useUserKey } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { useOnline } from '@/lib/useOnline'
 import { MAX_MESSAGE } from '../../../supabase/functions/coach/cards'
-import { forget, send, useChat } from './chat'
+import { forget, useChat } from './chat'
 import { CoachCardView } from './CoachCards'
+import { send } from './send'
 
 const IDEAS = ['tournament', 'game', 'poll', 'cost', 'invite'] as const
 /** How few messages have to be left for it to say so. */
@@ -86,6 +87,7 @@ function Welcome({ onAccept }: { onAccept: () => void }) {
 function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: (left: number) => void }) {
   const { t } = useTranslation()
   const client = useQueryClient()
+  const key = [...useUserKey(), 'coach']
   const online = useOnline()
   const teamId = useCurrentTeamId(userId)
   const { items, waiting, error } = useChat(userId)
@@ -93,9 +95,9 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
   const list = useRef<HTMLDivElement>(null)
   const last = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
-  // Trying again is no use once the day or the month is over.
-  const over = left === 0 || (error instanceof RefusedError && (error.code === 'coach_day_over' || error.code === 'coach_month_over' || error.code === 'coach_off'))
-  const canSend = online && !waiting && !over
+  const canSend = online && !waiting && left > 0
+  // Trying again at once is no use when the day or the month is over. Writing is still possible, because this may have been left open since.
+  const over = error instanceof RefusedError && (error.code === 'coach_day_over' || error.code === 'coach_month_over' || error.code === 'coach_off')
 
   // Shows the newest: all of it, or from its start when it's taller than the window.
   const count = items.length
@@ -126,7 +128,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
   }, [draft])
 
   const ask = (text?: string) => {
-    void send({ userId, teamId, text, refused: t('coach.refused'), onLeft }).then(() => client.invalidateQueries({ queryKey: ['app', userId, 'coach'] }))
+    void send({ userId, teamId, text, refused: t('coach.refused'), onLeft }).then(() => client.invalidateQueries({ queryKey: key }))
   }
 
   function submit(event?: FormEvent) {

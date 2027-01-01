@@ -183,4 +183,12 @@ describe('the money', () => {
       expect(input_schema.additionalProperties).toBe(false)
     }
   })
+  // One that isn't would make Anthropic refuse every message, and the pretend Claude wouldn't notice:
+  // https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models#complexity-limits
+  it('uses only what strict tools accept', () => {
+    const fields = TOOLS.flatMap((x) => Object.values(x.input_schema.properties) as Record<string, unknown>[])
+    for (const field of fields) expect(Object.keys(field).filter((key) => !['type', 'description', 'enum', 'items'].includes(key))).toEqual([])
+    expect(TOOLS.length).toBeLessThanOrEqual(20)
+    expect(fields.filter((field) => Array.isArray(field.type)).length).toBeLessThanOrEqual(16)
+  })
 })

@@ -83,7 +83,7 @@ How much was spent: `select * from private.coach_months;` (in millionths of a do
 
 ## What's missing before people can use it
 
-1. **The owner:** an account at platform.claude.com, $5 of credit (the minimum), a monthly limit there too, and a key. The key goes in Supabase → Edge Functions → Secrets, as `ANTHROPIC_API_KEY`. Never in a chat or in a file.
+1. **The owner:** an account at platform.claude.com, credit ($5 is the minimum; with less than $8, The Coach stops when the credit ends, and the app only says that it couldn't answer), a monthly limit there too, and a key. The key goes in Supabase → Edge Functions → Secrets, as `ANTHROPIC_API_KEY`. Never in a chat or in a file.
 2. **Claude, after a yes:** put the database part, the function and the app live, switched off.
 3. Switch it on for the Gestores and try it with real answers. **Until then, no real answer has ever been seen**: on this computer the AI is a pretend one.
 4. The privacy page goes live together with the app, so before anyone can write to it.

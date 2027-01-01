@@ -415,7 +415,7 @@ To go back, `launch_at = null` makes everything free again. The public pages hav
 **Not done yet.** What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
 
 1. **You** prepare the account that pays for the AI, at [platform.claude.com](https://platform.claude.com). It's separate from a claude.ai subscription.
-   1. Create the account, and in **Billing** buy $5 of credit, the minimum. Leave the automatic top-up off.
+   1. Create the account, and in **Billing** buy credit. $5 is the minimum, and it's enough to try. **With $5, The Coach stops at $5 and not at $8**, and it only comes back when you buy more, not by itself on day 1. $10 covers a whole month at the limit. Leave the automatic top-up off.
    2. In [Spend limits](https://platform.claude.com/spending/spend-limits), set a monthly limit of $10. 5aside stops by itself at $8; this is the second lock.
    3. In **API keys**, create a key called `5aside`. It's shown only once.
    4. In Supabase, go to **Edge Functions → Secrets**. Add one with the name `ANTHROPIC_API_KEY`, paste the key as its value, and save. Don't paste it in the chat.
