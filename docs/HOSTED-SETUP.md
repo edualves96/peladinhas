@@ -412,7 +412,9 @@ To go back, `launch_at = null` makes everything free again. The public pages hav
 
 ## 31. Put The Coach online
 
-**Not done yet.** What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
+**Steps 2, 3 and 4 done on 2027-01-01. The key (step 1) isn't there yet.** What it is and how it works: [COACH.md](COACH.md). In this order, because until step 5 nobody sees the button: the database starts with it switched off.
+
+To see whether the key is there, without seeing it: a `POST` to the function with any `authorization` header and `{}` answers 503 without the key, and 400 with it. It costs nothing.
 
 1. **You** prepare the account that pays for the AI, at [platform.claude.com](https://platform.claude.com). It's separate from a claude.ai subscription.
    1. Create the account, and in **Billing** buy credit. $5 is the minimum, and it's enough to try. **With $5, The Coach stops at $5 and not at $8**, and it only comes back when you buy more, not by itself on day 1. $10 covers a whole month at the limit. Leave the automatic top-up off.
@@ -422,8 +424,7 @@ To go back, `launch_at = null` makes everything free again. The public pages hav
 2. **Claude** updates the live database (migration `20270101163040_coach`), and checks it against the tested one. Supabase asks for one confirmation.
 3. **Claude** puts the function `coach` online, with its three files. Like the others, it checks the login itself (`verify_jwt` off, as in `supabase/config.jsonc`).
 4. **Claude** puts the app online by merging `m20-coach` into `main`. The privacy page goes with it.
-5. **Claude** switches it on only for the Gestores: `update private.coach set state = 'gestores';`
-6. **You** try it with an account that's a Gestor: ask how to invite people, and have it prepare a game and a tournament. **These are the first real answers.** Claude checks what each one cost.
-7. **Claude** switches it on for everyone, after you say so: `update private.coach set state = 'everyone';`
+5. **Claude** switches it on for everyone: `update private.coach set state = 'everyone';`. The owner chose this on 2027-01-01, over starting with only the Gestores (`state = 'gestores'`).
+6. **You** try it: ask how to invite people, and have it prepare a game and a tournament. **These are the first real answers.** Claude checks what each one cost.
 
 To switch it off at any moment: `update private.coach set state = 'off';`. The button goes away the next time each app asks, within a minute or so of being used.

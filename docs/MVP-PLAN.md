@@ -306,7 +306,7 @@ The decisions, how it works and what goes to Anthropic are in [COACH.md](COACH.m
 
 **Done when:** someone who has never used 5aside creates a tournament by talking to it, and the month's cost stays under the limit.
 
-**Status (2027-01-01): built and tried on the owner's computer with a pretend AI, not online.** No real answer has been seen yet. Step 31 of [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).
+**Status (2027-01-01): online, but switched off until the key is in Supabase.** Then it's for everyone. No real answer has been seen yet. Step 31 of [HOSTED-SETUP.md](HOSTED-SETUP.md#31-put-the-coach-online).
 
 ## Not in the MVP
 
