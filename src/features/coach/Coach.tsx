@@ -1,4 +1,4 @@
-import { lazy, useEffect, useRef } from 'react'
+import { lazy, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconClose, IconWhistle } from '@/components/icons'
 import { LazyPart } from '@/components/LazyPart'
@@ -30,7 +30,8 @@ function Dialog({ userId }: { userId: string }) {
     leaving.current = true
   }
 
-  useEffect(() => {
+  // Before it leaves the page, and not after: a window that's already gone can't give the focus back.
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     // The screen behind stays where it is.

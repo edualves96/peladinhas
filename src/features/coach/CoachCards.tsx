@@ -192,7 +192,7 @@ function NewGame({ item, card, onChange }: CardProps<GameCard>) {
       team={card.team}
       rows={[
         [t('coach.row.when'), `${dayText(date)}, ${time}`],
-        [t('coach.row.repeats'), weekly ? everyWeekday(`${date}T12:00:00Z`) : t('coach.once')],
+        [t('coach.row.repeats'), weekly ? <span className="inline-block first-letter:uppercase">{everyWeekday(`${date}T12:00:00Z`)}</span> : t('coach.once')],
         [t('coach.row.place'), address ? `${venue}, ${address}` : venue],
         [t('coach.row.duration'), t('gameForm.minutes', { count: durationMinutes })],
         [t('coach.row.min'), t('coach.players', { count: minPlayers })],

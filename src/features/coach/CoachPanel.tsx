@@ -102,8 +102,19 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
   useEffect(() => {
     const window = list.current
     if (!window) return
-    const end = window.scrollHeight - window.clientHeight
-    window.scrollTop = last.current && !waiting && !error ? Math.min(end, last.current.offsetTop - 16) : end
+    let put = -1
+    const show = () => {
+      // They've scrolled since, to read something else.
+      if (put >= 0 && Math.abs(window.scrollTop - put) > 2) return
+      const end = window.scrollHeight - window.clientHeight
+      window.scrollTop = last.current && !waiting && !error ? Math.min(end, last.current.offsetTop - 16) : end
+      put = window.scrollTop
+    }
+    show()
+    // A card that first has to get the game grows after it's shown.
+    const grows = new ResizeObserver(show)
+    if (last.current) grows.observe(last.current)
+    return () => grows.disconnect()
   }, [count, waiting, error])
 
   // It grows with what's written, up to a few lines.
