@@ -11,9 +11,9 @@ const fonts = { text: '/assets/a.woff2', titles: '/assets/b.woff2' }
 const all = PAGES.map((page) => ({ page, html: pageHtml(page, fonts, PAGES, page.script && 'draw()') }))
 
 const linksOf = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!)
-// Outside 5aside.site, only what's meant to be there: the inbox, WhatsApp and the data protection authority.
+// Outside 5aside.site, only what's meant to be there: the inbox, WhatsApp, the data protection authority and how long Anthropic keeps what people write to The Coach.
 const isKnown = (href: string) =>
-  isAppAddress(href) || PUBLIC_PAGES.some((path) => path === href) || href.startsWith(`mailto:${CONTACT}?subject=`) || ['https://wa.me/', `https://wa.me/${WHATSAPP?.slice(1)}`, 'https://www.cnpd.pt/', ...SPONSORS.map((x) => x.url), ...SUPPORTED.map((x) => x.url)].includes(href)
+  isAppAddress(href) || PUBLIC_PAGES.some((path) => path === href) || href.startsWith(`mailto:${CONTACT}?subject=`) || ['https://wa.me/', `https://wa.me/${WHATSAPP?.slice(1)}`, 'https://www.cnpd.pt/', 'https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data', ...SPONSORS.map((x) => x.url), ...SUPPORTED.map((x) => x.url)].includes(href)
 
 describe('the public pages', () => {
   it('are the ones in the list of addresses, and all in the sitemap', () => {
