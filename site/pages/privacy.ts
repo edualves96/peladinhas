@@ -47,7 +47,7 @@ ${updatedOn(UPDATED)}
 
 <h3>The Coach, só se o usares</h3>
 <p>The Coach é um ajudante com inteligência artificial, só para maiores de 18 anos. Quando lhe escreves, vão para a Anthropic, a empresa que faz a IA: o que escreveste e as respostas dele, os nomes das tuas equipas e o que és em cada uma, o campo, a hora e o preço do costume, os próximos jogos, os que falta dividir e, se és admin, até quando está pago o plano. Não vão o teu nome, o teu email nem os nomes dos outros jogadores, a não ser que os escrevas. Por isso, não escrevas palavras-passe nem dados de outras pessoas.</p>
-<p>Guardamos a conversa durante 30 dias, para vermos se The Coach responde bem e quanto custa. Quem gere a 5aside pode lê-la, mas não lhe aparece de quem é. Fica ligada à tua conta só para desaparecer com ela. No teu telemóvel não fica nada: a conversa sai do ecrã quando fechas a app.</p>
+<p>Guardamos a conversa durante 30 dias, para vermos se The Coach responde bem e quanto custa. Quem gere a 5aside pode lê-la. Não lhe aparecem o teu nome nem o teu email, mas pode aparecer o nome da tua equipa, e o que escreveres. A conversa fica ligada à tua conta só para desaparecer com ela. No teu telemóvel não fica nada: a conversa sai do ecrã quando fechas a app.</p>
 <p>Guardamos também que disseste ter 18 anos ou mais e quantas mensagens mandaste em cada dia, por causa do limite diário.</p>
 
 <h2>Se não tens conta</h2>

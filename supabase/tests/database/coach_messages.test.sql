@@ -1,7 +1,7 @@
 -- The Coach in the Painel: what's kept of each conversation, who sees it, and the switch (run with: npm run db:test)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(59);
 
 -- On this computer there may be teams, tournaments, alerts and Gestores already. These tests start without any.
 delete from private.manager_log;
@@ -70,11 +70,17 @@ select is((select (spent, messages)::text from private.coach_months), '(1700,2)'
 
 -- ---------- and then it is ----------
 
+select pg_temp.server();
+create temp table asked as select public.start_coach_message(pg_temp.uid(1), 15000) as v;
 select pg_temp.act_as(1);
 select throws_ok($$ select public.accept_coach(false, true) $$, 'P0001', 'adults_only', 'being told doesn''t replace being 18');
 select set_config('test.now', '2037-02-10 13:00+00', true);
 select lives_ok($$ select public.accept_coach(true, true) $$, 'the new first screen tells her');
 select is(public.coach_status() ->> 'knows_kept', 'true', 'and that''s remembered');
+select pg_temp.server();
+select lives_ok($$ select public.finish_coach_message((v ->> 'id')::uuid, 0, null, 'Antes de saber', 'Resposta', null, 'answered') from asked $$, 'an answer that arrives after she was told');
+select is(pg_temp.kept(), 0, 'to something she asked before, isn''t kept');
+select pg_temp.act_as(1);
 select set_config('test.now', '2037-02-10 14:00+00', true);
 select public.accept_coach(true, true);
 select public.accept_coach(true);

@@ -27,7 +27,7 @@ And after trying it, the same day (M21):
 - On the person's device, the conversation is gone when the app closes or reloads.
 - **5aside keeps each conversation for 30 days** (M21), for the Painel. Anthropic keeps them about as long.
 - **Nothing is kept from someone who wasn't told.** Until M21 the app promised that conversations weren't kept. So everyone sees the first screen once more, now saying that they are. Until that person taps Começar there, only the cost of their messages is written down.
-- **The Painel doesn't say who wrote.** It's there to see whether The Coach answers well, and names aren't needed for that. Whose it is stays in the database, so that it goes away with the account.
+- **The Painel doesn't say who wrote.** It's there to see whether The Coach answers well, and names aren't needed for that. A card does show the team's name, and with few teams that can be enough to guess. Whose it is stays in the database, so that it goes away with the account.
 - **Every Gestor sees that page and has the switch**, not only the owner. Each change of the switch is in Registo.
 - **The switch has three positions:** Ligado, Só Gestores (to try something without everyone seeing it) and Desligado.
 - **Costs are in dollars**, because that's how Anthropic charges. They're 5aside's own count, without VAT. The exact amount is the one in the Anthropic account.

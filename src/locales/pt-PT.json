@@ -1354,7 +1354,7 @@
       "costsNote": "Contas feitas pela 5aside, em dólares e sem IVA. O valor certo é o da tua conta da Anthropic.",
       "before": "Meses anteriores",
       "chats": "Conversas",
-      "chatsText": "Ficam guardadas 30 dias, sem dizer de quem são. Só aparece o que foi escrito por quem já leu que fica guardado.",
+      "chatsText": "Ficam guardadas 30 dias, sem o nome de quem escreveu. Só aparece o que foi escrito depois de a pessoa ler que fica guardado.",
       "noChats": "Ainda não há nenhuma.",
       "messages_one": "{{count}} mensagem",
       "messages_other": "{{count}} mensagens",

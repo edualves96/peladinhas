@@ -32,8 +32,8 @@ The page is `site/pages/privacy.ts`. It's a **first version, written from what t
 | Anthropic deletes it within 30 days, or within 2 years if it's flagged (the scores its safety checks gave it, 7 years), and doesn't train on it | [how long](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) and [training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), read on 2027-01-01 |
 | Anthropic follows the EU's rules for data that leaves the EU | its [data agreement](https://www.anthropic.com/legal/data-processing-addendum), part of the normal terms of the API |
 | Conversations with The Coach are kept for 30 days | `private.coach_messages`, and the nightly job `clean-coach-messages`. It deletes at 29 days, because it runs once a day. Nothing of them goes in the function's log, and the app keeps them only in memory |
-| Only whoever was told has theirs kept | `coach_people.knows_kept_at`, checked by `finish_coach_message()`. The tests check that nothing is kept without it |
-| Whoever runs 5aside reads them without seeing whose they are | `manager_coach_chats()` never says it, and the tests check it. The table has the account's id, so that they go away with it |
+| Only what was asked after being told is kept | `coach_people.knows_kept_at`, checked by `finish_coach_message()`. The tests check that nothing from before it is kept |
+| Whoever runs 5aside reads them without the person's name or email | `manager_coach_chats()` never says it, and the tests check it. The team's name can show on a card, and with few teams that can be enough to guess who it was, so the page says it. The table has the account's id, so that the conversations go away with it |
 | The yes to being 18 and the messages of each day are kept | `private.coach_people` and `private.coach_days`. The days go when that person writes again a month later, so the page gives no number of days |
 | No advertising or statistics cookies | the live site sets no cookies, and the app loads nothing from other companies except the map |
 

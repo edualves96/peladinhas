@@ -136,7 +136,7 @@ drop function public.finish_coach_message(uuid, bigint);
 drop function private.finish_coach_message(uuid, bigint);
 
 /* What it really cost takes the place of what was set aside. Zero means the AI was never reached: the message goes back to the person.
-   Null means nobody knows, and then what was set aside is what it cost. With a question, it also keeps what was said, if they were told. */
+   Null means nobody knows, and then what was set aside is what it cost. With a question, it also keeps what was said, if they'd been told before asking. */
 create function private.finish_coach_message(p_id uuid, p_cost bigint, p_chat uuid, p_question text, p_answer text, p_card jsonb, p_result text)
 returns void
 language plpgsql security definer set search_path = ''
@@ -158,7 +158,7 @@ begin
     update private.coach_days set messages = messages - 1 where user_id = v_open.user_id and day = v_open.day and messages > 0;
   end if;
   update private.coach_months set spent = greatest(spent - v_open.reserved + v_cost, 0), messages = greatest(messages - (v_cost = 0)::int, 0) where month = date_trunc('month', v_open.day)::date;
-  if p_question is not null and exists (select 1 from private.coach_people where user_id = v_open.user_id and knows_kept_at is not null) then
+  if p_question is not null and exists (select 1 from private.coach_people where user_id = v_open.user_id and knows_kept_at <= v_open.at) then
     -- Cut, and not refused: something too long must never stop the cost from being written down.
     insert into private.coach_messages (id, user_id, chat, at, question, answer, card, result, cost)
       values (v_open.id, v_open.user_id, coalesce(p_chat, v_open.id), v_open.at, left(p_question, 500), left(coalesce(p_answer, ''), 8000), p_card, coalesce(p_result, 'answered'), v_cost);
