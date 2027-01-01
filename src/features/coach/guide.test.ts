@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import pt from '@/locales/pt-PT.json'
 import { BASE_PLACES, euros, MAX_PACKS, MAX_TEAMS, MIN_PLACES, MONTH_CENTS, PACK_CENTS, PLACES_PER_PACK, TEAM_SIZES, tournamentCents, TRIAL_DAYS } from '@/lib/prices'
-import {  } from '@/lib/contact'
+import { CONTACT } from '../../../site/page'
 import { GUIDE } from '../../../supabase/functions/coach/guide'
 
 const words = new Set<string>()
@@ -34,7 +34,7 @@ describe('what The Coach knows', () => {
   })
 
   it('sends people to the right address', () => {
-    expect(new Set(GUIDE.match(/[\w.]+@[\w.]+\w/g))).toEqual(new Set([]))
+    expect(new Set(GUIDE.match(/[\w.]+@[\w.]+\w/g))).toEqual(new Set([CONTACT]))
   })
 
   // Shorter than this and Anthropic wouldn't keep it ready, which costs ten times more.

@@ -4,7 +4,7 @@
 // What people write is never logged and never kept.
 
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0'
-import { check, type CoachCard, costOf, describe, type Facts, MAX_CALLS, MAX_TOKENS, MODEL, RESERVE, TOOLS, toMessages } from './cards.ts'
+import { check, type CoachCard, costOf, describe, type Facts, MAX_CALLS, MAX_TOKENS, MODEL, makeTools, RESERVE, toMessages } from './cards.ts'
 import { GUIDE } from './guide.ts'
 
 // On this computer this is scripts/pretend-claude.mjs.
@@ -12,6 +12,8 @@ const claudeUrl = Deno.env.get('ANTHROPIC_BASE_URL') ?? 'https://api.anthropic.c
 /** For one answer of the AI, and for everything. The app waits a little longer than the second. */
 const ONE_CALL = 20_000
 const ALL_CALLS = 50_000
+
+const TOOLS = makeTools() as Anthropic.Tool[]
 
 const firstKey = (name: string): string | undefined => Object.values<string>(JSON.parse(Deno.env.get(name) ?? '{}'))[0]
 const publicKey = firstKey('SUPABASE_PUBLISHABLE_KEYS') ?? Deno.env.get('SUPABASE_ANON_KEY')!
@@ -68,7 +70,7 @@ async function ask(client: Anthropic, facts: Facts, said: Anthropic.MessageParam
               { type: 'text', text: GUIDE, cache_control: { type: 'ephemeral' } },
               { type: 'text', text: describe(facts) },
             ],
-            tools: TOOLS as Anthropic.Tool[],
+            tools: TOOLS,
             tool_choice: { type: 'auto', disable_parallel_tool_use: true },
             messages,
           },

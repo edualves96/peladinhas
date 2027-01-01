@@ -89,7 +89,8 @@ const tool = <const T extends string>(name: T, description: string, properties: 
 
 const TEAM = text('O código da equipa, como "E1".')
 
-export const TOOLS = [
+/** Made only when asked for: the app uses this file too, and has no use for them. */
+export const makeTools = () => [
   tool('prepare_tournament', 'Mostra um cartão para criar um torneio. Obrigatório: nome, onde se joga, primeiro dia e formato.', {
     name: text('O nome do torneio, de 3 a 60 letras, como a pessoa o disse.'),
     venue: text('Onde se joga.'),

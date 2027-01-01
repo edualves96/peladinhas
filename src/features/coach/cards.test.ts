@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { check, costOf, describe as tell, type Facts, MAX_CALLS, MAX_MESSAGE, MAX_SAID, MAX_SAID_LENGTH, MAX_TOKENS, RESERVE, type Said, type TeamFacts, TOOLS, toMessages } from '../../../supabase/functions/coach/cards'
+import { check, costOf, describe as tell, type Facts, makeTools, MAX_CALLS, MAX_MESSAGE, MAX_SAID, MAX_SAID_LENGTH, MAX_TOKENS, RESERVE, type Said, type TeamFacts, toMessages } from '../../../supabase/functions/coach/cards'
 import { GUIDE } from '../../../supabase/functions/coach/guide'
+
+const TOOLS = makeTools()
 
 const team = (more: Partial<TeamFacts> = {}): TeamFacts => ({
   id: 'team-1', name: 'Quintas FC', admin: false, captain: true, paused: false, plan: null, weekly: false, next: [],
