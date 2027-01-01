@@ -1,5 +1,5 @@
 // What The Coach knows about 5aside, and how it should behave. It goes with every question, always the same, so that Anthropic
-// keeps it ready and charges a tenth for it: what changes from one message to the next is in facts.ts.
+// keeps it ready and charges a tenth for it: what changes from one message to the next is in cards.ts.
 //
 // No imports here: a test in the app reads this file too (src/features/coach/guide.test.ts). It fails when a «name» below isn't
 // written like that in the app, or when a price isn't the real one.
