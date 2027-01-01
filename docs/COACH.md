@@ -97,7 +97,7 @@ What each month cost is in `private.coach_months`, also in millionths. It stays 
 ## What's still to check
 
 1. **A card prepared by the real AI.** On this computer the AI is a pretend one.
-2. **Where the seconds go.** The first real answer took 9.4 seconds. From M21 on, the function's log says how long each part took, without anything of what was written.
+2. **Where the seconds go.** The first real answer took 9.4 seconds, and the second 3.5: 0.7 to start, 2.7 for the AI and 0.1 to finish. Two are too few to know what's usual. The function's log says how long each part took, without anything of what was written.
 3. How much credit the Anthropic account has. With less than $8, The Coach stops when the credit ends, and the app only says that it couldn't answer.
 
 Done on 2027-01-01: the database part, the function, the app, the privacy page, the key (entered by the owner) and the switch. The owner tried it and it worked: the first answer cost $0.0008, which would make about 10,000 a month within the limit.
