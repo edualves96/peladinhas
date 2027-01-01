@@ -289,6 +289,7 @@ To be confirmed by the owner:
 - **The free draw keeps nothing** and never asks for an account.
 - **Part 2 of the tournaments:** how helpers join, when the scorers' names are hidden, and which alerts go by email ([TOURNAMENTS.md](TOURNAMENTS.md#details-filled-in-while-planning-and-building-to-be-confirmed-by-the-owner)).
 - **The Coach is only for people who say they're 18 or older**, and stops at $8 a month, not €10 ([COACH.md](COACH.md#details-filled-in-by-claude-to-be-confirmed-by-the-owner)).
+- **Conversations with The Coach are kept for 30 days**, only from people who were told, and the Painel doesn't say who wrote them (same place).
 - **Part 3 of the tournaments:** one game per day in the team, what's the organiser's and what's the captain's, and who sees what has been paid (same place).
 
 ## Still open

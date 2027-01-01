@@ -273,6 +273,7 @@ const createRealRoutes = () => {
     createRoute({ getParentRoute: () => rootRoute, path: '/plano', component: PricesPage }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor', component: () => <LazyGestor page={{ name: 'home' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/equipas', component: () => <LazyGestor page={{ name: 'teams' }} /> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/gestor/coach', component: () => <LazyGestor page={{ name: 'coach' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/registo', component: () => <LazyGestor page={{ name: 'log' }} /> }),
     createRoute({ getParentRoute: () => rootRoute, path: '/gestor/gestores', component: () => <LazyGestor page={{ name: 'people' }} /> }),
     managedTeamRoute,

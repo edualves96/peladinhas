@@ -290,11 +290,13 @@ const OUTCOMES: Record<Outcome, string> = {
 }
 const CARD_NAMES: Record<CoachCard['kind'], string> = { tournament: 'um torneio', game: 'um jogo ou treino', poll: 'uma sondagem', cost: 'dividir um jogo' }
 
+/** Without the ids, which mean nothing to the AI or to whoever reads it later. */
+export const withoutIds = (card: CoachCard): Record<string, unknown> => Object.fromEntries(Object.entries(card).filter(([key]) => key !== 'teamId' && key !== 'eventId'))
+
 /** What the app knows about a card goes in the person's turn: in the AI's own, it would learn to write cards instead of preparing them. */
 function note({ card, outcome }: { card?: CoachCard; outcome?: Outcome }): string {
   if (!card || !(card.kind in CARD_NAMES)) return ''
-  // The ids mean nothing to the AI.
-  const shown = JSON.stringify(card, (key, value: unknown) => (key === 'teamId' || key === 'eventId' || key === 'kind' ? undefined : value)).slice(0, 1200)
+  const shown = JSON.stringify({ ...withoutIds(card), kind: undefined }).slice(0, 1200)
   return `[Nota da app: mostraste um cartão para ${CARD_NAMES[card.kind]}, com ${shown}. ${OUTCOMES[outcome ?? 'open'] ?? OUTCOMES.open}]`
 }
 

@@ -47,6 +47,10 @@ The owner can change any of these.
 
 **Torneios externos** (M18), the ones played outside 5aside, are written in the app itself: the tab in Torneios has the buttons for a Gestor. What each one does there is in **Registo**. The rules are in [TOURNAMENTS.md](TOURNAMENTS.md#part-6-step-by-step).
 
+### The Coach (M21)
+
+**The Coach** has the switch of the AI helper, what each month cost against the limit of $8, and the conversations of the last 30 days, without saying who wrote them. Every Gestor sees it, and each change of the switch goes in **Registo**. The rules are in [COACH.md](COACH.md#details-filled-in-by-claude-to-be-confirmed-by-the-owner).
+
 ## How it's built
 
 - **The rule lives in the database.** Every function checks who's asking (`private.require_manager()`, `private.require_owner()`). Hiding the page is only for tidiness.

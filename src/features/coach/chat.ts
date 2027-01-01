@@ -12,10 +12,13 @@ export interface Made {
 
 export type Item = { id: number; text: string } & (
   | { from: 'me' }
-  | { from: 'coach'; card?: CoachCard; outcome?: Outcome; made?: Made; saving?: boolean; error?: unknown }
+  /** `since`: when it got here, by performance.now(). It's written out from then on. */
+  | { from: 'coach'; since: number; card?: CoachCard; outcome?: Outcome; made?: Made; saving?: boolean; error?: unknown }
 )
 
 export interface Chat {
+  /** Made up here. Empty before the first message. */
+  id: string
   userId: string | null
   items: readonly Item[]
   waiting: boolean
@@ -23,7 +26,7 @@ export interface Chat {
   error: unknown
 }
 
-export const EMPTY: Chat = { userId: null, items: [], waiting: false, error: null }
+export const EMPTY: Chat = { id: '', userId: null, items: [], waiting: false, error: null }
 let chat = EMPTY
 let lastId = 0
 export const newId = () => ++lastId
@@ -49,4 +52,4 @@ export const forget = () => setChat(EMPTY)
 export const change = (id: number, more: Partial<Extract<Item, { from: 'coach' }>>) => setChat({ ...chat, items: chat.items.map((item) => (item.id === id && item.from === 'coach' ? { ...item, ...more } : item)) })
 
 /** Said by the app itself, without asking the AI. */
-export const answer = (text: string) => setChat({ ...chat, items: [...chat.items, { id: newId(), from: 'coach', text }] })
+export const answer = (text: string) => setChat({ ...chat, items: [...chat.items, { id: newId(), from: 'coach', since: performance.now(), text }] })

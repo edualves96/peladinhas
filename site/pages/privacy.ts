@@ -47,7 +47,8 @@ ${updatedOn(UPDATED)}
 
 <h3>The Coach, só se o usares</h3>
 <p>The Coach é um ajudante com inteligência artificial, só para maiores de 18 anos. Quando lhe escreves, vão para a Anthropic, a empresa que faz a IA: o que escreveste e as respostas dele, os nomes das tuas equipas e o que és em cada uma, o campo, a hora e o preço do costume, os próximos jogos, os que falta dividir e, se és admin, até quando está pago o plano. Não vão o teu nome, o teu email nem os nomes dos outros jogadores, a não ser que os escrevas. Por isso, não escrevas palavras-passe nem dados de outras pessoas.</p>
-<p>A 5aside não guarda a conversa: desaparece quando fechas a app. Guardamos só que disseste ter 18 anos ou mais e quantas mensagens mandaste em cada dia, por causa do limite diário.</p>
+<p>Guardamos a conversa durante 30 dias, para vermos se The Coach responde bem e quanto custa. Quem gere a 5aside pode lê-la. Não lhe aparecem o teu nome nem o teu email, mas pode aparecer o nome da tua equipa, e o que escreveres. A conversa fica ligada à tua conta só para desaparecer com ela. No teu telemóvel não fica nada: a conversa sai do ecrã quando fechas a app.</p>
+<p>Guardamos também que disseste ter 18 anos ou mais e quantas mensagens mandaste em cada dia, por causa do limite diário.</p>
 
 <h2>Se não tens conta</h2>
 <p>Alguém de uma equipa pode escrever o teu nome como convidado de um jogo. Num torneio, podem escrever o da tua equipa, ou o teu se marcares um golo. Quem organiza pode corrigir ou apagar o teu nome, mesmo depois de o torneio acabar. Se preferires, escreve-nos e tratamos disso. No <a href="/sorteio-de-equipas">sorteio de equipas</a>, os nomes ficam no teu browser e nunca chegam até nós.</p>
@@ -74,7 +75,7 @@ ${updatedOn(UPDATED)}
 <p>A Supabase, a Cloudflare, a Resend e a Anthropic trabalham também fora da União Europeia. Nesses casos, os dados seguem com as cláusulas de proteção aprovadas pela Comissão Europeia.</p>
 
 <h2>Durante quanto tempo</h2>
-<p>Enquanto tiveres conta. Quando a apagamos, desaparecem o email, a posição, as respostas, os votos, a nota, a zona, o telefone e as notificações. O teu nome pode continuar escrito nas contas de jogos já divididas, em torneios que organizaste ou em que aceitaste um convite, e no registo dos planos que pediste, porque fazem falta às outras pessoas ou às contas da 5aside. Se também o quiseres tirar daí, diz-nos. Os registos técnicos das empresas acima, como os dos emails enviados, apagam-se nos prazos de cada uma.</p>
+<p>Enquanto tiveres conta. As conversas com The Coach apagam-se antes, ao fim de 30 dias. Quando apagamos a conta, desaparecem o email, a posição, as respostas, os votos, a nota, a zona, o telefone, as notificações e essas conversas. O teu nome pode continuar escrito nas contas de jogos já divididas, em torneios que organizaste ou em que aceitaste um convite, e no registo dos planos que pediste, porque fazem falta às outras pessoas ou às contas da 5aside. Se também o quiseres tirar daí, diz-nos. Os registos técnicos das empresas acima, como os dos emails enviados, apagam-se nos prazos de cada uma.</p>
 
 <h2>Os teus direitos</h2>
 <p>Podes pedir uma cópia dos teus dados, corrigi-los, apagá-los, levá-los para outro sítio, ou opor-te a que os usemos. É grátis, e respondemos no prazo de um mês.</p>

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Notice } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconSend } from '@/components/icons'
 import { SiteLinks } from '@/components/SiteLinks'
@@ -12,13 +13,15 @@ import { useCoachStatus, useUserKey } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
 import { useOnline } from '@/lib/useOnline'
 import { MAX_MESSAGE } from '../../../supabase/functions/coach/cards'
-import { forget, useChat } from './chat'
+import { forget, getChat, type Item, useChat } from './chat'
 import { CoachCardView } from './CoachCards'
 import { send } from './send'
+import { useWritten } from './written'
 
 const IDEAS = ['tournament', 'game', 'poll', 'cost', 'invite'] as const
 /** How few messages have to be left for it to say so. */
 const FEW = 5
+const isOff = (error: unknown) => error instanceof RefusedError && error.code === 'coach_off'
 
 /** What's inside The Coach's window: once, what it is, and then the conversation. */
 export default function CoachPanel({ userId }: { userId: string }) {
@@ -27,11 +30,11 @@ export default function CoachPanel({ userId }: { userId: string }) {
   const key = [...useUserKey(), 'coach']
   const change = (more: Partial<CoachStatus>) => client.setQueryData<CoachStatus | null>(key, (old) => old && { ...old, ...more })
   if (!status) return null
-  return status.accepted ? <Talk userId={userId} left={status.left} onLeft={(left) => change({ left })} /> : <Welcome onAccept={() => change({ accepted: true })} />
+  return status.accepted ? <Talk userId={userId} left={status.left} onLeft={(left) => change({ left })} /> : <Welcome changed={status.changed} onAccept={() => change({ accepted: true, changed: false })} />
 }
 
-/** Before the first message: that it's an AI, where the words go, and that it's only for adults. */
-function Welcome({ onAccept }: { onAccept: () => void }) {
+/** Before the first message: that it's an AI, where the words go and who can read them, and that it's only for adults. */
+function Welcome({ changed, onAccept }: { changed: boolean; onAccept: () => void }) {
   const { t } = useTranslation()
   const online = useOnline()
   const [adult, setAdult] = useState(false)
@@ -57,10 +60,12 @@ function Welcome({ onAccept }: { onAccept: () => void }) {
     <form onSubmit={(event) => void submit(event)} noValidate className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-6 *:shrink-0">
       <p className="m-0 font-display text-[30px] font-bold leading-[1.05]">{t('coach.hello')}</p>
       <p className="m-0 text-[15px] leading-relaxed text-soft">{t('coach.what')}</p>
+      {changed && <Notice tone="warn">{t('coach.changed')}</Notice>}
       <ul className="m-0 flex list-disc flex-col gap-2.5 pl-5 text-sm leading-relaxed text-soft marker:text-accent">
         <li>{t('coach.youDecide')}</li>
         <li>{t('coach.canBeWrong')}</li>
         <li>{t('coach.whereItGoes')}</li>
+        <li>{t('coach.kept')}</li>
       </ul>
       <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface p-3.5 text-[15px] font-semibold">
         <input
@@ -97,7 +102,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
   const box = useRef<HTMLTextAreaElement>(null)
   const canSend = online && !waiting && left > 0
   // Trying again at once is no use when the day or the month is over. Writing is still possible, because this may have been left open since.
-  const over = error instanceof RefusedError && (error.code === 'coach_day_over' || error.code === 'coach_month_over' || error.code === 'coach_off')
+  const over = isOff(error) || (error instanceof RefusedError && (error.code === 'coach_day_over' || error.code === 'coach_month_over'))
 
   // Shows the newest: all of it, or from its start when it's taller than the window.
   const count = items.length
@@ -128,8 +133,16 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
   }, [draft])
 
   const ask = (text?: string) => {
-    void send({ userId, teamId, text, refused: t('coach.refused'), onLeft }).then(() => client.invalidateQueries({ queryKey: key }))
+    void send({ userId, teamId, text, refused: t('coach.refused'), onLeft }).then(() => {
+      // When it was switched off meanwhile, asking now would close the window before they could read why.
+      if (!isOff(getChat().error)) void client.invalidateQueries({ queryKey: key })
+    })
   }
+  // So it asks when they close it, and the button goes away.
+  const off = isOff(error)
+  useEffect(() => {
+    if (off) return () => void client.invalidateQueries({ queryKey: ['app', userId, 'coach'] })
+  }, [off, client, userId])
 
   function submit(event?: FormEvent) {
     event?.preventDefault()
@@ -165,10 +178,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
               {item.from === 'me' ? (
                 <div className="max-w-[85%] self-end whitespace-pre-line break-words rounded-2xl rounded-br-md bg-accent px-3.5 py-2.5 text-[15px] leading-snug text-bg">{item.text}</div>
               ) : (
-                <>
-                  <Bubble>{item.text || t('coach.hereItIs')}</Bubble>
-                  {item.card && <CoachCardView item={item} card={item.card} onChange={() => box.current?.focus()} />}
-                </>
+                <Answer item={item} last={i === count - 1} onChange={() => box.current?.focus()} />
               )}
             </div>
           ))}
@@ -194,7 +204,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
       </div>
 
       <form onSubmit={submit} className="border-t border-line bg-[#10141a] px-3 pb-3 pt-2.5">
-        {!online ? <Note>{t('offline.needed')}</Note> : left === 0 && !error ? <Note>{t('errors.coach_day_over')}</Note> : left <= FEW && left > 0 && <Note>{t('coach.left', { count: left })}</Note>}
+        {!online ? <Tip>{t('offline.needed')}</Tip> : left === 0 && !error ? <Tip>{t('errors.coach_day_over')}</Tip> : left <= FEW && left > 0 && <Tip>{t('coach.left', { count: left })}</Tip>}
         <div className="flex items-end gap-2">
           <textarea
             ref={box}
@@ -222,6 +232,22 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
   )
 }
 
+/** Written out word by word, and then its card. A screen reader gets all of it at once, and nothing of the writing. */
+function Answer({ item, last, onChange }: { item: Extract<Item, { from: 'coach' }>; last: boolean; onChange: () => void }) {
+  const { t } = useTranslation()
+  const text = item.text || t('coach.hereItIs')
+  const { shown, done } = useWritten(text, item.since, last)
+  return (
+    <>
+      <Bubble>
+        <span className="sr-only select-none">{text}</span>
+        <span aria-hidden>{shown}</span>
+      </Bubble>
+      {item.card && done && <CoachCardView item={item} card={item.card} onChange={onChange} />}
+    </>
+  )
+}
+
 const Bubble = ({ children }: { children: ReactNode }) => <div className="w-fit max-w-[92%] whitespace-pre-line break-words rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2.5 text-[15px] leading-snug">{children}</div>
 
-const Note = ({ children }: { children: ReactNode }) => <p className="m-0 px-1 pb-2 text-[13px] text-warn-ink">{children}</p>
+const Tip = ({ children }: { children: ReactNode }) => <p className="m-0 px-1 pb-2 text-[13px] text-warn-ink">{children}</p>

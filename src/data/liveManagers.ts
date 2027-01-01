@@ -3,7 +3,7 @@ import type { ExternalTournamentVM } from './externals'
 import { done, must } from './live'
 import { toPlan, toRequest, type PlanRow, type RequestRow } from './livePlan'
 import { camel } from './liveTournaments'
-import type { Activation, LogEntry, ManagedTeam, ManagedTeamDetail, ManagedTournament, ManagedTournamentDetail, Manager, Stats, TournamentActivation, TournamentPayment } from './managers'
+import type { Activation, CoachChat, CoachRecord, CoachState, LogEntry, ManagedTeam, ManagedTeamDetail, ManagedTournament, ManagedTournamentDetail, Manager, Stats, TournamentActivation, TournamentPayment } from './managers'
 import { RefusedError } from './teams'
 import type { TournamentRequestVM } from './tournaments'
 
@@ -82,3 +82,12 @@ export const stopTournament = async (tournamentId: string, stopped: boolean, not
 export const saveExternalTournament = async ({ id, name, place, firstDay, lastDay, link, info }: ExternalTournamentVM, isNew: boolean) =>
   done(await supabase.rpc('save_external_tournament', { p_id: id, p_new: isNew, p_name: name, p_place: place, p_first_day: firstDay, p_last_day: lastDay, p_link: link ?? undefined, p_info: info }))
 export const removeExternalTournament = async (id: string) => done(await supabase.rpc('remove_external_tournament', { p_id: id }))
+
+// ---------- The Coach ----------
+
+export const getCoachRecord = async () => camel<CoachRecord>(must(await supabase.rpc('manager_coach')) as object)
+
+/** The latest conversations, or the ones from before a moment. */
+export const getCoachChats = async (before?: string) => (must(await supabase.rpc('manager_coach_chats', { p_before: before })) as unknown as object[]).map((chat) => camel<CoachChat>(chat))
+
+export const setCoachState = async (state: CoachState) => done(await supabase.rpc('set_coach_state', { p_state: state }))

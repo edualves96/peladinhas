@@ -1,10 +1,10 @@
 // The Coach: answers questions about the app and fills in cards, which the person then confirms in the app (docs/COACH.md).
 // The database says who's asking and sets the limits. Nothing here can write in a team or a tournament.
 //
-// What people write is never logged and never kept.
+// What people write never goes in the log. The database keeps it for 30 days, and only from whoever was told so.
 
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0'
-import { check, type CoachCard, costOf, describe, type Facts, MAX_CALLS, MAX_TOKENS, MODEL, makeTools, RESERVE, toMessages } from './cards.ts'
+import { check, type CoachCard, costOf, describe, type Facts, MAX_CALLS, MAX_TOKENS, MODEL, makeTools, RESERVE, toMessages, withoutIds } from './cards.ts'
 import { GUIDE } from './guide.ts'
 
 // On this computer this is scripts/pretend-claude.mjs.
@@ -27,6 +27,8 @@ const database = (name: string, args: Record<string, unknown>, headers: Record<s
     signal: AbortSignal.timeout(15_000),
   })
 
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
+
 /** The AI was asked not to, but a stray ** or # would show as it is. */
 const plain = (text: string) => text.replace(/\*\*|__|`/g, '').replace(/^#{1,4} +/gm, '').trim()
 
@@ -37,6 +39,13 @@ interface Answer {
   refused?: boolean
   /** In millionths of a dollar. */
   cost: number
+}
+
+/** What the Painel shows of a message. */
+interface Kept {
+  result: 'answered' | 'refused' | 'failed'
+  answer?: string
+  card?: CoachCard
 }
 
 /** Carries what was already spent when it fails, or null when it can't be known. */
@@ -132,9 +141,11 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const { said, team_id } = await request.json().catch(() => ({}))
+    const began = Date.now()
+    const { said, team_id, chat } = await request.json().catch(() => ({}))
     const messages = toMessages(said)
     if (!messages) return reply(400, { error: 'bad_message' })
+    const question: string = said.at(-1).text.trim()
 
     const known = await database('coach_context', { p_team_id: team_id ?? null }, { apikey: publicKey, authorization: login })
     const facts = await known.json()
@@ -145,20 +156,30 @@ Deno.serve(async (request) => {
     // The database's own answer ("coach_day_over", "coach_month_over"…): the app has the words for each.
     if (!started.ok) return reply(started.status, { error: open.message, code: open.code })
 
-    // Without a cost, what was set aside stays as spent: better to count too much than too little.
-    const settle = async (cost: number | null) => {
-      if (cost === null) return
-      const settled = await database('finish_coach_message', { p_id: open.id, p_cost: cost }, { apikey: secretKey }).catch((error: unknown) => error)
-      if (!(settled instanceof Response) || !settled.ok) console.error('finish_coach_message', settled instanceof Response ? settled.status : why(settled))
+    // Without a cost, what was set aside is what it cost: better to count too much than too little.
+    const finish = async (args: Record<string, unknown>) => {
+      const finished = await database('finish_coach_message', { p_id: open.id, ...args }, { apikey: secretKey }).catch((error: unknown) => error)
+      if (finished instanceof Response && finished.ok) return true
+      console.error('finish_coach_message', finished instanceof Response ? finished.status : why(finished))
+      return false
+    }
+    const settle = async (cost: number | null, { result, answer, card }: Kept) => {
+      const all = { p_cost: cost, p_chat: UUID.test(chat) ? chat : null, p_question: question, p_answer: answer ?? null, p_card: card ? withoutIds(card) : null, p_result: result }
+      // A strange letter that the database can't keep mustn't stop the cost from being written down.
+      if (!(await finish(all))) await finish({ p_cost: cost })
     }
 
+    const asked = Date.now()
     try {
       const answer = await ask(new Anthropic({ apiKey: key, baseURL: claudeUrl, maxRetries: 0 }), facts, messages)
-      await settle(answer.cost)
+      const answered = Date.now()
+      await settle(answer.cost, { result: answer.refused ? 'refused' : 'answered', answer: answer.text, card: answer.card })
+      // To know where the seconds go.
+      console.log(`coach took ${asked - began} ms to start, ${answered - asked} for the AI, ${Date.now() - answered} to finish`)
       return reply(200, { text: answer.text, card: answer.card ?? null, refused: answer.refused ?? false, left: open.left })
     } catch (error) {
       const failed = error instanceof Failed ? error : new Failed(null, error)
-      await settle(failed.cost)
+      await settle(failed.cost, { result: 'failed' })
       console.error('coach', why(failed.cause))
       return reply(502, { error: 'coach_unavailable' })
     }

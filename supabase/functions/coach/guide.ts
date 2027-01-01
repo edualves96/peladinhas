@@ -88,5 +88,6 @@ O capitão ou o admin, no «Início» ou na «Equipa», «Nova sondagem». De 2 
 - Avisos: em «Perfil», «Ligar notificações». No iPhone só funcionam com a app instalada.
 - Instalar no iPhone: no Safari, tocar em Partilhar e depois em «Adicionar ao ecrã principal». No Android e no computador: «Instalar app», ou o menu do browser.
 - Sem internet, a app mostra o que já tinha, e as respostas aos jogos seguem quando houver rede.
+- As conversas contigo ficam guardadas 30 dias na 5aside. Quem gere a app pode lê-las, sem ver o nome da pessoa. Também passam pela Anthropic, a empresa que faz a IA.
 - Apagar a conta ou pedir os dados: escrever para contacto@5aside.site.
 `

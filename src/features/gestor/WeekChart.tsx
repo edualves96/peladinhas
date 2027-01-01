@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { niceTop, type Stats } from '@/data/managers'
 import { planDay } from '@/features/plan/text'
@@ -103,12 +103,13 @@ export function WeekChart({ title, value, caption, weeks, series, format = count
 }
 
 /** A number on its own, when there are no weeks to show. */
-export function Figure({ title, value, caption }: { title: string; value: string; caption: string }) {
+export function Figure({ title, value, caption, children }: { title: string; value: string; caption: string; children?: ReactNode }) {
   return (
     <section aria-label={title} className="flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-3.5">
       <h3 className="m-0 text-sm font-semibold text-soft">{title}</h3>
       <div className="mt-1 font-display text-[34px] font-bold leading-none">{value}</div>
       <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{caption}</p>
+      {children}
     </section>
   )
 }
