@@ -1,6 +1,7 @@
 import { initials } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { done, me, must, pickTeam, secondsSince } from './live'
+import { GIVE_UP_AFTER_MS } from './outbox'
 import { byClosing, byMeName, SHOW_CLOSED_MS, type PollsApi, type PollVM, type VoterVM } from './polls'
 import { RefusedError, roleOf } from './teams'
 
@@ -79,7 +80,7 @@ export const livePolls: PollsApi = {
   async vote(pollId, optionId, tappedAt) {
     // The generated types don't know that an empty option is allowed: it takes the vote back.
     const vote = { p_poll_id: pollId, p_option_id: optionId as string, p_age_seconds: await secondsSince(tappedAt) }
-    const [counts] = must(await supabase.rpc('vote_poll', vote).abortSignal(AbortSignal.timeout(10_000)))
+    const [counts] = must(await supabase.rpc('vote_poll', vote).abortSignal(AbortSignal.timeout(GIVE_UP_AFTER_MS)))
     if (!counts) throw new Error('vote_poll returned nothing')
     return counts.option_id as string | null
   },

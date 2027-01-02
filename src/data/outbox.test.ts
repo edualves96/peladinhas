@@ -175,3 +175,158 @@ describe('votes in polls', () => {
     expect(outbox.refusal('ana', 'closed')).toBe('poll_closed')
   })
 })
+
+/**
+ * Like the real one (set_rsvp, vote_poll, claim_share): it dates an answer by when it arrives, less how long ago the
+ * app says it was tapped, and ignores one older than what it has. trips: how long each request takes to get there, and
+ * to come back. Without a way back, the answer is kept but the app never hears about it.
+ */
+function slowServer(trips: { there: number; back: number | null }[]) {
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  const server = {
+    kept: null as { status: GameVote['status']; at: number } | null,
+    arrived(status: GameVote['status'], at: number) {
+      if (!server.kept || server.kept.at <= at) server.kept = { status, at }
+    },
+    async send(v: GameVote): Promise<Answer> {
+      const age = Math.max(0, Date.now() - v.tappedAt)
+      const { there, back } = trips.shift() ?? { there: 50, back: 50 }
+      await wait(there)
+      server.arrived(v.status, Date.now() - age)
+      if (back === null) {
+        await wait(10_000 - there)
+        throw new DOMException('signal timed out', 'TimeoutError')
+      }
+      await wait(back)
+      return { status: server.kept!.status, late: false }
+    },
+  }
+  return server
+}
+
+describe('changing your mind quickly', () => {
+  it.each([
+    { gap: 0, there: 900, back: 50 },
+    { gap: 400, there: 900, back: 50 },
+    { gap: 400, there: 3000, back: 3000 },
+    { gap: 1200, there: 900, back: 900 },
+    { gap: 5000, there: 900, back: 50 },
+  ])('the last tap counts: $gap ms later, when the first takes $there ms to arrive and $back ms to come back', async ({ gap, there, back }) => {
+    const server = slowServer([{ there, back }, { there: 50, back: 50 }])
+    const { outbox, storage } = setup(server.send)
+    await outbox.start('ana')
+    void outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(gap)
+    void outbox.add(vote('g1', 'going'))
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(server.kept?.status).toBe('going')
+    expect(outbox.pending().size).toBe(0)
+    expect(storage.saved.size).toBe(0)
+  })
+
+  it('the last of three taps counts too', async () => {
+    const server = slowServer([{ there: 900, back: 50 }, { there: 700, back: 50 }, { there: 20, back: 20 }])
+    const { outbox } = setup(server.send)
+    await outbox.start('ana')
+    void outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(300)
+    void outbox.add(vote('g1', 'not_going'))
+    await vi.advanceTimersByTimeAsync(750)
+    void outbox.add(vote('g1', 'going'))
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(server.kept?.status).toBe('going')
+  })
+
+  it('the last tap counts when the first got there but the app never heard back', async () => {
+    const server = slowServer([{ there: 4000, back: null }])
+    const { outbox } = setup(server.send)
+    await outbox.start('ana')
+    void outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(400)
+    void outbox.add(vote('g1', 'going'))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(server.kept?.status).toBe('going')
+  })
+
+  it('the last tap counts when the app closes before sending it', async () => {
+    const storage = memory()
+    const server = slowServer([{ there: 900, back: 50 }])
+    let open = true
+    const before = setup((v) => (open ? server.send(v) : noSignal()), storage)
+    await before.outbox.start('ana')
+    void before.outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(400)
+    void before.outbox.add(vote('g1', 'going'))
+    open = false
+    await vi.advanceTimersByTimeAsync(1000)
+    before.outbox.stop()
+
+    const after = setup(server.send, storage)
+    void after.outbox.start('ana')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(server.kept?.status).toBe('going')
+  })
+
+  it('the last tap counts when the app is closed with the first still on its way', async () => {
+    const storage = memory()
+    const server = slowServer([{ there: 4000, back: 3_600_000 }])
+    const before = setup(server.send, storage)
+    await before.outbox.start('ana')
+    void before.outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(400)
+    void before.outbox.add(vote('g1', 'going'))
+    await vi.advanceTimersByTimeAsync(5600)
+    before.outbox.stop()
+    expect(server.kept?.status).toBe('maybe')
+
+    const after = setup(server.send, storage)
+    void after.outbox.start('ana')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(server.kept?.status).toBe('going')
+    expect(storage.saved.size).toBe(0)
+  })
+
+  it('a phone locked halfway for hours leaves what was answered meanwhile on another one', async () => {
+    const server = slowServer([{ there: 900, back: 3 * 3_600_000 }])
+    const { outbox, sent } = setup(server.send)
+    await outbox.start('ana')
+    void outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(400)
+    void outbox.add(vote('g1', 'going'))
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    server.arrived('not_going', Date.now())
+    await vi.advanceTimersByTimeAsync(3 * 3_600_000)
+    expect(sent).toHaveLength(2)
+    expect(server.kept?.status).toBe('not_going')
+  })
+
+  it('the time shown is still the time of the tap', async () => {
+    const { outbox } = setup(() => new Promise(() => undefined))
+    await outbox.start('ana')
+    void outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(400)
+    const tappedAt = Date.now()
+    void outbox.add(vote('g1', 'going'))
+    expect(outbox.pending().get('ana:g1')).toMatchObject({ status: 'going', tappedAt })
+  })
+
+  it("doesn't make an old answer look new: what was tapped later on another phone stays", async () => {
+    const server = slowServer([{ there: 900, back: 50 }])
+    let signal = true
+    const { outbox, sent } = setup((v) => (signal ? server.send(v) : noSignal()))
+    await outbox.start('ana')
+    void outbox.add(vote('g1', 'maybe'))
+    await vi.advanceTimersByTimeAsync(400)
+    void outbox.add(vote('g1', 'going'))
+    signal = false
+    await vi.advanceTimersByTimeAsync(60_000)
+    // Ten minutes later they answer on the computer, and only then does the phone get signal.
+    await vi.advanceTimersByTimeAsync(600_000)
+    server.arrived('not_going', Date.now())
+    await vi.advanceTimersByTimeAsync(60_000)
+    signal = true
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(sent).toHaveLength(2)
+    expect(server.kept?.status).toBe('not_going')
+  })
+})
