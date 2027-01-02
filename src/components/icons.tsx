@@ -93,12 +93,6 @@ export const IconPin = (p: IconProps) => (
     <circle cx="12" cy="10" r="2.3" />
   </Icon>
 )
-export const IconClock = (p: IconProps) => (
-  <Icon size={17} {...p}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
-  </Icon>
-)
 export const IconEuro = (p: IconProps) => (
   <Icon size={17} {...p}>
     <path d="M17 7.2A6.5 6.5 0 1 0 17 16.8" />
@@ -109,22 +103,6 @@ export const IconSearch = (p: IconProps) => (
   <Icon size={19} {...p}>
     <circle cx="11" cy="11" r="6.5" />
     <path d="m20 20-4.2-4.2" />
-  </Icon>
-)
-export const IconScale = (p: IconProps) => (
-  <Icon size={20} {...p}>
-    <path d="M12 4v16M5 20h14M6 7h12" />
-    <path d="M6 7l-3 6a3 3 0 0 0 6 0zM18 7l-3 6a3 3 0 0 0 6 0z" />
-  </Icon>
-)
-export const IconShuffle = (p: IconProps) => (
-  <Icon size={19} {...p}>
-    <path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.5 0 2.5-1.3 3.4-3M16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />
-  </Icon>
-)
-export const IconCheck = (p: IconProps) => (
-  <Icon size={14} strokeWidth={2.6} {...p}>
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Icon>
 )
 export const IconPlus = (p: IconProps) => (

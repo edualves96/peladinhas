@@ -79,6 +79,8 @@ export default defineConfig(({ mode }) => {
     test: {
       // As on GitHub, where there's no .env.local. Without this, a test that needs the server passes here and fails there.
       env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
+      // Tests see every stylesheet as empty, but src/design.test.ts checks the colours in this one.
+      css: { include: [/src\/styles\.css/] },
     },
   }
 })

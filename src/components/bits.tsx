@@ -73,18 +73,6 @@ export function RowDay({ top, day }: { top: string; day: number | string }) {
 /** What a row still asks of who's reading it. */
 export const Todo = ({ children }: { children: ReactNode }) => <span className="font-semibold text-warn">{children}</span>
 
-export function Avatar({ initials, size = 32, highlight = false }: { initials: string; size?: number; highlight?: boolean }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-line font-bold text-soft ${highlight ? 'border-2 border-accent' : ''}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
-      aria-hidden="true"
-    >
-      {initials}
-    </span>
-  )
-}
-
 /** A row of small bars: filled ones in lime. */
 export function SlotsBar({ filled, total, className = '' }: { filled: number; total: number; className?: string }) {
   return (
