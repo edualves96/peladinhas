@@ -71,7 +71,6 @@
     "manualSteps": "No Chrome ou no Edge, usa o ícone de instalar na barra de endereço (ou o menu ⋮ › Instalar). No Safari do Mac: Ficheiro › Adicionar ao Dock. O Firefox não instala apps."
   },
   "notFound": {
-    "title": "Página não encontrada",
     "back": "Voltar ao início"
   },
   "demo": {
@@ -1120,7 +1119,6 @@
     "title": "Painel",
     "enter": "Painel de gestão",
     "enterText": "Números, equipas e planos",
-    "loading": "A abrir o painel…",
     "failed": "O painel não abriu.",
     "nav": {
       "label": "Painel",
@@ -1141,11 +1139,8 @@
     "askedOn": "{{name}}, {{when}}",
     "plans": "Planos",
     "groups": {
-      "teams": "Equipas e pessoas",
       "use": "Uso",
-      "tournaments": "Torneios",
-      "alerts": "Avisos",
-      "money": "Dinheiro"
+      "rest": "Todos os números"
     },
     "metric": {
       "teams": "Equipas novas",
@@ -1618,7 +1613,8 @@
       "orWrite": "Se o jogo já acabou, escreve logo o resultado, sem o começar.",
       "endText": "Quando o jogo acabar, escreve aqui como ficou. Guardar termina o jogo.",
       "end": "Terminar jogo e guardar",
-      "endEarly": "O jogo ainda não chegou à 2.ª parte. Terminar na mesma?"
+      "endEarly": "Terminar já o jogo? Ainda não chegou à 2.ª parte.",
+      "endNow": "Terminar jogo"
     },
     "toPlay": "Por jogar",
     "results": "Resultados",
@@ -1929,7 +1925,8 @@
       "open": "Ver em {{site}}",
       "edit": "Mudar",
       "editOne": "Mudar {{name}}"
-    }
+    },
+    "inviteOne": "Convidar {{team}}"
   },
   "coach": {
     "name": "The Coach",

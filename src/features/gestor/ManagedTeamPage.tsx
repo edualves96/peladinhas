@@ -1,9 +1,11 @@
 import { Link, Navigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppFrame, BackIcon, backLinkClass, LoadingScreen, Notice, PageHeader, Panel, SectionTitle } from '@/components/bits'
+import { ask } from '@/components/ask'
+import { AppFrame, BackIcon, backLinkClass, List, Loading, Notice, PageHeader, Panel, Section, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { ErrorText, SecondaryButton, TextInput } from '@/components/ui'
+import { Field, focusWrong } from '@/components/fields'
+import { DangerButton, quietLinkClass, SecondaryButton, TextInput, textLinkClass } from '@/components/ui'
 import { dismissRequest, endPlan, refundByHand } from '@/data/liveManagers'
 import type { ManagedTeam, ManagedTeamDetail } from '@/data/managers'
 import { addDays, EXTRA_DAYS, planState, type PlanPaymentVM, type TeamPlanVM } from '@/data/plan'
@@ -41,28 +43,27 @@ export function ManagedTeamPage({ teamId }: { teamId: string }) {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-5xl lg:pt-4">
         <PageHeader title={team?.plan.team.name ?? ''} back={back} />
         {!team ? (
-          <LoadingScreen query={query} />
+          <main className="px-4">
+            <Loading query={query} />
+          </main>
         ) : (
-          <main className="grid flex-1 content-start gap-3.5 px-4 pb-6 pt-1 lg:grid-cols-2 lg:items-start">
+          <main className="grid flex-1 content-start gap-4 px-4 pb-6 pt-1 lg:grid-cols-2 lg:items-start">
             {!team.launched && (
               <div className="lg:col-span-2">
                 <OffNotice launchDay={team.plan.launchDay} />
               </div>
             )}
             {/* Two columns on a computer. On a phone just one, with the past at the end. */}
-            <div className="flex min-w-0 flex-col gap-3.5 max-lg:contents">
+            <div className="flex min-w-0 flex-col gap-4 max-lg:contents">
               <About team={team} />
               {!!team.plan.payments?.length && <Payments plan={team.plan} payments={team.plan.payments} onDone={onDone} />}
-              <Panel aria-labelledby="registo" className="!gap-0 max-lg:order-1">
-                <SectionTitle id="registo" className="pb-1">
-                  {t('gestor.log')}
-                </SectionTitle>
+              <Section title={t('gestor.log')} className="max-lg:order-1">
                 <LogList entries={team.log} />
-              </Panel>
+              </Section>
             </div>
-            <div className="flex min-w-0 flex-col gap-3.5 max-lg:contents">
+            <div className="flex min-w-0 flex-col gap-4 max-lg:contents">
               {(outcome.text || outcome.error || team.request) && (
-                <div className="flex flex-col gap-3.5 max-lg:order-first">
+                <div className="flex flex-col gap-4 max-lg:order-first">
                   {outcome.text && <Notice>{outcome.text}</Notice>}
                   <ErrorNotice error={outcome.error ?? null} />
                   {team.request && <Asked team={team} />}
@@ -85,14 +86,14 @@ function About({ team: { plan, city, createdAt, admin } }: { team: ManagedTeamDe
   const subject = encodeURIComponent(t('gestor.subject', { team: plan.team.name }))
   return (
     <section>
-      <h2 className={`m-0 font-display text-xl font-bold leading-none ${warn ? 'text-warn' : ''}`}>{managedTitle(t, plan)}</h2>
-      <p className="m-0 mt-2 text-sm text-soft">
+      <h2 className={`m-0 font-display text-lg font-bold ${warn ? 'text-warn' : ''}`}>{managedTitle(t, plan)}</h2>
+      <p className="m-0 mt-1 text-sm text-muted">
         {[t('gestor.members', { members: plan.members, places: plan.places }), city, t('gestor.since', { day: planDay(dateValue(createdAt)) })].filter(Boolean).join(' · ')}
       </p>
       <p className="m-0 mt-2 text-sm">
         {t('gestor.adminLabel')}: <strong>{admin.name}</strong>
       </p>
-      <a href={`mailto:${admin.email}?subject=${subject}`} className="inline-flex min-h-11 items-center break-all text-sm font-semibold text-accent hover:text-accent-hover">
+      <a href={`mailto:${admin.email}?subject=${subject}`} className={`${textLinkClass} break-all`}>
         {t('gestor.writeTo', { email: admin.email })}
       </a>
     </section>
@@ -102,31 +103,25 @@ function About({ team: { plan, city, createdAt, admin } }: { team: ManagedTeamDe
 function Asked({ team: { plan, admin, request } }: { team: ManagedTeam }) {
   const { t } = useTranslation()
   const dismiss = useGestorAction(dismissRequest)
+  async function askToDismiss() {
+    if (await ask(t('gestor.dismissConfirm', { team: plan.team.name }), t('gestor.dismiss'), { danger: false })) dismiss.mutate(request!.id)
+  }
   return (
-    <section aria-labelledby="pedido" className="flex flex-col gap-2 rounded-xl border border-accent bg-surface p-3.5">
+    <Panel aria-labelledby="pedido" className="gap-2!">
       <div>
-        <h2 id="pedido" className="m-0 text-base font-bold">
-          {t('gestor.asks', { what: planText(t, request!), amount: euros(request!.cents) })}
-        </h2>
-        <p className="m-0 mt-0.5 text-xs text-muted">{t('gestor.askedOn', { name: admin.name, when: relativeDay(request!.askedAt) })}</p>
+        <SectionTitle id="pedido">{t('gestor.asks', { what: planText(t, request!), amount: euros(request!.cents) })}</SectionTitle>
+        <p className="m-0 mt-0.5 text-sm text-muted">{t('gestor.askedOn', { name: admin.name, when: relativeDay(request!.askedAt) })}</p>
       </div>
       <ErrorNotice error={dismiss.error} />
-      <button
-        type="button"
-        disabled={dismiss.isPending}
-        onClick={() => window.confirm(t('gestor.dismissConfirm', { team: plan.team.name })) && dismiss.mutate(request!.id)}
-        className="h-11 self-start text-sm font-semibold text-muted hover:text-ink disabled:opacity-50"
-      >
+      <button type="button" disabled={dismiss.isPending} onClick={() => void askToDismiss()} className={`${quietLinkClass} -mb-2 self-start`}>
         {t('gestor.dismiss')}
       </button>
-    </section>
+    </Panel>
   )
 }
 
 /** The same as private.end_plan(): days still to come, being free for good, or months waiting for the launch. */
 const canEnd = (plan: TeamPlanVM) => plan.free || (plan.on ? !!plan.lastDay && plan.lastDay > dateValue(new Date()) : plan.packMonths !== null)
-
-const smallButton = 'inline-flex h-11 items-center self-start text-sm font-semibold text-accent hover:text-accent-hover'
 
 function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; onDone: (outcome: Outcome) => void }) {
   const { t } = useTranslation()
@@ -135,9 +130,9 @@ function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; on
   const end = useGestorAction((text: string) => endPlan(plan.team.id, text))
   if (!open) {
     return (
-      <SecondaryButton type="button" onClick={() => setOpen(true)} className="!text-danger">
+      <DangerButton type="button" onClick={() => setOpen(true)}>
         {t('gestor.end')}
-      </SecondaryButton>
+      </DangerButton>
     )
   }
   function submit(event: FormEvent) {
@@ -148,22 +143,19 @@ function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; on
   return (
     <Panel aria-labelledby="desativar">
       <SectionTitle id="desativar">{t('gestor.endTitle')}</SectionTitle>
-      <p className="m-0 text-sm leading-relaxed text-soft">
+      <p className="m-0 text-sm text-muted">
         {launched ? t('gestor.endText', { day: lastWorking }) : t('gestor.endOffText')} {!plan.free && t('gestor.endMoney')}
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('gestor.note')}
-          <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoComplete="off" />
-        </label>
+        <Field label={t('gestor.note')}>{() => <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoComplete="off" />}</Field>
         <ErrorNotice error={refused(end.error) ? null : end.error} />
         <div className="flex gap-2">
           <SecondaryButton type="button" onClick={() => setOpen(false)}>
             {t('gestor.cancel')}
           </SecondaryButton>
-          <SecondaryButton type="submit" disabled={end.isPending} className="!border-danger !text-danger">
+          <DangerButton type="submit" disabled={end.isPending}>
             {t(end.isPending ? 'gestor.ending' : 'gestor.end')}
-          </SecondaryButton>
+          </DangerButton>
         </div>
       </form>
     </Panel>
@@ -174,20 +166,17 @@ function Payments({ plan, payments, onDone }: { plan: TeamPlanVM; payments: Plan
   const { t } = useTranslation()
   const [refunding, setRefunding] = useState<string | null>(null)
   return (
-    <Panel aria-labelledby="teve" className="!gap-0 max-lg:order-1">
-      <SectionTitle id="teve" className="pb-1.5">
-        {t('gestor.payments')}
-      </SectionTitle>
-      <ul className="m-0 flex list-none flex-col p-0">
+    <Section title={t('gestor.payments')} className="max-lg:order-1">
+      <List as="ul">
         {payments.map((p) => (
-          <li key={p.id} className="border-t border-line py-2.5">
+          <li key={p.id} className="px-3.5 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold">{planText(t, p)}</div>
-                <div className="mt-0.5 break-words text-xs text-muted">{t(p.byHand ? 'gestor.byHand' : 'gestor.byStripe', { day: planDay(dateValue(p.paidAt)), name: p.payer })}</div>
+                <div className="text-base font-semibold">{planText(t, p)}</div>
+                <div className="mt-0.5 break-words text-sm text-muted">{t(p.byHand ? 'gestor.byHand' : 'gestor.byStripe', { day: planDay(dateValue(p.paidAt)), name: p.payer })}</div>
                 <PaymentDays plan={plan} payment={p} />
               </div>
-              <span className="shrink-0 text-sm font-semibold">{p.cents === 0 ? t('plan.offer') : euros(p.cents)}</span>
+              <span className="shrink-0 text-base font-semibold">{p.cents === 0 ? t('plan.offer') : euros(p.cents)}</span>
             </div>
             {/* Stripe's are given back in Stripe. */}
             {p.byHand &&
@@ -195,14 +184,14 @@ function Payments({ plan, payments, onDone }: { plan: TeamPlanVM; payments: Plan
               (refunding === p.id ? (
                 <Refund payment={p} onCancel={() => setRefunding(null)} onDone={onDone} />
               ) : (
-                <button type="button" onClick={() => setRefunding(p.id)} className={smallButton}>
+                <button type="button" onClick={() => setRefunding(p.id)} className={`${textLinkClass} -mb-2`}>
                   {t(p.cents === 0 ? 'gestor.undo' : 'gestor.refund')}
                 </button>
               ))}
           </li>
         ))}
-      </ul>
-    </Panel>
+      </List>
+    </Section>
   )
 }
 
@@ -214,27 +203,24 @@ function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCance
   const [bad, setBad] = useState(false)
   const refund = useGestorAction((cents: number) => refundByHand(payment.id, cents, note))
   const offer = payment.cents === 0
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const cents = offer ? 0 : parseEuros(amount)
     const wrong = cents === null || cents > payment.cents || (cents === 0 && !offer)
     setBad(wrong)
-    if (!wrong) refund.mutate(cents, { onSuccess: () => onDone({ text: t('gestor.activatedOff') }), onError: (error) => refused(error) && onDone({ error }) })
+    if (wrong) focusWrong(event.currentTarget)
+    else refund.mutate(cents, { onSuccess: () => onDone({ text: t('gestor.activatedOff') }), onError: (error) => refused(error) && onDone({ error }) })
   }
   return (
-    <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 rounded-xl bg-surface-2 p-3">
-      <p className="m-0 text-sm leading-snug text-soft">{t(offer ? 'gestor.undoText' : 'gestor.refundText')}</p>
+    <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 border-t border-line pt-3">
+      <p className="m-0 text-sm text-muted">{t(offer ? 'gestor.undoText' : 'gestor.refundText')}</p>
       {!offer && (
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('gestor.refundAmount')}
-          <TextInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoComplete="off" />
-        </label>
+        <Field label={t('gestor.refundAmount')} error={bad && t('gestor.refundBad', { amount: euros(payment.cents) })}>
+          {(input) => <TextInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoComplete="off" {...input} />}
+        </Field>
       )}
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-        {t('gestor.note')}
-        <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoComplete="off" />
-      </label>
-      {bad ? <ErrorText>{t('gestor.refundBad', { amount: euros(payment.cents) })}</ErrorText> : <ErrorNotice error={refused(refund.error) ? null : refund.error} />}
+      <Field label={t('gestor.note')}>{() => <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} autoComplete="off" />}</Field>
+      <ErrorNotice error={refused(refund.error) ? null : refund.error} />
       <div className="flex gap-2">
         <SecondaryButton type="button" onClick={onCancel}>
           {t('gestor.cancel')}

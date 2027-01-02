@@ -356,23 +356,27 @@ export function GoneScreen({ what }: { what: Gone }) {
   )
 }
 
-/**
- * While a screen's data loads: its shape, in a `tab` or below one. When the answer is no, says that what it's about is `gone`,
- * or goes to Início when that says nothing (no longer in the team). When the data couldn't be fetched, says so and offers to
- * try again.
- */
-export function LoadingScreen({ query, gone, tab = false }: { query?: QueryState; gone?: Gone; tab?: boolean }) {
+/** The same inside a screen that's already there: what's still to come, or why it didn't. */
+export function Loading({ query }: { query?: QueryState }) {
   const { t } = useTranslation()
-  if (query?.isError && query.error instanceof RefusedError) return gone ? <GoneScreen what={gone} /> : <Navigate to="/" replace />
-  const content = query?.isError ? (
+  if (!query?.isError) return <Bones label={t('app.loading')} />
+  return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
       <p className="m-0 max-w-xs text-soft">{t('app.loadError')}</p>
       <SecondaryButton type="button" onClick={() => void query.refetch()} className="!w-auto !px-6">
         {t('profile.retry')}
       </SecondaryButton>
     </div>
-  ) : (
-    <Bones label={t('app.loading')} />
   )
+}
+
+/**
+ * While a screen's data loads: its shape, in a `tab` or below one. When the answer is no, says that what it's about is `gone`,
+ * or goes to Início when that says nothing (no longer in the team). When the data couldn't be fetched, says so and offers to
+ * try again.
+ */
+export function LoadingScreen({ query, gone, tab = false }: { query?: QueryState; gone?: Gone; tab?: boolean }) {
+  if (query?.isError && query.error instanceof RefusedError) return gone ? <GoneScreen what={gone} /> : <Navigate to="/" replace />
+  const content = <Loading query={query} />
   return tab ? <TabScreen header={<div className="h-14" />}>{content}</TabScreen> : <DetailScreen header={<div className="h-14" />}>{content}</DetailScreen>
 }

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Panel, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
+import { Field, focusWrong } from '@/components/fields'
+import { PrimaryButton, TextInput } from '@/components/ui'
 import { activatePlan } from '@/data/liveManagers'
 import type { ManagedTeamDetail } from '@/data/managers'
 import { MAX_PACKS, newMonths, planCents } from '@/data/plan'
@@ -37,11 +38,11 @@ export function ActivateForm({ team: { plan, request, launched }, onDone }: { te
   const price = what === 'free' ? 0 : planCents(what === 'months' ? months : 0, chosenPacks, plan.packMonths ?? 0)
   const cents = amount === null ? price : parseEuros(amount)
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const bad = cents === null || cents > MAX_CENTS
     setBadAmount(bad)
-    if (bad) return
+    if (bad) return focusWrong(event.currentTarget)
     activate.mutate(
       { id, teamId: plan.team.id, months: what === 'months' ? months : 0, packs: chosenPacks, free: what === 'free', cents, note, requestId: request?.id ?? null },
       {
@@ -80,29 +81,30 @@ export function ActivateForm({ team: { plan, request, launched }, onDone }: { te
                 : t('plan.covers', { from: planDay(period.from), to: planDay(period.to) })}
         </p>
         {what !== 'free' && (
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-            {t('gestor.received')}
-            <span className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted">€</span>
-              <TextInput
-                inputMode="decimal"
-                autoComplete="off"
-                value={amount ?? eurosText(price)}
-                onChange={(e) => {
-                  setAmount(e.target.value)
-                  setBadAmount(false)
-                }}
-                className="pl-8"
-              />
-            </span>
-            <span className="text-xs font-normal text-muted">{t('gestor.receivedText', { amount: euros(price) })}</span>
-          </label>
+          <div className="flex flex-col gap-3">
+            <Field label={t('gestor.received')} error={badAmount && t('gestor.badAmount')}>
+              {(input) => (
+                <span className="relative">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-normal text-muted">€</span>
+                  <TextInput
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={amount ?? eurosText(price)}
+                    onChange={(e) => {
+                      setAmount(e.target.value)
+                      setBadAmount(false)
+                    }}
+                    className="pl-8"
+                    {...input}
+                  />
+                </span>
+              )}
+            </Field>
+            <p className="m-0 -mt-1 text-sm text-muted">{t('gestor.receivedText', { amount: euros(price) })}</p>
+          </div>
         )}
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('gestor.note')}
-          <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t('gestor.noteExample')} autoComplete="off" />
-        </label>
-        {badAmount ? <ErrorText>{t('gestor.badAmount')}</ErrorText> : <ErrorNotice error={refused(activate.error) ? null : activate.error} />}
+        <Field label={t('gestor.note')}>{() => <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t('gestor.noteExample')} autoComplete="off" />}</Field>
+        <ErrorNotice error={refused(activate.error) ? null : activate.error} />
         <PrimaryButton type="submit" disabled={activate.isPending}>
           {activate.isPending ? t('gestor.activating') : t(plan.free ? 'gestor.savePlaces' : 'gestor.activate')}
         </PrimaryButton>

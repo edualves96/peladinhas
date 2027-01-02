@@ -5,9 +5,9 @@ import { useOnline } from '@/lib/useOnline'
 
 /**
  * A part of the app whose code isn't kept on the device, such as the map: it's downloaded when it opens. This is
- * what shows while it's coming, or when it doesn't. `children` gets a function to call if it breaks later on.
+ * what shows while it's coming (words, or the shape of the screen), or when it doesn't. `children` gets a function to call if it breaks later on.
  */
-export function LazyPart({ loading, failed: failedText, children }: { loading: string; failed: string; children: (onFail: () => void) => ReactNode }) {
+export function LazyPart({ loading, failed: failedText, children }: { loading: ReactNode; failed: string; children: (onFail: () => void) => ReactNode }) {
   const { t } = useTranslation()
   const online = useOnline()
   const [failed, setFailed] = useState(false)
@@ -16,7 +16,7 @@ export function LazyPart({ loading, failed: failedText, children }: { loading: s
     <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-soft" role="status">
       {text}
       {retry && (
-        <SecondaryButton type="button" onClick={() => void reload()} className="!w-auto">
+        <SecondaryButton type="button" onClick={() => void reload()} className="w-auto!">
           {t('profile.retry')}
         </SecondaryButton>
       )}
@@ -25,7 +25,7 @@ export function LazyPart({ loading, failed: failedText, children }: { loading: s
   if (failed) return message(online ? failedText : t('offline.needed'), online)
   return (
     <Catch onFail={onFail}>
-      <Suspense fallback={message(loading)}>{children(onFail)}</Suspense>
+      <Suspense fallback={typeof loading === 'string' ? message(loading) : loading}>{children(onFail)}</Suspense>
     </Catch>
   )
 }

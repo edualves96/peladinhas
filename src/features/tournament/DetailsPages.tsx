@@ -1,17 +1,19 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ask } from '@/components/ask'
 import { BackIcon, backLinkClass, DetailScreen, Notice, PageHeader } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
+import { Field, focusWrong, useField, useFormError } from '@/components/fields'
+import { DangerButton, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { cancelTournament, createTournament, deleteTournament, updateTournament } from '@/data/liveTournaments'
 import { FORMATS, hasBegun, isOpenTournament, type MyTournamentVM, type TournamentDetails, type TournamentFormat } from '@/data/tournaments'
 import { addDays } from '@/data/plan'
 import { dateValue } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { useMyTournaments, useTournamentAction } from './hooks'
-import { fieldLabel, NeedsOnline, OwnerScreen, Tick } from './OwnerScreen'
+import { NeedsOnline, OwnerScreen, Tick } from './OwnerScreen'
 
 /** "Todos contra todos", "Eliminatórias" or "Grupos", with what the chosen one means. */
 export function FormatChoice({ value, onChange }: { value: TournamentFormat; onChange: (format: TournamentFormat) => void }) {
@@ -19,7 +21,7 @@ export function FormatChoice({ value, onChange }: { value: TournamentFormat; onC
   return (
     <div>
       <Choice label={t('tournament.format')} value={value} onChange={onChange} options={FORMATS.map((f) => ({ value: f, label: t(`tournament.formatShort.${f}`) }))} />
-      <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{t(`tournament.formatText.${value}`)}</p>
+      <p className="m-0 mt-2 text-sm text-muted">{t(`tournament.formatText.${value}`)}</p>
     </div>
   )
 }
@@ -29,40 +31,39 @@ function DetailsForm({ start, fixedDay = false, busy, error, button, onSubmit, c
   const { t } = useTranslation()
   const online = useOnline()
   const [details, setDetails] = useState(start)
-  const [problem, setProblem] = useState<string | null>(null)
+  const wrong = useFormError<'name' | 'venue' | 'day'>()
   const today = dateValue(new Date())
   const set = (change: Partial<TournamentDetails>) => setDetails({ ...details, ...change })
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (details.name.trim().length < 3) return setProblem(t('tournament.errorName'))
-    if (details.venue.trim().length < 2) return setProblem(t('gameForm.errorVenue'))
-    if (!details.startsOn) return setProblem(t('tournament.errorDay'))
-    setProblem(null)
+    const form = event.currentTarget
+    if (details.name.trim().length < 3) return wrong.refuse(form, 'name', t('tournament.errorName'))
+    if (details.venue.trim().length < 2) return wrong.refuse(form, 'venue', t('gameForm.errorVenue'))
+    if (!details.startsOn) return wrong.refuse(form, 'day', t('tournament.errorDay'))
+    wrong.clear()
+    // Something further down may still be missing.
+    focusWrong(form)
     onSubmit(details)
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <label className={fieldLabel}>
-        {t('tournament.name')}
-        <TextInput value={details.name} onChange={(e) => set({ name: e.target.value })} placeholder={t('tournament.nameExample')} maxLength={60} autoComplete="off" />
-      </label>
-      <label className={fieldLabel}>
-        {t('tournament.venue')}
-        <TextInput value={details.venue} onChange={(e) => set({ venue: e.target.value })} placeholder={t('tournament.venueExample')} maxLength={80} autoComplete="off" />
-      </label>
-      <label className={fieldLabel}>
-        {t('gameForm.address')}
-        <TextInput value={details.address} onChange={(e) => set({ address: e.target.value })} placeholder={t('gameForm.addressPlaceholder')} maxLength={120} autoComplete="off" />
-      </label>
-      <label className={fieldLabel}>
-        {t('tournament.firstDay')}
-        <TextInput type="date" value={details.startsOn} disabled={fixedDay} min={start.startsOn && start.startsOn < today ? start.startsOn : today} max={addDays(today, 366)} onChange={(e) => set({ startsOn: e.target.value })} className="[color-scheme:dark] disabled:opacity-60" />
-        {fixedDay && <span className="text-xs font-normal text-muted">{t('tournament.dayFixed')}</span>}
-      </label>
+      <Field label={t('tournament.name')} error={wrong.of('name')}>
+        {(input) => <TextInput value={details.name} onChange={(e) => set({ name: e.target.value })} placeholder={t('tournament.nameExample')} maxLength={60} autoComplete="off" {...input} />}
+      </Field>
+      <Field label={t('tournament.venue')} error={wrong.of('venue')}>
+        {(input) => <TextInput value={details.venue} onChange={(e) => set({ venue: e.target.value })} placeholder={t('tournament.venueExample')} maxLength={80} autoComplete="off" {...input} />}
+      </Field>
+      <Field label={t('gameForm.address')}>{() => <TextInput value={details.address} onChange={(e) => set({ address: e.target.value })} placeholder={t('gameForm.addressPlaceholder')} maxLength={120} autoComplete="off" />}</Field>
+      <div className="flex flex-col gap-2">
+        <Field label={t('tournament.firstDay')} error={wrong.of('day')}>
+          {(input) => <TextInput type="date" value={details.startsOn} disabled={fixedDay} min={start.startsOn && start.startsOn < today ? start.startsOn : today} max={addDays(today, 366)} onChange={(e) => set({ startsOn: e.target.value })} className="[color-scheme:dark] disabled:opacity-60" {...input} />}
+        </Field>
+        {fixedDay && <p className="m-0 text-sm text-muted">{t('tournament.dayFixed')}</p>}
+      </div>
       {children}
-      {problem ? <ErrorText>{problem}</ErrorText> : <ErrorNotice error={error} />}
+      <ErrorNotice error={error} />
       <NeedsOnline />
       <PrimaryButton type="submit" disabled={busy || !online}>
         {button}
@@ -85,6 +86,8 @@ export function NewTournamentPage() {
   const [chosen, setListed] = useState<boolean | null>(null)
   const listed = chosen ?? minors === 'no'
   const create = useTournamentAction(createTournament)
+  const minorsField = useField(minorsMissing && t('tournament.minorsMissing'))
+  const adultField = useField(missing && t('tournament.adultMissing'))
   // Asked once: the database remembers it from the first one.
   const saidSo = !!useMyTournaments().data?.some((x) => x.mine)
   const back = (
@@ -94,7 +97,7 @@ export function NewTournamentPage() {
   )
   return (
     <DetailScreen header={<PageHeader title={t('tournament.create')} back={back} />}>
-      <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.newText')}</p>
+      <p className="m-0 -mt-3 text-base text-muted">{t('tournament.newText')}</p>
       <DetailsForm
         start={{ name: '', venue: '', address: '', startsOn: '' }}
         busy={create.isPending}
@@ -108,7 +111,7 @@ export function NewTournamentPage() {
         }}
       >
         <FormatChoice value={format} onChange={setFormat} />
-        <div>
+        <div tabIndex={-1} className="outline-none" {...minorsField.input}>
           <Choice
             label={t('tournament.minors')}
             value={minors}
@@ -122,11 +125,11 @@ export function NewTournamentPage() {
               { value: 'unsure', label: t('tournament.minorsUnsure') },
             ]}
           />
-          <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{t('tournament.minorsText')}</p>
-          {minorsMissing && <ErrorText>{t('tournament.minorsMissing')}</ErrorText>}
+          <p className="m-0 mt-2 text-sm text-muted">{t('tournament.minorsText')}</p>
+          {minorsField.error && <div className="mt-2">{minorsField.error}</div>}
         </div>
         <Tick checked={listed} onChange={setListed}>
-          <span className="font-semibold">{t('tournament.list.show')}</span>
+          {t('tournament.list.show')}
           <span className="mt-0.5 block text-sm text-muted">
             {t('tournament.list.showText')} {t('tournament.list.showMinors')}
           </span>
@@ -135,6 +138,7 @@ export function NewTournamentPage() {
           <div>
             <Tick
               checked={adult}
+              input={adultField.input}
               onChange={(on) => {
                 setAdult(on)
                 setMissing(false)
@@ -142,7 +146,7 @@ export function NewTournamentPage() {
             >
               {t('tournament.adult')}
             </Tick>
-            {missing && <ErrorText>{t('tournament.adultMissing')}</ErrorText>}
+            {adultField.error}
           </div>
         )}
       </DetailsForm>
@@ -174,6 +178,12 @@ function Edit({ tournament }: { tournament: MyTournamentVM }) {
   })
   const goBack = () => void navigate({ to: '/torneios/$id', params: { id }, replace: true })
   const cancelled = state === 'cancelled'
+  async function askToCancel() {
+    if (await ask(t('tournament.cancelConfirm'), t('tournament.cancel'))) cancel.mutate(true, { onSuccess: goBack })
+  }
+  async function askToDelete() {
+    if (await ask(t('tournament.deleteConfirm', { name }), t('tournament.delete'))) remove.mutate(undefined)
+  }
   return (
     <>
       {isOpenTournament(state) ? (
@@ -182,19 +192,25 @@ function Edit({ tournament }: { tournament: MyTournamentVM }) {
         <Notice tone="warn">{t(`tournament.stateText.${state}`)}</Notice>
       )}
       {(isOpenTournament(state) || cancelled) && (
-        <section className="mt-3 flex flex-col gap-2 border-t border-line pt-4">
+        <section className="mt-4 flex flex-col gap-2 border-t border-line pt-5">
           {code ? (
             <>
-              <SecondaryButton type="button" disabled={!online || cancel.isPending} onClick={() => (cancelled || window.confirm(t('tournament.cancelConfirm'))) && cancel.mutate(!cancelled, { onSuccess: goBack })} className={cancelled ? '' : '!text-danger'}>
-                {t(cancelled ? 'tournament.uncancel' : 'tournament.cancel')}
-              </SecondaryButton>
+              {cancelled ? (
+                <SecondaryButton type="button" disabled={!online || cancel.isPending} onClick={() => cancel.mutate(false, { onSuccess: goBack })}>
+                  {t('tournament.uncancel')}
+                </SecondaryButton>
+              ) : (
+                <DangerButton type="button" disabled={!online || cancel.isPending} onClick={() => void askToCancel()}>
+                  {t('tournament.cancel')}
+                </DangerButton>
+              )}
               <ErrorNotice error={cancel.error} />
             </>
           ) : (
             <>
-              <SecondaryButton type="button" disabled={!online || remove.isPending} onClick={() => window.confirm(t('tournament.deleteConfirm', { name })) && remove.mutate(undefined)} className="!text-danger">
+              <DangerButton type="button" disabled={!online || remove.isPending} onClick={() => void askToDelete()}>
                 {t('tournament.delete')}
-              </SecondaryButton>
+              </DangerButton>
               <ErrorNotice error={remove.error} />
             </>
           )}

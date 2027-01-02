@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from '@tanstack/react-router'
-import { Notice, Panel, SectionTitle } from '@/components/bits'
+import { ask } from '@/components/ask'
+import { List, Notice, Panel, plainRowClass, RowText, Section, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { PrimaryButton, TextInput } from '@/components/ui'
+import { Field } from '@/components/fields'
+import { PrimaryButton, smallClass, TextInput } from '@/components/ui'
 import { addManager, removeManager } from '@/data/liveManagers'
 import type { ManagerRole } from '@/data/managers'
 import { useGestorAction, useManagers } from './hooks'
@@ -22,45 +24,34 @@ export function ManagersPage({ role }: { role: ManagerRole }) {
     event.preventDefault()
     if (email.trim()) add.mutate(email, { onSuccess: () => setEmail('') })
   }
+  async function askToRemove(id: string, name: string) {
+    if (await ask(t('gestor.people.removeConfirm', { name }), t('gestor.people.remove'))) remove.mutate(id)
+  }
   return (
     <Shell page="people" role={role} query={managers}>
-      <p className="m-0 text-sm leading-relaxed text-soft">{t('gestor.people.intro')}</p>
+      <p className="m-0 text-sm text-muted">{t('gestor.people.intro')}</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Panel aria-labelledby="gestores" className="!gap-0">
-          <SectionTitle id="gestores" className="pb-1.5">
-            {t('gestor.nav.people')}
-          </SectionTitle>
-          <ul className="m-0 flex list-none flex-col p-0">
+        <Section title={t('gestor.nav.people')}>
+          <List as="ul">
             {managers.data?.map((m) => (
-              <li key={m.id} className="flex min-h-14 items-center gap-3 border-t border-line py-2">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{m.name}</div>
-                  <div className="truncate text-xs text-muted">{m.email}</div>
-                </div>
+              <li key={m.id} className={plainRowClass}>
+                <RowText title={m.name}>{m.email}</RowText>
                 {m.isOwner ? (
-                  <span className="text-xs font-semibold text-muted">{t('gestor.people.owner')}</span>
+                  <span className="text-sm text-muted">{t('gestor.people.owner')}</span>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={remove.isPending}
-                    onClick={() => window.confirm(t('gestor.people.removeConfirm', { name: m.name })) && remove.mutate(m.id)}
-                    className="h-11 px-2 text-sm font-semibold text-danger hover:underline disabled:opacity-50"
-                  >
+                  <button type="button" disabled={remove.isPending} onClick={() => void askToRemove(m.id, m.name)} className={`${smallClass} shrink-0 text-danger!`}>
                     {t('gestor.people.remove')}
                   </button>
                 )}
               </li>
             ))}
-          </ul>
+          </List>
           <ErrorNotice error={remove.error} />
-        </Panel>
+        </Section>
         <Panel aria-labelledby="juntar">
           <SectionTitle id="juntar">{t('gestor.people.addTitle')}</SectionTitle>
           <form onSubmit={submit} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-              {t('gestor.people.email')}
-              <TextInput type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </label>
+            <Field label={t('gestor.people.email')}>{() => <TextInput type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} required />}</Field>
             {add.isSuccess ? <Notice>{t('gestor.people.added')}</Notice> : <ErrorNotice error={add.error} />}
             <PrimaryButton type="submit" disabled={add.isPending}>
               {t('gestor.people.add')}

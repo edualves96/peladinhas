@@ -1,18 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, SectionTitle } from '@/components/bits'
+import { ask } from '@/components/ask'
+import { List, Notice, plainRowClass, RowText, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMinus, IconMore, IconPlus } from '@/components/icons'
-import { SecondaryButton, TextInput } from '@/components/ui'
+import { DangerButton, optionClass, SecondaryButton, stepClass, TextInput } from '@/components/ui'
 import { renameScorer, showScorers } from '@/data/liveTournaments'
 import { goalsIn, sameName, topScorers, withGoal, type MyTournamentVM, type Scorer, type TopScorerVM, type TournamentVM } from '@/data/tournaments'
 import { useOnline } from '@/lib/useOnline'
 import { useTournamentAction } from './hooks'
 import { NeedsOnline, OwnerScreen } from './OwnerScreen'
 import { namesOf, scorerText } from './text'
-
-const step = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-soft hover:bg-line hover:text-ink disabled:opacity-40'
 
 /**
  * Who scored for one team in a match. `known` are the names already written for that team, so that whoever writes only
@@ -31,29 +30,29 @@ export function ScorersField({ team, goals, scorers, known, text, onText, onChan
   }
   return (
     <div role="group" aria-label={t('tournament.scorersOf', { team })} className="flex min-w-0 flex-col gap-2">
-      <h3 className="m-0 break-words text-sm font-bold">{team}</h3>
+      <h3 className="m-0 break-words text-sm font-semibold text-soft">{team}</h3>
       {scorers.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        <List as="ul">
           {scorers.map((s) => (
-            <li key={s.name.toLowerCase()} className="flex min-h-12 items-center gap-1 rounded-xl border border-line bg-surface pl-3 pr-1">
+            <li key={s.name.toLowerCase()} className="flex min-h-12 items-center gap-1 pl-3.5 pr-1">
               <span className="min-w-0 flex-1 break-words text-base font-semibold">{scorerText(t, s.name)}</span>
               <div role="group" aria-label={t('result.goalsOf', { name: scorerText(t, s.name) })} className="flex shrink-0 items-center">
-                <button type="button" aria-label={t('result.less')} onClick={() => onChange(s.goals > 1 ? scorers.map((x) => (x === s ? { ...s, goals: s.goals - 1 } : x)) : scorers.filter((x) => x !== s))} className={step}>
+                <button type="button" aria-label={t('result.less')} onClick={() => onChange(s.goals > 1 ? scorers.map((x) => (x === s ? { ...s, goals: s.goals - 1 } : x)) : scorers.filter((x) => x !== s))} className={stepClass}>
                   <IconMinus size={16} />
                 </button>
                 <span className="text-sm font-semibold">{t('result.goals', { count: s.goals })}</span>
-                <button type="button" aria-label={t('result.more')} disabled={full} onClick={() => onChange(withGoal(scorers, s.name))} className={step}>
+                <button type="button" aria-label={t('result.more')} disabled={full} onClick={() => onChange(withGoal(scorers, s.name))} className={stepClass}>
                   <IconPlus size={16} />
                 </button>
               </div>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {others.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {others.map((other) => (
-            <button key={other} type="button" disabled={full} aria-label={t('tournament.goalFor', { name: scorerText(t, other) })} onClick={() => onChange(withGoal(scorers, other))} className="flex min-h-11 max-w-full items-center gap-1 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:border-muted disabled:opacity-40">
+            <button key={other} type="button" disabled={full} aria-label={t('tournament.goalFor', { name: scorerText(t, other) })} onClick={() => onChange(withGoal(scorers, other))} className={`flex min-h-11 max-w-full items-center gap-1 rounded-xl px-3 text-sm ${optionClass(false)}`}>
               <IconPlus size={14} className="shrink-0 text-muted" />
               <span className="min-w-0 break-words text-left">{scorerText(t, other)}</span>
             </button>
@@ -76,12 +75,12 @@ export function ScorersField({ team, goals, scorers, known, text, onText, onChan
           autoComplete="off"
           enterKeyHint="done"
         />
-        <SecondaryButton type="button" disabled={!name || full} onClick={add} className="px-4">
+        <SecondaryButton type="button" disabled={!name || full} onClick={add} className="w-auto!">
           {t('tournament.addScorer')}
         </SecondaryButton>
       </div>
       {scorers.length > 0 && goals > written && (
-        <p role="status" className="m-0 text-xs leading-snug text-muted">
+        <p role="status" className="m-0 text-sm text-muted">
           {t('tournament.noScorer', { count: goals - written })}
         </p>
       )}
@@ -100,20 +99,17 @@ export function TopScorers({ tournament, team }: { tournament: TournamentVM; tea
   if (list.length === 0) return <p className="m-0 text-sm text-muted">{t('tournament.noScorers')}</p>
   return (
     <section aria-label={t('tournament.scorers')} className="flex flex-col gap-2">
-      <ol className="m-0 list-none rounded-xl border border-line bg-surface p-0">
-        {(all ? list : list.slice(0, FIRST)).map((s, i) => (
-          <li key={`${s.team} ${s.name}`} className={`flex items-center gap-3 px-3 py-2.5 ${i > 0 ? 'border-t border-line' : ''}`}>
-            <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted">{s.place}</span>
-            <span className="min-w-0 flex-1 leading-snug">
-              <span className="block break-words text-base font-semibold">{scorerText(t, s.name)}</span>
-              <span className="block break-words text-xs text-muted">{names.get(s.team)}</span>
-            </span>
-            <span className="shrink-0 font-display text-lg font-bold leading-none tabular-nums" aria-label={t('result.goals', { count: s.goals })}>
+      <List as="ol">
+        {(all ? list : list.slice(0, FIRST)).map((s) => (
+          <li key={`${s.team} ${s.name}`} className={plainRowClass}>
+            <span className="w-5 shrink-0 text-right text-sm tabular-nums text-muted">{s.place}</span>
+            <RowText title={scorerText(t, s.name)}>{names.get(s.team)}</RowText>
+            <span className="shrink-0 font-display text-lg font-bold tabular-nums" aria-label={t('result.goals', { count: s.goals })}>
               {s.goals}
             </span>
           </li>
         ))}
-      </ol>
+      </List>
       {!all && list.length > FIRST && (
         <SecondaryButton type="button" onClick={() => setAll(true)}>
           {t('tournament.allScorers', { count: list.length })}
@@ -153,23 +149,23 @@ function Scorers({ tournament }: { tournament: MyTournamentVM }) {
             { value: 'few', label: t('tournament.seesFew') },
           ]}
         />
-        <p className="m-0 text-sm leading-snug text-muted">{t('tournament.minorsNote')}</p>
+        <p className="m-0 text-sm text-muted">{t('tournament.minorsNote')}</p>
         {shown === null && <Notice tone="warn">{t('tournament.scorersUnsaid')}</Notice>}
         <ErrorNotice error={show.error} />
         <NeedsOnline />
       </section>
       <section className="flex flex-col gap-2">
-        <SectionTitle className="mt-1">{t('tournament.names')}</SectionTitle>
+        <SectionTitle className="mt-2">{t('tournament.names')}</SectionTitle>
         {list.length === 0 ? (
-          <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.scorersEmpty')}</p>
+          <p className="m-0 text-sm text-muted">{t('tournament.scorersEmpty')}</p>
         ) : (
           <>
-            <p className="m-0 text-sm leading-snug text-muted">{t('tournament.namesText')}</p>
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            <p className="m-0 text-sm text-muted">{t('tournament.namesText')}</p>
+            <List as="ul">
               {list.map((s) => (
                 <ScorerRow key={`${s.team} ${s.name}`} scorer={s} team={namesOf(tournament).get(s.team) ?? ''} />
               ))}
-            </ul>
+            </List>
           </>
         )}
       </section>
@@ -188,33 +184,33 @@ function ScorerRow({ scorer, team }: { scorer: TopScorerVM; team: string }) {
     if (name?.trim()) save.mutate(name, { onSuccess: () => setName(null) })
   }
   const shown = scorerText(t, scorer.name)
+  async function erase() {
+    if (await ask(t('tournament.eraseConfirm', { name: shown }), t('tournament.erase'))) save.mutate('')
+  }
   return (
-    <li className={`flex flex-col gap-2.5 rounded-xl border bg-surface p-3 ${name === null ? 'border-line' : 'border-muted'}`}>
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 leading-snug">
-          <span className="block break-words text-base font-semibold">{shown}</span>
-          <span className="mt-0.5 block break-words text-xs text-muted">
-            {team} · {t('result.goals', { count: scorer.goals })}
-          </span>
-        </span>
-        <button type="button" aria-expanded={name !== null} aria-label={t('tournament.options', { name: shown })} onClick={() => setName(name === null ? scorer.name : null)} className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-soft hover:bg-surface-2 hover:text-ink">
+    <li>
+      <div className={`${plainRowClass} pr-1.5`}>
+        <RowText title={shown}>
+          {team} · {t('result.goals', { count: scorer.goals })}
+        </RowText>
+        <button type="button" aria-expanded={name !== null} aria-label={t('tournament.options', { name: shown })} onClick={() => setName(name === null ? scorer.name : null)} className={stepClass}>
           <IconMore />
         </button>
       </div>
       {name !== null && (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-2 px-3.5 pb-3.5">
           <TextInput value={name} onChange={(e) => setName(e.target.value)} aria-label={t('tournament.names')} maxLength={40} autoComplete="off" autoFocus />
           <div className="grid grid-cols-2 gap-2">
-            <SecondaryButton type="button" disabled={!online || save.isPending} onClick={() => window.confirm(t('tournament.eraseConfirm', { name: shown })) && save.mutate('')} className="!text-danger">
+            <DangerButton type="button" disabled={!online || save.isPending} onClick={() => void erase()}>
               {t('tournament.erase')}
-            </SecondaryButton>
+            </DangerButton>
             <SecondaryButton type="submit" disabled={!online || save.isPending || !name.trim() || name.trim() === scorer.name}>
               {t('tournament.save')}
             </SecondaryButton>
           </div>
+          <ErrorNotice error={save.error} />
         </form>
       )}
-      <ErrorNotice error={save.error} />
     </li>
   )
 }

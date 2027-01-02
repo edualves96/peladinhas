@@ -1,6 +1,6 @@
-import { createRootRoute, createRoute, createRouter, Link } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { RootLayout } from '@/app/RootLayout'
+import { GoneScreen } from '@/components/bits'
 import { FindPlayerPage } from '@/features/game/FindPlayerPage'
 import { EditGamePage, NewGamePage } from '@/features/game/GameFormPage'
 import { GamePage } from '@/features/game/GamePage'
@@ -297,13 +297,5 @@ declare module '@tanstack/react-router' {
 }
 
 function NotFound() {
-  const { t } = useTranslation()
-  return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
-      <h1 className="font-display text-xl font-bold">{t('notFound.title')}</h1>
-      <Link to="/" className="font-semibold text-accent hover:text-accent-hover">
-        {t('notFound.back')}
-      </Link>
-    </main>
-  )
+  return <GoneScreen what="page" />
 }

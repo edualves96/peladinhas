@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppFrame, BackIcon, backLinkClass, LoadingScreen, Notice } from '@/components/bits'
+import { AppFrame, BackIcon, backLinkClass, Loading, Notice, titleClass } from '@/components/bits'
+import { optionClass } from '@/components/ui'
 import type { ManagerRole, Stats } from '@/data/managers'
 import { planDay } from '@/features/plan/text'
 
@@ -15,30 +16,30 @@ const TABS = [
 ] as const
 
 /** Around the dashboard's main screens: a title, and the way between them. Wider than the rest of the app on a computer. */
-export function Shell({ page, role, query, children }: { page: (typeof TABS)[number]['name']; role: ManagerRole; query?: Parameters<typeof LoadingScreen>[0]['query'] & { data: unknown }; children: ReactNode }) {
+export function Shell({ page, role, query, children }: { page: (typeof TABS)[number]['name']; role: ManagerRole; query?: Parameters<typeof Loading>[0]['query'] & { data: unknown }; children: ReactNode }) {
   const { t } = useTranslation()
   return (
     <AppFrame>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col sm:max-w-3xl lg:max-w-5xl lg:pt-4">
-        <header className="flex items-center gap-1 px-1.5 pt-2 lg:px-4">
+        <header className="flex min-h-11 items-center gap-1 px-1.5 pt-2 lg:px-4">
           <Link to="/perfil" aria-label={t('common.back')} className={`${backLinkClass} lg:hidden`}>
             <BackIcon />
           </Link>
-          <h1 className="m-0 font-display text-xl font-bold leading-none">{t('gestor.title')}</h1>
+          <h1 className={titleClass}>{t('gestor.title')}</h1>
         </header>
-        <nav aria-label={t('gestor.nav.label')} className="flex flex-wrap gap-x-1 px-4 py-2">
+        <nav aria-label={t('gestor.nav.label')} className="flex flex-wrap gap-2 px-4 py-3">
           {TABS.filter((tab) => tab.name !== 'people' || role === 'owner').map((tab) => (
             <Link
               key={tab.name}
               to={tab.to}
               aria-current={tab.name === page ? 'page' : undefined}
-              className={`inline-flex h-11 shrink-0 items-center rounded-xl px-3 text-sm font-semibold ${tab.name === page ? 'bg-surface-2 text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
+              className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm ${optionClass(tab.name === page)}`}
             >
               {t(`gestor.nav.${tab.name}`)}
             </Link>
           ))}
         </nav>
-        {query && !query.data ? <LoadingScreen query={query} /> : <main className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-1">{children}</main>}
+        <main className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-1">{query && !query.data ? <Loading query={query} /> : children}</main>
       </div>
     </AppFrame>
   )
