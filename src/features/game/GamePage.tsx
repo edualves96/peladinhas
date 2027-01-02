@@ -10,6 +10,7 @@ import { smallClass, smallPrimaryClass, textLinkClass, TextInput } from '@/compo
 import { answering, canFindPlayers, isOpen, tally, type GameDetailVM, type GameVM, type GuestVM, type PlayerVM, type RsvpStatus } from '@/data/games'
 import { isGamePaused } from '@/data/plan'
 import { useGame, useGameAction, useMyInvites, useReadAlerts, useRemind, useTeamPlan } from '@/data/queries'
+import { confirmedSides } from '@/data/sides'
 import { RefusedError } from '@/data/teams'
 import { RemindButton } from '@/features/notifications/RemindButton'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -101,7 +102,7 @@ function TeamGame({ detail }: { detail: GameDetailVM }) {
   const silent = game.players.filter((p) => p.status === null)
   const find = canFindPlayers(game) && !paused
   // Against other teams, the whole team is one side.
-  const makeSides = !match && !day && !game.sides && canMakeSides
+  const makeSides = !match && !day && !confirmedSides(game) && canMakeSides
   const remind = IS_DEMO ? silent.length > 0 && !game.cancelled : role.isStaff && canChange && silent.some((p) => !p.isMe)
 
   return (
