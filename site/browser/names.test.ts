@@ -7,9 +7,42 @@ const names = (text: string) => readNames(text).map((x) => x.name)
 describe('the list of names', () => {
   it('reads what people paste from WhatsApp', () => {
     expect(names('Quinta às 21h:\n1. João\n2) Zé Pedro\n3 - Rui\n4 Tó\n- Nuno ✅\n• Miguel\n✅ André\n\n  *Hugo*  \n10ºDiogo')).toEqual(['João', 'Zé Pedro', 'Rui', 'Tó', 'Nuno', 'Miguel', 'André', 'Hugo', 'Diogo'])
+    expect(names('Inatel\n1️⃣ João\n2️⃣ Rui\n🔟 Zé\n1️⃣1️⃣ Tó')).toEqual(['João', 'Rui', 'Zé', 'Tó'])
     expect(names('João, Rui; Zé , ')).toEqual(['João', 'Rui', 'Zé'])
     expect(names('')).toEqual([])
     expect(names('---\n1.\n✅')).toEqual([])
+  })
+
+  it('leaves the title out', () => {
+    const three = ['Miguel', 'Rui', 'Zé']
+    const titles = ['Quinta 21h', 'Quinta-feira', 'Jogo quinta às 21h', 'Jogo no Inatel', 'Futebol 07/01', '*Futebolada 5ª feira 21:00*', '⚽ Sáb. 9 jan, 20h30', '3ª feira 21h', '2ª feira 21h', '1 de fevereiro 21h', 'Hoje às 21 h', 'Quinta 21h no Inatel', 'Quinta 21h\nPavilhão Municipal', 'Local: Inatel\nHora: 21h\nhttps://maps.app.goo.gl/x', 'Quinta 21h\nConfirmados (3)', 'https://maps.app.goo.gl/x\nQuinta 21h']
+    for (const title of titles) {
+      expect(names(`${title}\nMiguel\nRui\nZé`), title).toEqual(three)
+      expect(names(`${title}\n\n- Miguel\n- Rui\n- Zé`), title).toEqual(three)
+      expect(names(`${title}\n1. Miguel\n2. Rui\n3. Zé\n4.`), title).toEqual(three)
+      expect(names(`${title}\nMiguel, Rui, Zé`), title).toEqual(three)
+    }
+    // Any title, when there are numbers below.
+    expect(names('Malta do Inatel\nBora lá!\n1 Miguel\n2 Rui\nZé')).toEqual(three)
+    expect(names('Quinta às 21:00: Miguel, Rui, Zé')).toEqual(three)
+    expect(names('Quinta 21h, Miguel, Rui, Zé')).toEqual(three)
+    expect(names('Quinta 21h\nJogadores: Miguel, Rui, Zé')).toEqual(three)
+    expect(names('1. Miguel\n2. Rui\nSuplentes\n3. Zé')).toEqual(three)
+    expect(names('Quinta 21h')).toEqual([])
+  })
+
+  it('never takes a player for a title', () => {
+    for (const list of ['Domingos\nRui Quinta\nMiguel', 'Miguel\nRui 21h30\nZé', 'Zé 21h30\nRui', 'Campos\nDia\nRui', 'Rui 2\nMiguel\nZé 10', 'Miguel\nDomingo\nSábado', 'Os Craques\nRui', 'Domingos, Rui Quinta', 'Rui']) expect(names(list), list).toEqual(list.split(/\n|, /))
+    expect(names('1. Domingo\n2. Quinta\n3. Jogo Bonito')).toEqual(['Domingo', 'Quinta', 'Jogo Bonito'])
+    expect(readNames('Quinta 21h\nGuarda-redes\nGil\nJogadores\n1. João\n2. Zé').map((x) => x.name)).toEqual(['Gil', 'João', 'Zé'])
+    for (const second of ['Suplentes', 'Reservas:', 'Sem coletes', 'Equipa 2']) expect(names(`Quinta 21h\nMiguel\nRui\n${second}\n1. Tó\n2. Gil`), second).toEqual(['Miguel', 'Rui', 'Tó', 'Gil'])
+    for (const keeper of ['🧤 Gil', 'GR: Gil', 'Guarda-redes: Gil', 'Gil (GR)']) expect(readNames(`Inatel\n${keeper}\n1. João\n2. Zé`), keeper).toEqual([{ name: 'Gil', isGoalkeeper: true }, { name: 'João', isGoalkeeper: false }, { name: 'Zé', isGoalkeeper: false }])
+  })
+
+  it('reads its own message back', () => {
+    const teams = [[{ name: 'João', isGoalkeeper: true }], [{ name: 'Rui', isGoalkeeper: false }], [{ name: 'Zé', isGoalkeeper: false }]]
+    expect(readNames(teamsText(teams))).toEqual(teams.flat())
+    expect(readNames(teamsText(teams.slice(0, 2)))).toEqual(teams.slice(0, 2).flat())
   })
 
   it('keeps two players with the same name, and what is part of a name', () => {
