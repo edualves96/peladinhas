@@ -266,7 +266,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
           </>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid grid-cols-2 gap-3 ${wrong.of('min') || wrong.of('price') ? '' : 'items-end'}`}>
           <Field label={t(isMatch ? 'match.min' : 'gameForm.min')} error={wrong.of('min')}>
             {(input) => <TextInput inputMode="numeric" value={minPlayers} onChange={(e) => setMinPlayers(e.target.value.replace(/\D/g, ''))} maxLength={2} {...input} />}
           </Field>

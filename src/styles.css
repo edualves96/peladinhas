@@ -137,3 +137,9 @@
 #root:has(~ .home[data-shown]) > div {
   min-height: calc(100dvh - 5.5rem);
 }
+
+/* The map's own buttons, as big as ours. */
+.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}

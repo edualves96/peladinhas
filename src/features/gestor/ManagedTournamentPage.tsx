@@ -14,7 +14,7 @@ import { placesFrom, tournamentCents } from '@/data/tournaments'
 import { planDay } from '@/features/plan/text'
 import { dayText } from '@/features/tournament/text'
 import { dateValue, euros, eurosText, parseEuros, relativeDay } from '@/lib/format'
-import { refused, useGestorAction, useManagedTournament, type Outcome } from './hooks'
+import { refused, send, useGestorAction, useManagedTournament, type Outcome } from './hooks'
 import { LogList } from './LogPage'
 
 const MAX_CENTS = 100_000
@@ -160,9 +160,11 @@ function Activate({ tournament, onDone }: { tournament: ManagedTournamentDetail;
     const wrong = cents === null || cents > MAX_CENTS
     setBad(wrong)
     if (wrong) return focusWrong(event.currentTarget)
-    activate.mutate(
+    send(
+      activate,
       { id, tournamentId: tournament.id, places, cents, note, requestId: request?.id ?? null },
-      { onSuccess: (result) => onDone({ text: t(result === 'already' ? 'gestor.already' : 'gestor.tournament.done') }), onError: (error) => refused(error) && onDone({ error }) },
+      onDone,
+      (result) => t(result === 'already' ? 'gestor.already' : 'gestor.tournament.done'),
     )
   }
 
@@ -235,7 +237,7 @@ function Stop({ tournament, onDone }: { tournament: ManagedTournamentDetail; onD
   }
   function submit(event: FormEvent) {
     event.preventDefault()
-    stop.mutate(note, { onSuccess: () => onDone({ text: t('gestor.activatedOff') }), onError: (error) => refused(error) && onDone({ error }) })
+    send(stop, note, onDone, () => t('gestor.activatedOff'))
   }
   const Submit = stopped ? SecondaryButton : DangerButton
   return (
@@ -302,7 +304,7 @@ function Refund({ payment, onCancel, onDone }: { payment: TournamentPayment; onC
     const wrong = cents === null || cents > payment.cents || (cents === 0 && payment.cents > 0)
     setBad(wrong)
     if (wrong) focusWrong(event.currentTarget)
-    else refund.mutate(cents, { onSuccess: () => onDone({ text: t('gestor.activatedOff') }), onError: (error) => refused(error) && onDone({ error }) })
+    else send(refund, cents, onDone, () => t('gestor.activatedOff'))
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 border-t border-line pt-3">

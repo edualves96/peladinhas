@@ -16,9 +16,10 @@ Where am I, what can I do, and what's next.
 
 | | |
 |---|---|
-| Text | 12, 14, 16, 20, 28 and 40 px. 16 is the normal one, 14 is for the second line and notes, 12 only for the menu, counters and the numbers of a table or chart |
+| Text | 12, 14, 16, 20, 28 and 40 px. 16 is the normal one, 14 is for the second line, explanations and notes, 12 only for the menu, counters and the numbers of a table or chart |
 | Weights | normal, semibold, bold |
 | Corners | 8 px for what's small or inside something, 12 px for boxes, buttons and fields, round for circles |
+| Public pages | the same sizes and corners (`site/page.ts`), one size per kind of text on phone and computer |
 | To tap | at least 44 px high, 48 px for buttons and fields |
 | Between blocks | 24 px between sections, 8 to 12 px inside one |
 
@@ -44,7 +45,7 @@ Where am I, what can I do, and what's next.
 
 ## Words
 
-- One word per action: **Adicionar**, **Remover**, **Enviar**. **Apagar** is gone for good. **Editar** opens the whole form, **Mudar** changes one thing.
+- One word per action: **Adicionar**, **Remover**, **Enviar**. **Apagar** deletes for good. **Editar** opens the whole form, **Mudar** changes one thing.
 - «Notificações» is what the phone gets. «Lembrete» is only what «Lembrar quem falta» sends.
 - A button says what it does. A question box repeats the same words on its button, next to «Voltar».
 - An error says what's wrong and what to do, under the field it's about.

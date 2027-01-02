@@ -70,12 +70,12 @@ function Row({ team: { plan, city, createdAt, admin, request } }: { team: Manage
         className={`${rowClass} grid! gap-x-4! gap-y-1! py-3! lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)]`}
       >
         <span className="min-w-0">
-          <span className="block truncate text-base font-semibold">{plan.team.name}</span>
-          <span className="block truncate text-sm text-muted">{[city, t('gestor.since', { day: planDay(dateValue(createdAt)) })].filter(Boolean).join(' · ')}</span>
+          <span className="block break-words text-base font-semibold">{plan.team.name}</span>
+          <span className="block break-words text-sm text-muted">{[city, t('gestor.since', { day: planDay(dateValue(createdAt)) })].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="min-w-0 text-sm">
-          <span className="block truncate">{admin.name}</span>
-          <span className="block truncate text-sm text-muted">{admin.email}</span>
+          <span className="block break-words">{admin.name}</span>
+          <span className="block break-words text-sm text-muted">{admin.email}</span>
         </span>
         <span className="text-sm text-muted">{t('gestor.members', { members: plan.members, places: plan.places })}</span>
         <span className="min-w-0 text-sm font-semibold">

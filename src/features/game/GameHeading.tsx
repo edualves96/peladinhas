@@ -17,9 +17,9 @@ export function GameHeading({ startsAt, endsAt, venue, about, repeats = false, c
       {venue && (
         <>
           <p className="m-0 mt-1">{[t('game.until', { time: time(endsAt) }), repeats && everyWeekday(startsAt)].filter(Boolean).join(' · ')}</p>
-          <div className="-my-2 flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <p className="m-0 min-w-0 flex-1 break-words">{[venue.name, venue.address].filter(Boolean).join(', ')}</p>
-            <a href={mapUrl(venue)} target="_blank" rel="noreferrer" className={`${textLinkClass} shrink-0`}>
+            <a href={mapUrl(venue)} target="_blank" rel="noreferrer" className={`${textLinkClass} -my-2.5 shrink-0`}>
               {t('game.map')}
             </a>
           </div>

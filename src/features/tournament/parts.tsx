@@ -43,7 +43,7 @@ export function MatchRow({ tournament, id, match, showDay = false, flat = false,
   }
   const content = (
     <>
-      <span className="w-14 shrink-0">
+      <span className="w-16 shrink-0">
         <span className={`block font-display text-lg font-bold leading-none tabular-nums ${playing ? 'text-accent' : ''}`}>{playing ? <Minute tournament={tournament} match={match} /> : time(match.startsAt)}</span>
         <span className="mt-1 block text-sm text-muted">{t('tournament.pitch', { number: match.pitch })}</span>
       </span>

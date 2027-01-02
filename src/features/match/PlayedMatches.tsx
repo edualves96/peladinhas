@@ -16,15 +16,15 @@ export function PlayedMatch({ match, isStaff }: { match: PlayedMatchVM; isStaff:
   const step = isStaff ? resultStep(result) : null
   return (
     <Link to="/jogo/$eventId" params={{ eventId: match.gameId }} className={rowClass}>
-      <RowDay top={monthShort(match.startsAt).toLowerCase()} day={dayOfMonth(match.startsAt)} />
+      <RowDay top={monthShort(match.startsAt)} day={dayOfMonth(match.startsAt)} />
       <RowText title={against(t, match.opponent, true)}>
         {[match.tournament, result?.noShow && t(result.noShow === 'us' ? 'tournament.day.weNoShow' : 'tournament.noShow')].filter(Boolean).join(' · ')}
         {result?.state !== 'final' && <span className="block">{step ? <Todo>{t(STEPS[step])}</Todo> : t(result ? 'result.pending' : 'result.none')}</span>}
       </RowText>
       {result && (
-        <span className={`shrink-0 whitespace-nowrap font-display text-lg font-bold ${result.state === 'final' ? '' : 'text-muted'}`}>
+        <span className={`shrink-0 whitespace-nowrap text-right font-display text-lg font-bold ${result.state === 'final' ? '' : 'text-muted'}`}>
           {result.us}–{result.them}
-          {typeof result.usPens === 'number' && <span className="block text-right font-sans text-xs font-normal text-muted">{t('tournament.day.pens', { us: result.usPens, them: result.themPens })}</span>}
+          {typeof result.usPens === 'number' && <span className="block font-sans text-xs font-normal text-muted">{t('tournament.day.pens', { us: result.usPens, them: result.themPens })}</span>}
         </span>
       )}
       <RowArrow />

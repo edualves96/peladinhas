@@ -15,7 +15,7 @@ import { PaymentDays } from '@/features/plan/PlanPage'
 import { planDay, planText } from '@/features/plan/text'
 import { dateValue, euros, eurosText, parseEuros, relativeDay } from '@/lib/format'
 import { ActivateForm } from './ActivateForm'
-import { refused, useGestorAction, useManagedTeam, type Outcome } from './hooks'
+import { refused, send, useGestorAction, useManagedTeam, type Outcome } from './hooks'
 import { LogList } from './LogPage'
 import { OffNotice } from './Shell'
 import { managedTitle } from './TeamsPage'
@@ -137,7 +137,7 @@ function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; on
   }
   function submit(event: FormEvent) {
     event.preventDefault()
-    end.mutate(note, { onSuccess: () => onDone({ text: t('gestor.ended') }), onError: (error) => refused(error) && onDone({ error }) })
+    send(end, note, onDone, () => t('gestor.ended'))
   }
   const lastWorking = planDay(addDays(dateValue(new Date()), EXTRA_DAYS))
   return (
@@ -209,7 +209,7 @@ function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCance
     const wrong = cents === null || cents > payment.cents || (cents === 0 && !offer)
     setBad(wrong)
     if (wrong) focusWrong(event.currentTarget)
-    else refund.mutate(cents, { onSuccess: () => onDone({ text: t('gestor.activatedOff') }), onError: (error) => refused(error) && onDone({ error }) })
+    else send(refund, cents, onDone, () => t('gestor.activatedOff'))
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 border-t border-line pt-3">

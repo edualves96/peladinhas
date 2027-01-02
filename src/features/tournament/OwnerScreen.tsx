@@ -7,7 +7,7 @@ import { useOnline } from '@/lib/useOnline'
 import { useMyTournament } from './hooks'
 
 /** Around one of the organiser's screens: the title, the way back to the tournament, and its data. A helper has only the tournament's own. */
-export function OwnerScreen({ id, title, children }: { id: string; title: string; children: (tournament: MyTournamentVM) => ReactNode }) {
+export function OwnerScreen({ id, title, children }: { id: string; title: string | ((tournament: MyTournamentVM) => string); children: (tournament: MyTournamentVM) => ReactNode }) {
   const { t } = useTranslation()
   const query = useMyTournament(id)
   if (!query.data) return <LoadingScreen query={query} gone="tournament" />
@@ -17,7 +17,7 @@ export function OwnerScreen({ id, title, children }: { id: string; title: string
       <BackIcon />
     </Link>
   )
-  return <DetailScreen header={<PageHeader title={title} back={back} />}>{children(query.data)}</DetailScreen>
+  return <DetailScreen header={<PageHeader title={typeof title === 'string' ? title : title(query.data)} back={back} />}>{children(query.data)}</DetailScreen>
 }
 
 /** Nothing here works without a connection: there's nothing to send later, and two people may be writing. */

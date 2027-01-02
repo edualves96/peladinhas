@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 import { getCoachChats, getCoachRecord, getLog, getManagedTeam, getManagedTeams, getManagedTournament, getManagedTournaments, getManagers, getStats } from '@/data/liveManagers'
 import { CHATS, type CoachChat } from '@/data/managers'
 import { useUserKey, withoutRefused } from '@/data/queries'
@@ -50,4 +50,15 @@ export const refused = (error: Error | null) => error instanceof RefusedError
 export function useGestorAction<TArgs, TResult>(run: (args: TArgs) => Promise<TResult>) {
   const queryClient = useQueryClient()
   return useMutation({ mutationFn: run, onSettled: () => queryClient.invalidateQueries({ queryKey: ['app'] }) })
+}
+
+/**
+ * Sends a form, then tells its page how it went. Not with the callbacks of `mutate`: by then the page has refreshed and
+ * started a new form, and the callbacks of a form that's gone never run.
+ */
+export function send<TArgs, TResult>(action: UseMutationResult<TResult, Error, TArgs>, args: TArgs, onDone: (outcome: Outcome) => void, text: (result: TResult) => string) {
+  action.mutateAsync(args).then(
+    (result) => onDone({ text: text(result) }),
+    (error: Error) => refused(error) && onDone({ error }),
+  )
 }

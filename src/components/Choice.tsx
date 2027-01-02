@@ -6,7 +6,7 @@ export function Choice<T extends string | number>({ label, value, onChange, opti
   return (
     <div>
       <div className="mb-2 text-sm font-semibold text-soft">{label}</div>
-      <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-2">
+      <div role="group" aria-label={label} className={`grid gap-2 ${options.length > 3 ? 'grid-cols-2 min-[360px]:grid-cols-none min-[360px]:auto-cols-fr min-[360px]:grid-flow-col' : 'auto-cols-fr grid-flow-col'}`}>
         {options.map((o) => (
           <button key={o.value} type="button" disabled={disabled} aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={`min-h-11 break-words rounded-xl px-1 py-1 text-sm leading-tight ${optionClass(o.value === value)}`}>
             {o.label}

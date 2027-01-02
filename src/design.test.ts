@@ -38,6 +38,14 @@ describe('the look', () => {
     expect(found(/\btracking-(?:wider|widest|\[)/g, ['LoginPage.tsx', 'DemoLoginPage.tsx'])).toEqual([])
   })
 
+  it('keeps the public pages to the same sizes and corners', () => {
+    const pages = Object.entries(import.meta.glob<string>(['../site/page.ts', '../site/pages/*.ts'], { query: '?raw', import: 'default', eager: true }))
+    expect(pages.length).toBeGreaterThan(5)
+    const wrong = (pattern: RegExp, right: string[]) => pages.flatMap(([file, text]) => [...text.matchAll(pattern)].filter((m) => !right.includes(m[1]!)).map((m) => `${file}: ${m[0]}`))
+    expect(wrong(/\bfont(?:-size)?:[^;}]*?(\d+)px/g, ['12', '14', '16', '20', '28', '40'])).toEqual([])
+    expect(wrong(/\bborder-radius:(\d+)/g, ['0', '8', '12'])).toEqual([])
+  })
+
   it("asks with the app's own box, never with the browser's", () => expect(found(/\bwindow\.(?:confirm|alert|prompt)\(/g)).toEqual([]))
 })
 

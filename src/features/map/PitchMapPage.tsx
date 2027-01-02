@@ -66,7 +66,7 @@ function Mark({ game, venueId, header, forOpponent }: { game: GameVM; venueId: s
     >
       <div>
         <h1 className={titleClass}>{venue.name}</h1>
-        <p className="m-0 mt-1 text-base text-muted">{t('pitchMap.intro')}</p>
+        <p className="m-0 mt-1 text-sm text-muted">{t('pitchMap.intro')}</p>
       </div>
       {!IS_DEMO && (
         <PlaceSearch

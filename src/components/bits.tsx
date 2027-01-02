@@ -64,7 +64,7 @@ export const RowArrow = () => <IconChevron className="shrink-0 text-muted" />
 export function RowDay({ top, day }: { top: string; day: number | string }) {
   return (
     <span className="w-8 shrink-0 text-center">
-      <span className="block text-xs text-muted">{top}</span>
+      <span className="block text-xs text-muted">{top.toLowerCase()}</span>
       <span className="block font-display text-lg font-bold leading-none">{day}</span>
     </span>
   )
@@ -97,7 +97,7 @@ export function RsvpButtons({ value, onChange, disabled }: { value: RsvpChoice |
   const { t } = useTranslation()
   const choices: RsvpChoice[] = ['going', 'maybe', 'not_going']
   return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('rsvp.label')}>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-2" role="group" aria-label={t('rsvp.label')}>
       {choices.map((c) => (
         <button
           key={c}
@@ -105,7 +105,7 @@ export function RsvpButtons({ value, onChange, disabled }: { value: RsvpChoice |
           aria-pressed={value === c}
           disabled={disabled}
           onClick={() => onChange(value === c ? null : c)}
-          className={`h-12 rounded-xl border text-base font-bold transition-colors disabled:opacity-50 ${
+          className={`min-h-12 rounded-xl border text-base font-bold transition-colors disabled:opacity-50 ${
             value === c ? RSVP_STYLES[c] : 'border-edge text-ink hover:bg-surface-2'
           }`}
         >

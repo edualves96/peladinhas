@@ -19,10 +19,10 @@ export const sponsors: Page = {
   h1: 'Patrocínios',
   style: `
 .spots{display:grid;gap:12px;margin:18px 0 20px;padding:0;list-style:none}
-.spots li{display:flex;flex-direction:column;gap:6px;margin:0;padding:18px;border:1px solid #262d38;border-radius:14px;background:#151a21}
+.spots li{display:flex;flex-direction:column;gap:6px;margin:0;padding:18px;border:1px solid #262d38;border-radius:12px;background:#151a21}
 .spots li>a{font-weight:700}
 .spots .open{border:1px dashed #6b7688;background:none}
-.spots .open strong{font:700 24px/1.1 Titles,system-ui,sans-serif}
+.spots .open strong{font:700 28px/1.1 Titles,system-ui,sans-serif}
 .spots .open a{display:inline-flex;align-items:center;align-self:flex-start;min-height:44px}
 .spots img{width:auto;max-width:180px;max-height:56px;margin:0 0 6px;border:0;border-radius:0}
 @media (min-width:560px){.spots{grid-template-columns:1fr 1fr}}

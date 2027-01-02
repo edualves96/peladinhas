@@ -1,5 +1,6 @@
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AuthLayout } from './AuthLayout'
 import { Field, focusWrong } from '@/components/fields'
@@ -78,10 +79,13 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
     setBusy(true)
     setError(null)
     const { error: verifyError } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
-    setBusy(false)
     // On success the AuthProvider receives the new session and the app moves on by itself.
-    if (!verifyError) return
-    setError(t(authErrorKey(verifyError)))
+    if (!verifyError) return setBusy(false)
+    // On screen first, so that the field is already marked as wrong.
+    flushSync(() => {
+      setBusy(false)
+      setError(t(authErrorKey(verifyError)))
+    })
     focusWrong(form)
   }
 

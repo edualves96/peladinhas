@@ -24,7 +24,7 @@ export function PricesPage() {
       header={
         <header className="px-4 pb-2 pt-4">
           <h1 className={titleClass}>{t('nav.prices')}</h1>
-          <p className="m-0 mt-1 text-base text-muted">{t('prices.intro')}</p>
+          <p className="m-0 mt-1 text-sm text-muted">{t('prices.intro')}</p>
         </header>
       }
     >

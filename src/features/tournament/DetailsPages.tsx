@@ -97,7 +97,7 @@ export function NewTournamentPage() {
   )
   return (
     <DetailScreen header={<PageHeader title={t('tournament.create')} back={back} />}>
-      <p className="m-0 -mt-3 text-base text-muted">{t('tournament.newText')}</p>
+      <p className="m-0 text-sm text-muted">{t('tournament.newText')}</p>
       <DetailsForm
         start={{ name: '', venue: '', address: '', startsOn: '' }}
         busy={create.isPending}

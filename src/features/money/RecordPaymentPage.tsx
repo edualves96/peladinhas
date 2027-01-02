@@ -83,34 +83,34 @@ function RecordForm({ game, role, checking, retry }: { game: GameVM; role: Role;
       </div>
 
       <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-end gap-3">
-        <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold text-soft">
-          {t(game.tournament ? 'tournament.day.price' : 'recordPayment.price')}
-          <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} autoComplete="off" {...priceField.input} />
-        </label>
-        {role.isStaff ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-end gap-3">
           <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold text-soft">
-            {t('recordPayment.payer')}
-            <select
-              value={payerId}
-              onChange={(e) => setPayerId(e.target.value)}
-              className={`${inputClass} px-3! [color-scheme:dark]`}
-            >
-              {members.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.isMe ? t('recordPayment.me') : p.name}
-                </option>
-              ))}
-            </select>
+            {t(game.tournament ? 'tournament.day.price' : 'recordPayment.price')}
+            <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} autoComplete="off" {...priceField.input} />
           </label>
-        ) : (
-          <div className="flex min-w-0 flex-col gap-2 text-sm font-semibold text-soft">
-            {t('recordPayment.payer')}
-            <div className="flex h-12 items-center text-base text-ink">{t('recordPayment.me')}</div>
-          </div>
-        )}
-      </div>
-      {priceField.error}
+          {role.isStaff ? (
+            <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold text-soft">
+              {t('recordPayment.payer')}
+              <select
+                value={payerId}
+                onChange={(e) => setPayerId(e.target.value)}
+                className={`${inputClass} px-3! [color-scheme:dark]`}
+              >
+                {members.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.isMe ? t('recordPayment.me') : p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="flex min-w-0 flex-col gap-2 text-sm font-semibold text-soft">
+              {t('recordPayment.payer')}
+              <div className="flex h-12 items-center text-base text-ink">{t('recordPayment.me')}</div>
+            </div>
+          )}
+        </div>
+        {priceField.error}
       </div>
 
       {groups.map(
@@ -158,7 +158,7 @@ function Person({ player: p, plays, guests, onPlays, onGuests }: { player: Playe
     <li className="flex min-h-14 items-center gap-1 pl-3.5 pr-1">
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5">
         <input type="checkbox" checked={plays} onChange={(e) => onPlays(e.target.checked)} className="h-5 w-5 shrink-0 accent-accent" />
-        <span className={`min-w-0 break-words text-base ${plays || guests > 0 ? '' : 'text-muted'}`}>{name}</span>
+        <span className={`min-w-0 break-words text-base ${plays || guests > 0 ? '' : 'text-soft'}`}>{name}</span>
       </label>
       <div role="group" aria-label={t('recordPayment.guestsOf', { name })} className="flex shrink-0 items-center">
         {guests > 0 && (

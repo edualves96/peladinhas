@@ -37,7 +37,7 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
             {withTeam && entry.team && (
               <>
                 {entry.teamId ? (
-                  <Link to="/gestor/equipas/$teamId" params={{ teamId: entry.teamId }} className="text-accent hover:text-accent-hover">
+                  <Link to="/gestor/equipas/$teamId" params={{ teamId: entry.teamId }} className="py-2 text-accent hover:text-accent-hover">
                     {entry.team}
                   </Link>
                 ) : (
@@ -49,7 +49,7 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
             {withTeam && entry.tournament && (
               <>
                 {entry.tournamentId ? (
-                  <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="text-accent hover:text-accent-hover">
+                  <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="py-2 text-accent hover:text-accent-hover">
                     {entry.tournament}
                   </Link>
                 ) : (

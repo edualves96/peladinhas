@@ -20,7 +20,7 @@ import { placeText } from './text'
 export function PublishPage({ id }: { id: string }) {
   const { t } = useTranslation()
   return (
-    <OwnerScreen id={id} title={t('tournament.step.publishTitle')}>
+    <OwnerScreen id={id} title={({ code }) => t(code ? 'tournament.step.publishedTitle' : 'tournament.step.publishTitle')}>
       {(tournament) => <Publish key={`${tournament.request?.id} ${tournament.code}`} tournament={tournament} />}
     </OwnerScreen>
   )
@@ -56,10 +56,7 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
     <>
       {request && (canAsk || !code) && <Notice>{t(code ? 'tournament.askedMoreText' : 'tournament.askedText', { amount: euros(request.cents), places: request.places, when: relativeDay(request.createdAt) })}</Notice>}
       {code && (
-        <div>
-          <SectionTitle>{t('tournament.step.publishedTitle')}</SectionTitle>
-          <p className="m-0 mt-1 text-sm text-muted">{t('tournament.publishedText', { places: paid, day: planDay(lastDay!) })}</p>
-        </div>
+        <p className="m-0 text-sm text-muted">{t('tournament.publishedText', { places: paid, day: planDay(lastDay!) })}</p>
       )}
       {!code && teams.length < 2 && <Notice tone="warn">{t('errors.too_few_teams')}</Notice>}
       {!code && teams.length >= 2 && tournament.matches.length === 0 && <Notice tone="warn">{t('tournament.publishNoMatches')}</Notice>}
@@ -142,7 +139,7 @@ function PrizesForm({ tournament }: { tournament: MyTournamentVM }) {
   }
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <p className="m-0 -mt-3 mb-1 text-base text-muted">{t('tournament.prizesText')}</p>
+      <p className="m-0 text-sm text-muted">{t('tournament.prizesText')}</p>
       {prizes.map((prize, i) => (
         <label key={i} className="flex items-center gap-3">
           <span className="w-8 shrink-0 font-display text-lg font-bold text-soft">{placeText(i + 1)}</span>

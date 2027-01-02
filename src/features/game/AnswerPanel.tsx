@@ -35,7 +35,7 @@ export function AnswerPanel({ game, breakdown = false, paused = false }: { game:
     <>
       <Confirmed going={n.going} min={game.minPlayers} missing={open ? n.missing : 0} />
       <RsvpButtons value={myStatus(game)} onChange={answer} disabled={paused || !open} />
-      {line && <p className="m-0 text-sm text-muted">{line}</p>}
+      {line && <p className="m-0 text-sm text-muted first-letter:uppercase">{line}</p>}
       <div role="status" className="contents">
         {paused && open && <p className="m-0 text-sm text-warn-ink">{t('plan.gamePaused')}</p>}
         {waiting && <p className="m-0 text-sm font-semibold text-warn-ink">{t('game.waiting')}</p>}

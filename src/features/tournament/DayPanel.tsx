@@ -46,7 +46,7 @@ function DayMatch({ match, format }: { match: TournamentDayMatchVM; format: NonN
   const { startsAt, pitch, opponent, us, them, usPens, themPens, noShow, playing } = match
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <span className="w-14 shrink-0">
+      <span className="w-16 shrink-0">
         <span className="block font-display text-lg font-bold leading-none tabular-nums">{time(startsAt)}</span>
         <span className="mt-1 block text-sm text-muted">{t('tournament.pitch', { number: pitch })}</span>
       </span>

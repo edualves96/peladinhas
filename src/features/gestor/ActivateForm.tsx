@@ -11,7 +11,7 @@ import { MAX_PACKS, newMonths, planCents } from '@/data/plan'
 import { MonthsChoice, PacksChoice } from '@/features/plan/PayPlan'
 import { planDay } from '@/features/plan/text'
 import { euros, eurosText, parseEuros } from '@/lib/format'
-import { refused, useGestorAction, type Outcome } from './hooks'
+import { refused, send, useGestorAction, type Outcome } from './hooks'
 
 type What = 'months' | 'places' | 'free'
 /** The most the database takes. */
@@ -43,12 +43,11 @@ export function ActivateForm({ team: { plan, request, launched }, onDone }: { te
     const bad = cents === null || cents > MAX_CENTS
     setBadAmount(bad)
     if (bad) return focusWrong(event.currentTarget)
-    activate.mutate(
+    send(
+      activate,
       { id, teamId: plan.team.id, months: what === 'months' ? months : 0, packs: chosenPacks, free: what === 'free', cents, note, requestId: request?.id ?? null },
-      {
-        onSuccess: (result) => onDone({ text: t(result === 'already' ? 'gestor.already' : launched ? 'gestor.activated' : 'gestor.activatedOff') }),
-        onError: (error) => refused(error) && onDone({ error }),
-      },
+      onDone,
+      (result) => t(result === 'already' ? 'gestor.already' : launched ? 'gestor.activated' : 'gestor.activatedOff'),
     )
   }
 

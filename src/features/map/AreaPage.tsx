@@ -87,7 +87,7 @@ export function ChooseArea({ saved, header, texts, saving, onSave }: ChooseAreaP
         </div>
       }
     >
-      <p className="m-0 text-base text-muted">{texts.intro}</p>
+      <p className="m-0 text-sm text-muted">{texts.intro}</p>
       {!IS_DEMO && (
         <PlaceSearch
           label={t('areaMap.searchLabel')}

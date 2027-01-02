@@ -92,9 +92,9 @@ export function ChallengePage({ code }: { code: string }) {
           <p className="m-0 font-semibold">
             {longDate(c.startsAt)} · {time(c.startsAt)}–{time(c.endsAt)}
           </p>
-          <div className="-my-1 flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <p className="m-0 min-w-0 flex-1 break-words">{[c.venue, c.address].filter(Boolean).join(', ')}</p>
-            <a href={mapUrl({ name: c.venue, address: c.address })} target="_blank" rel="noreferrer" className={`${textLinkClass} shrink-0`}>
+            <a href={mapUrl({ name: c.venue, address: c.address })} target="_blank" rel="noreferrer" className={`${textLinkClass} -my-2.5 shrink-0`}>
               {t('game.map')}
             </a>
           </div>
