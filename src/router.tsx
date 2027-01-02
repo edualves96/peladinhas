@@ -300,7 +300,7 @@ function NotFound() {
   const { t } = useTranslation()
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
-      <h1 className="font-display text-3xl font-bold">{t('notFound.title')}</h1>
+      <h1 className="font-display text-xl font-bold">{t('notFound.title')}</h1>
       <Link to="/" className="font-semibold text-accent hover:text-accent-hover">
         {t('notFound.back')}
       </Link>

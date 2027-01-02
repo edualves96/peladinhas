@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SectionLabel } from '@/components/bits'
+import { SectionTitle } from '@/components/bits'
 import { IconChevron } from '@/components/icons'
 import type { ManagedTeam, ManagedTournament, ManagerRole, Metric, Stats } from '@/data/managers'
 import { planDay, planText } from '@/features/plan/text'
@@ -34,13 +34,13 @@ function Requests({ teams }: { teams: ManagedTeam[] }) {
   if (teams.length === 0) return null
   return (
     <section aria-labelledby="pedidos" className="flex flex-col gap-2">
-      <SectionLabel id="pedidos">{t('gestor.requests')}</SectionLabel>
+      <SectionTitle id="pedidos">{t('gestor.requests')}</SectionTitle>
       <ul className="m-0 grid list-none gap-2 p-0 lg:grid-cols-2">
         {teams.map(({ plan, admin, request }) => (
           <li key={plan.team.id}>
             <Link to="/gestor/equipas/$teamId" params={{ teamId: plan.team.id }} className="flex h-full items-center gap-3 rounded-xl border border-accent bg-surface p-3 hover:bg-surface-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold">{plan.team.name}</span>
+                <span className="block truncate text-base font-bold">{plan.team.name}</span>
                 <span className="mt-0.5 block text-sm">{t('gestor.asks', { what: planText(t, request!), amount: euros(request!.cents) })}</span>
                 <span className="mt-0.5 block text-xs text-muted">{t('gestor.askedOn', { name: admin.name, when: relativeDay(request!.askedAt) })}</span>
               </span>
@@ -59,13 +59,13 @@ function TournamentRequests({ tournaments }: { tournaments: ManagedTournament[] 
   if (tournaments.length === 0) return null
   return (
     <section aria-labelledby="torneios-pedidos" className="flex flex-col gap-2">
-      <SectionLabel id="torneios-pedidos">{t('gestor.tournament.requests')}</SectionLabel>
+      <SectionTitle id="torneios-pedidos">{t('gestor.tournament.requests')}</SectionTitle>
       <ul className="m-0 grid list-none gap-2 p-0 lg:grid-cols-2">
         {tournaments.map(({ id, name, organiser, request }) => (
           <li key={id}>
             <Link to="/gestor/torneios/$id" params={{ id }} className="flex h-full items-center gap-3 rounded-xl border border-accent bg-surface p-3 hover:bg-surface-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold">{name}</span>
+                <span className="block truncate text-base font-bold">{name}</span>
                 <span className="mt-0.5 block text-sm">{t('gestor.asks', { what: t('gestor.upTo', { count: request!.places }), amount: euros(request!.cents) })}</span>
                 <span className="mt-0.5 block text-xs text-muted">{t('gestor.askedOn', { name: organiser, when: relativeDay(request!.createdAt) })}</span>
               </span>
@@ -81,7 +81,7 @@ function TournamentRequests({ tournaments }: { tournaments: ManagedTournament[] 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <SectionLabel>{title}</SectionLabel>
+      <SectionTitle>{title}</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   )
@@ -104,12 +104,12 @@ function Numbers({ stats }: { stats: Stats }) {
     <>
       {stats.launched && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('gestor.plans')}</SectionLabel>
-          <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line bg-line sm:grid-cols-4">
+          <SectionTitle>{t('gestor.plans')}</SectionTitle>
+          <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
             {(['trial', 'paid', 'free', 'paused'] as const).map((state) => (
               <div key={state} className="flex flex-col-reverse justify-end bg-surface p-3.5">
                 <dt className="mt-1 text-xs text-muted">{t(`gestor.plan.${state}`)}</dt>
-                <dd className={`m-0 font-display text-[34px] font-bold leading-none ${state === 'paused' && stats.plans.paused > 0 ? 'text-warn' : ''}`}>{stats.plans[state]}</dd>
+                <dd className={`m-0 font-display text-xl font-bold leading-none ${state === 'paused' && stats.plans.paused > 0 ? 'text-warn' : ''}`}>{stats.plans[state]}</dd>
               </div>
             ))}
           </dl>
@@ -176,10 +176,10 @@ function Table({ stats }: { stats: Stats }) {
   const { t } = useTranslation()
   const cell = 'border-t border-line px-2.5 py-2 text-right tabular-nums'
   return (
-    <details className="rounded-[14px] border border-line bg-surface">
+    <details className="rounded-xl border border-line bg-surface">
       <summary className="cursor-pointer px-3.5 py-3 text-sm font-semibold">{t('gestor.table')}</summary>
       <div className="overflow-x-auto pb-2">
-        <table className="w-full border-collapse text-[13px]">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="align-bottom text-xs text-muted">
               <th scope="col" className="sticky left-0 bg-surface px-3.5 py-2 text-left font-semibold">

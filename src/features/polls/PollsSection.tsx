@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { SectionLabel } from '@/components/bits'
-import { IconChevron, IconPlus } from '@/components/icons'
+import { List, RowArrow, rowClass, RowText, Section, Todo } from '@/components/bits'
+import { IconPlus } from '@/components/icons'
+import { textLinkClass } from '@/components/ui'
 import { isClosed, pollTally, type PollVM } from '@/data/polls'
 import { usePolls, useVote } from '@/data/queries'
 import { relativeDay } from '@/lib/format'
@@ -10,23 +11,29 @@ import { relativeDay } from '@/lib/format'
 export function PollsSection({ from }: { from?: 'team' }) {
   const { t } = useTranslation()
   const { data } = usePolls()
-  if (!data) return null
+  if (!data || (data.polls.length === 0 && !data.role.isStaff && !from)) return null
   return (
-    <section aria-labelledby="so" className="flex flex-col gap-2">
-      <div className="mt-1 flex items-center justify-between">
-        <SectionLabel id="so">{t('teamHome.polls')}</SectionLabel>
-        {data.role.isStaff && (
-          <Link to="/sondagens/nova" state={{ from }} className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent hover:text-accent-hover">
+    <Section
+      title={t('teamHome.polls')}
+      action={
+        data.role.isStaff && (
+          <Link to="/sondagens/nova" state={{ from }} className={textLinkClass}>
             <IconPlus size={16} />
             {t('teamHome.newPoll')}
           </Link>
-        )}
-      </div>
-      {data.polls.length === 0 && <p className="m-0 text-sm text-muted">{t('teamHome.noPolls')}</p>}
-      {data.polls.map((poll) => (
-        <PollLink key={poll.id} poll={poll} from={from} />
-      ))}
-    </section>
+        )
+      }
+    >
+      {data.polls.length === 0 ? (
+        <p className="m-0 text-sm text-muted">{t('teamHome.noPolls')}</p>
+      ) : (
+        <List>
+          {data.polls.map((poll) => (
+            <PollLink key={poll.id} poll={poll} from={from} />
+          ))}
+        </List>
+      )}
+    </Section>
   )
 }
 
@@ -35,23 +42,15 @@ function PollLink({ poll, from }: { poll: PollVM; from?: 'team' }) {
   const { voted, mine } = pollTally(poll)
   const { waiting } = useVote(poll.id)
   const closed = isClosed(poll)
-  const details = [
-    poll.author && (poll.author.isMe ? t('common.you') : poll.author.name),
-    t('teamHome.votes', { count: voted }),
-    t(closed ? 'poll.closedOn' : 'poll.closes', { when: relativeDay(poll.closesAt) }),
-    waiting && !closed ? t('teamHome.voteWaiting') : mine && t('teamHome.voted'),
-  ]
+  const details = [t(closed ? 'poll.closedOn' : 'poll.closes', { when: relativeDay(poll.closesAt) }), t('teamHome.votes', { count: voted })].join(' · ')
   return (
-    <Link to="/sondagem/$pollId" params={{ pollId: poll.id }} state={{ from }} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
-      <div className="min-w-0 flex-1">
-        <div className={`break-words text-[15px] font-semibold ${closed ? 'text-soft' : ''}`}>{poll.question}</div>
-        <div className="mt-0.5 text-xs text-muted">{details.filter(Boolean).join(' · ')}</div>
-      </div>
-      {mine || closed ? (
-        <IconChevron className="shrink-0 text-muted" />
-      ) : (
-        <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-bg">{t('teamHome.vote')}</span>
-      )}
+    <Link to="/sondagem/$pollId" params={{ pollId: poll.id }} state={{ from }} className={rowClass}>
+      <RowText title={poll.question} className={closed ? 'text-soft' : ''}>
+        {!closed && (waiting ? t('teamHome.voteWaiting') : mine ? t('teamHome.voted') : <Todo>{t('teamHome.vote')}</Todo>)}
+        {!closed && ' · '}
+        {details}
+      </RowText>
+      <RowArrow />
     </Link>
   )
 }

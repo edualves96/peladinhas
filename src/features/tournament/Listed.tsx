@@ -17,7 +17,7 @@ export function ListedTick({ tournament: { id, listed } }: { tournament: MyTourn
     <div className="border-t border-line pt-2.5">
       <Tick checked={checked} onChange={(on) => online && !save.isPending && save.mutate(on)}>
         <span className="font-semibold">{t('tournament.list.show')}</span>
-        <span className="mt-0.5 block text-[13px] text-muted">{t('tournament.list.showText')}</span>
+        <span className="mt-0.5 block text-sm text-muted">{t('tournament.list.showText')}</span>
       </Tick>
       <ErrorNotice error={save.error} />
       <NeedsOnline />

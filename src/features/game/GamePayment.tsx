@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { SectionLabel } from '@/components/bits'
-import { IconEuro } from '@/components/icons'
+import { List, RowArrow, rowClass, RowText, Section } from '@/components/bits'
 import { answering, type GameVM } from '@/data/games'
 import { usePayment } from '@/data/queries'
 import { PaymentLink } from '@/features/money/PaymentLink'
@@ -12,21 +11,18 @@ export function GamePayment({ game }: { game: GameVM }) {
   // Undefined in a copy saved on this device before payments existed: wait for a fresh one.
   if (game.paymentId === undefined || !['started', 'over'].includes(answering(game))) return null
   return (
-    <section aria-labelledby="campo" className="flex flex-col gap-2">
-      <SectionLabel id="campo">{t('money.title')}</SectionLabel>
-      {game.paymentId ? (
-        <Recorded paymentId={game.paymentId} />
-      ) : (
-        <Link
-          to="/pagamentos/registar/$eventId"
-          params={{ eventId: game.id }}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold hover:border-muted"
-        >
-          <IconEuro />
-          {t(game.tournament ? 'tournament.day.record' : 'money.recordGame')}
-        </Link>
-      )}
-    </section>
+    <Section title={t('money.title')}>
+      <List>
+        {game.paymentId ? (
+          <Recorded paymentId={game.paymentId} />
+        ) : (
+          <Link to="/pagamentos/registar/$eventId" params={{ eventId: game.id }} className={rowClass}>
+            <RowText title={t(game.tournament ? 'tournament.day.record' : 'money.recordGame')} />
+            <RowArrow />
+          </Link>
+        )}
+      </List>
+    </Section>
   )
 }
 

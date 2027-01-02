@@ -45,9 +45,9 @@ export function WeekChart({ title, value, caption, weeks, series, format = count
     return i === last ? t('gestor.thisWeek', { value: parts }) : t('gestor.weekOf', { day: planDay(weeks[i]!.week), value: parts })
   }
   return (
-    <section aria-label={title} className={`flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-3.5 ${className}`}>
+    <section aria-label={title} className={`flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3.5 ${className}`}>
       <h3 className="m-0 text-sm font-semibold text-soft">{title}</h3>
-      <div className="mt-1 font-display text-[34px] font-bold leading-none">{value}</div>
+      <div className="mt-1 font-display text-xl font-bold leading-none">{value}</div>
       <p className={`m-0 mt-1.5 min-h-9 text-xs leading-snug ${active === null ? 'text-muted' : 'font-semibold text-ink'}`}>{active === null ? caption : said(active)}</p>
       <div className="mt-1 flex flex-1 gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -64,7 +64,7 @@ export function WeekChart({ title, value, caption, weeks, series, format = count
           >
             {highest > 0 && <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-line" />}
             {weeks.map((w, i) => (
-              <div key={w.week} className={`flex flex-1 flex-col-reverse items-center self-stretch gap-0.5 rounded-t-sm ${active === i ? 'bg-surface-2' : ''}`}>
+              <div key={w.week} className={`flex flex-1 flex-col-reverse items-center self-stretch gap-0.5 rounded-t-lg ${active === i ? 'bg-surface-2' : ''}`}>
                 {series.map((s, n) =>
                   s.values[i]! > 0 ? (
                     <span
@@ -77,13 +77,13 @@ export function WeekChart({ title, value, caption, weeks, series, format = count
               </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[11px] text-muted" aria-hidden="true">
+          <div className="mt-1 flex justify-between text-xs text-muted" aria-hidden="true">
             <span>{planDay(weeks[0]!.week)}</span>
             <span>{t('gestor.now')}</span>
           </div>
         </div>
         {highest > 0 && (
-          <span className="-mt-1.5 shrink-0 text-[11px] leading-none text-muted" aria-hidden="true">
+          <span className="-mt-1.5 shrink-0 text-xs leading-none text-muted" aria-hidden="true">
             {format(top)}
           </span>
         )}
@@ -92,7 +92,7 @@ export function WeekChart({ title, value, caption, weeks, series, format = count
         <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs text-soft">
           {series.map((s) => (
             <li key={s.label} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: s.color }} />
+              <span className="h-2.5 w-2.5 rounded-lg" style={{ background: s.color }} />
               {s.label}
             </li>
           ))}
@@ -105,9 +105,9 @@ export function WeekChart({ title, value, caption, weeks, series, format = count
 /** A number on its own, when there are no weeks to show. */
 export function Figure({ title, value, caption, children }: { title: string; value: string; caption: string; children?: ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-3.5">
+    <section aria-label={title} className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3.5">
       <h3 className="m-0 text-sm font-semibold text-soft">{title}</h3>
-      <div className="mt-1 font-display text-[34px] font-bold leading-none">{value}</div>
+      <div className="mt-1 font-display text-xl font-bold leading-none">{value}</div>
       <p className="m-0 mt-1.5 text-xs leading-snug text-muted">{caption}</p>
       {children}
     </section>

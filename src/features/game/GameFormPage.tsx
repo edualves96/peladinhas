@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
+import { Field, labelClass, useFormError } from '@/components/fields'
+import { inputClass, optionClass, PrimaryButton, TextInput } from '@/components/ui'
 import { isOpen, type GameInput, type GameKind, type GamesVM, type GameVM } from '@/data/games'
 import { halfOf, type OpponentInput } from '@/data/matches'
 import { isGamePaused } from '@/data/plan'
@@ -34,7 +35,7 @@ export function EditGamePage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
   const { data: plan } = useTeamPlan(detail.data?.team.id ?? '')
-  if (!detail.data) return <LoadingScreen query={detail} />
+  if (!detail.data) return <LoadingScreen query={detail} gone="game" />
   const { game, role, team } = detail.data
   const title = t(game.kind === 'game' ? 'gameForm.editGame' : 'gameForm.editTraining')
   if (!role.isStaff) return <NotForYou title={title} text={t('gameForm.staffOnly')} />
@@ -69,7 +70,8 @@ function suggestedDate(): string {
   return dateValue(now)
 }
 
-const labelClass = 'flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-soft'
+/** A name already used before, to write it with one tap. */
+const known = (chosen: boolean) => `min-h-11 max-w-full truncate rounded-xl px-3.5 text-sm ${optionClass(chosen)}`
 
 /** One form for all: with `game` it changes that one, with `team` it makes a new one. */
 function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamId: string }) {
@@ -106,7 +108,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
   const price = typedPrice ?? eurosText(isMatch && !game ? halfOf(usualCents) : usualCents)
   const [deadline, setDeadline] = useState(from?.deadlineHours ?? 24)
   const [scope, setScope] = useState<'one' | 'next'>('one')
-  const [error, setError] = useState<string | null>(null)
+  const wrong = useFormError<'opponent' | 'date' | 'time' | 'venue' | 'min' | 'price'>()
 
   const create = useGameAction((api, input: GameInput, gameKind: GameKind) => api.createGame(teamId, gameKind, input, weekly))
   const update = useGameAction((api, input: GameInput) => api.updateGame(game!.id, input, scope))
@@ -122,16 +124,17 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
     if (known && (!address.trim() || team?.venues.some((v) => v.address === address))) setAddress(known.address)
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const form = event.currentTarget
     const costCents = parseEuros(price || '0')
     const min = Number(minPlayers)
-    if (isMatch && !linked && opponent.name.trim().length === 1) return setError(t('match.errorOpponent'))
-    if (!date || !time) return setError(t('gameForm.errorDate'))
-    if (venue.trim().length < 2) return setError(t('gameForm.errorVenue'))
-    if (!Number.isInteger(min) || min < 2 || min > 30) return setError(t('gameForm.errorMin'))
-    if (costCents === null || costCents > 100_000) return setError(t('gameForm.errorPrice'))
-    setError(null)
+    if (isMatch && !linked && opponent.name.trim().length === 1) return wrong.refuse(form, 'opponent', t('match.errorOpponent'))
+    if (!date || !time) return wrong.refuse(form, date ? 'time' : 'date', t('gameForm.errorDate'))
+    if (venue.trim().length < 2) return wrong.refuse(form, 'venue', t('gameForm.errorVenue'))
+    if (!Number.isInteger(min) || min < 2 || min > 30) return wrong.refuse(form, 'min', t('gameForm.errorMin'))
+    if (costCents === null || costCents > 100_000) return wrong.refuse(form, 'price', t('gameForm.errorPrice'))
+    wrong.clear()
     const input: GameInput = {
       date,
       time,
@@ -167,7 +170,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
                 { value: 'next', label: t('gameForm.scopeNext') },
               ]}
             />
-            {scope === 'next' && every && time && <p className="m-0 mt-1.5 text-[13px] leading-snug text-muted">{t('gameForm.scopeNote', { every, time })}</p>}
+            {scope === 'next' && every && time && <p className="m-0 mt-2 text-sm text-muted">{t('gameForm.scopeNote', { every, time })}</p>}
           </div>
         )}
         {!game && (
@@ -184,27 +187,26 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
           />
         )}
         {!IS_DEMO && isMatch && !linked && (
-          <div className="flex flex-col gap-1.5">
-            <label className={labelClass}>
-              {t('match.opponent')}
-              <TextInput value={opponent.name} onChange={(e) => setOpponent({ name: e.target.value, id: null })} placeholder={t('match.opponentPlaceholder')} maxLength={40} autoComplete="off" />
-            </label>
+          <div className="flex flex-col gap-2">
+            <Field label={t('match.opponent')} error={wrong.of('opponent')}>
+              {(input) => <TextInput value={opponent.name} onChange={(e) => setOpponent({ name: e.target.value, id: null })} placeholder={t('match.opponentPlaceholder')} maxLength={40} autoComplete="off" {...input} />}
+            </Field>
             {past.length > 0 && (
-              <div role="group" aria-label={t('match.known')} className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label={t('match.known')} className="flex flex-wrap gap-2">
                 {past.map((p) => (
                   <button
                     key={p.id}
                     type="button"
                     aria-pressed={p.id === opponent.id}
                     onClick={() => setOpponent({ name: p.name, id: p.id })}
-                    className={`min-h-9 max-w-full truncate rounded-full border px-3 text-[13px] font-semibold ${p.id === opponent.id ? 'border-accent text-accent' : 'border-line bg-surface text-soft hover:border-muted'}`}
+                    className={known(p.id === opponent.id)}
                   >
                     {p.name}
                   </button>
                 ))}
               </div>
             )}
-            <p className="m-0 text-[13px] leading-snug text-muted">{opponent.id && !asked ? t(opponent.id === game?.match?.invitedId ? 'match.invitedText' : 'match.pickedNote', { opponent: opponent.name }) : t(!opponent.name.trim() ? 'match.laterNote' : asked ? 'match.takesBack' : 'match.linkNote')}</p>
+            <p className="m-0 text-sm text-muted">{opponent.id && !asked ? t(opponent.id === game?.match?.invitedId ? 'match.invitedText' : 'match.pickedNote', { opponent: opponent.name }) : t(!opponent.name.trim() ? 'match.laterNote' : asked ? 'match.takesBack' : 'match.linkNote')}</p>
           </div>
         )}
         {!IS_DEMO && linked && <Notice>{t('match.editNote', { opponent: opponent.name })}</Notice>}
@@ -214,23 +216,21 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
         {!day && (
           <>
             <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
-              <label className={labelClass}>
-                {t('gameForm.date')}
-                <TextInput type="date" value={date} min={firstDay} max={lastDay} onChange={(e) => setDate(e.target.value)} className="[color-scheme:dark]" />
-              </label>
-              <label className={labelClass}>
-                {t('gameForm.time')}
-                <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="[color-scheme:dark]" />
-              </label>
+              <Field label={t('gameForm.date')} error={wrong.of('date')}>
+                {(input) => <TextInput type="date" value={date} min={firstDay} max={lastDay} onChange={(e) => setDate(e.target.value)} className="px-3! [color-scheme:dark]" {...input} />}
+              </Field>
+              <Field label={t('gameForm.time')} error={wrong.of('time')}>
+                {(input) => <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="px-3! [color-scheme:dark]" {...input} />}
+              </Field>
             </div>
 
             {!game && !isMatch && (
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3.5">
-                <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#C8F03C]" />
+              <label className="flex cursor-pointer min-h-11 items-start gap-3 py-2">
+                <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold">{t('gameForm.weekly')}</span>
+                  <span className="block text-base">{t('gameForm.weekly')}</span>
                   {weekly && every && time && (
-                    <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t('gameForm.weeklyNote', { every: every.charAt(0).toUpperCase() + every.slice(1), time })}</span>
+                    <span className="mt-0.5 block text-sm text-muted">{t('gameForm.weeklyNote', { every: every.charAt(0).toUpperCase() + every.slice(1), time })}</span>
                   )}
                 </span>
               </label>
@@ -238,12 +238,11 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
 
             <Choice label={t('gameForm.duration')} value={duration} onChange={setDuration} options={durations.map((m) => ({ value: m, label: t('gameForm.minutes', { count: m }) }))} />
 
-            <label className={labelClass}>
-              {t('gameForm.venue')}
-              <TextInput value={venue} onChange={(e) => typeVenue(e.target.value)} placeholder={t('newTeam.venuePlaceholder')} maxLength={60} autoComplete="off" />
-            </label>
+            <Field label={t('gameForm.venue')} error={wrong.of('venue')}>
+              {(input) => <TextInput value={venue} onChange={(e) => typeVenue(e.target.value)} placeholder={t('newTeam.venuePlaceholder')} maxLength={60} autoComplete="off" {...input} />}
+            </Field>
             {!!team && team.venues.length > 1 && (
-              <div role="group" aria-label={t('gameForm.known')} className="-mt-2 flex flex-wrap gap-1.5">
+              <div role="group" aria-label={t('gameForm.known')} className="-mt-2 flex flex-wrap gap-2">
                 {team.venues.map((v) => (
                   <button
                     key={v.name}
@@ -253,7 +252,7 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
                       setVenue(v.name)
                       setAddress(v.address)
                     }}
-                    className={`h-9 rounded-full border px-3 text-[13px] font-semibold ${v.name === venue ? 'border-accent text-accent' : 'border-line bg-surface text-soft hover:border-muted'}`}
+                    className={known(v.name === venue)}
                   >
                     {v.name}
                   </button>
@@ -268,23 +267,21 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <label className={labelClass}>
-            {t(isMatch ? 'match.min' : 'gameForm.min')}
-            <TextInput inputMode="numeric" value={minPlayers} onChange={(e) => setMinPlayers(e.target.value.replace(/\D/g, ''))} maxLength={2} />
-          </label>
-          <label className={labelClass}>
-            {t(day ? 'tournament.day.price' : isMatch ? 'match.price' : 'gameForm.price')}
-            <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} />
-          </label>
+          <Field label={t(isMatch ? 'match.min' : 'gameForm.min')} error={wrong.of('min')}>
+            {(input) => <TextInput inputMode="numeric" value={minPlayers} onChange={(e) => setMinPlayers(e.target.value.replace(/\D/g, ''))} maxLength={2} {...input} />}
+          </Field>
+          <Field label={t(day ? 'tournament.day.price' : isMatch ? 'match.price' : 'gameForm.price')} error={wrong.of('price')}>
+            {(input) => <TextInput inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={7} {...input} />}
+          </Field>
         </div>
-        {day && <p className="-mt-2 m-0 text-xs leading-snug text-muted">{day.entry?.cents ? t('tournament.day.priceEntry', { amount: euros(day.entry.cents) }) : t('tournament.day.priceNote')}</p>}
+        {day && <p className="m-0 -mt-2 text-sm text-muted">{day.entry?.cents ? t('tournament.day.priceEntry', { amount: euros(day.entry.cents) }) : t('tournament.day.priceNote')}</p>}
 
         <label className={labelClass}>
           {t('gameForm.deadline')}
           <select
             value={deadline}
             onChange={(e) => setDeadline(Number(e.target.value))}
-            className="h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:border-accent"
+            className={`${inputClass} [color-scheme:dark]`}
           >
             {deadlines.map((h) => (
               <option key={h} value={h}>
@@ -292,10 +289,10 @@ function GameForm({ game, team, teamId }: { game?: GameVM; team?: GamesVM; teamI
               </option>
             ))}
           </select>
-          <span className="text-xs font-normal leading-snug text-muted">{t('gameForm.deadlineNote')}</span>
+          <span className="text-sm font-normal text-muted">{t('gameForm.deadlineNote')}</span>
         </label>
 
-        {error ? <ErrorText>{error}</ErrorText> : <ErrorNotice error={saving.find((s) => s.error)?.error} />}
+        <ErrorNotice error={saving.find((s) => s.error)?.error} />
         {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
         <PrimaryButton type="submit" disabled={busy || !online}>
           {t(game ? 'gameForm.save' : 'gameForm.create')}

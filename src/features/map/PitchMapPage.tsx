@@ -1,7 +1,7 @@
 import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, PageHeader } from '@/components/bits'
+import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, PageHeader, titleClass } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { PrimaryButton } from '@/components/ui'
 import { canFindPlayers, type GameVM } from '@/data/games'
@@ -18,12 +18,12 @@ export function PitchMapPage({ eventId, forOpponent = false }: { eventId: string
   const { t } = useTranslation()
   const detail = useGame(eventId)
   const online = useOnline() || IS_DEMO
-  if (!detail.data) return <LoadingScreen query={detail} />
+  if (!detail.data) return <LoadingScreen query={detail} gone="game" />
   const { game, role } = detail.data
   if (!role.isStaff) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
   const header = (
     <PageHeader
-      title={t('pitchMap.title')}
+      where={t('pitchMap.title')}
       back={
         <Link to={forOpponent ? '/jogo/$eventId/adversario' : '/jogo/$eventId'} params={{ eventId }} aria-label={t('common.back')} className={backLinkClass}>
           <BackIcon />
@@ -65,8 +65,8 @@ function Mark({ game, venueId, header, forOpponent }: { game: GameVM; venueId: s
       }
     >
       <div>
-        <h2 className="m-0 break-words font-display text-[26px] font-bold leading-tight">{venue.name}</h2>
-        <p className="m-0 mt-1 text-sm leading-snug text-soft">{t('pitchMap.intro')}</p>
+        <h1 className={titleClass}>{venue.name}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{t('pitchMap.intro')}</p>
       </div>
       {!IS_DEMO && (
         <PlaceSearch
@@ -78,7 +78,7 @@ function Mark({ game, venueId, header, forOpponent }: { game: GameVM; venueId: s
         />
       )}
       <LazyMap point={point} center={LISBON} zoom={point ? 15 : 10} onPick={setPoint} label={t('pitchMap.mapLabel', { venue: venue.name })} />
-      <p className="m-0 text-xs leading-relaxed text-muted">{t('pitchMap.note')}</p>
+      <p className="m-0 text-sm text-muted">{t('pitchMap.note')}</p>
     </DetailScreen>
   )
 }

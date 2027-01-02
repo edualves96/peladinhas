@@ -1,7 +1,7 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconCheck, IconChevron } from '@/components/icons'
 import { SecondaryButton } from '@/components/ui'
@@ -43,7 +43,7 @@ export function TournamentPage({ id }: { id: string }) {
   return (
     <DetailScreen header={<PageHeader title={t('tournament.one')} back={back} right={edit} />}>
       <div>
-        <h2 className="m-0 break-words font-display text-[34px] font-bold leading-[1.05]">{name}</h2>
+        <h2 className="m-0 break-words font-display text-xl font-bold leading-[1.05]">{name}</h2>
         <p className="m-0 mt-1.5 text-sm text-muted">{[dayText(startsOn), venue, t(`tournament.formats.${format}`)].join(' · ')}</p>
       </div>
       <State tournament={tournament} />
@@ -51,10 +51,10 @@ export function TournamentPage({ id }: { id: string }) {
       {state === 'finished' && <Prizes tournament={tournament} />}
       {tournament.code && state !== 'stopped' && (
         <Panel aria-labelledby="pagina">
-          <SectionLabel id="pagina">{t('tournament.page')}</SectionLabel>
-          <p className="m-0 text-[13px] leading-snug text-soft">{t('tournament.pageText')}</p>
+          <SectionTitle id="pagina">{t('tournament.page')}</SectionTitle>
+          <p className="m-0 text-sm leading-snug text-soft">{t('tournament.pageText')}</p>
           <LinkButtons text={t('tournament.pageShare', { name })} url={tournamentLink(tournament.code)} sendLabel={t('tournament.send')} />
-          <Link to="/torneio/$code" params={{ code: tournament.code }} className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line">
+          <Link to="/torneio/$code" params={{ code: tournament.code }} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-sm font-semibold hover:bg-line">
             {t('tournament.seePage')}
             <IconChevron />
           </Link>
@@ -71,7 +71,7 @@ export function TournamentPage({ id }: { id: string }) {
 function State({ tournament: { state, request, lastDay } }: { tournament: MyTournamentVM }) {
   const { t } = useTranslation()
   if (state === 'draft' || state === 'deleted') return null
-  if (state === 'live') return <p className="m-0 text-[13px] text-soft">{t('tournament.stateText.live', { day: planDay(lastDay!) })}</p>
+  if (state === 'live') return <p className="m-0 text-sm text-soft">{t('tournament.stateText.live', { day: planDay(lastDay!) })}</p>
   const text = t(`tournament.stateText.${state}`, { amount: euros(request?.cents ?? 0), when: request ? relativeDay(request.createdAt) : '' })
   return <Notice tone={state === 'finished' ? 'ok' : 'warn'}>{text}</Notice>
 }
@@ -86,8 +86,8 @@ function ToWrite({ tournament }: { tournament: MyTournamentVM }) {
       <PlayingNow tournament={tournament} id={tournament.id} matches={playing} />
       {next.length > 0 && (
         <section aria-labelledby="a-seguir" className="flex flex-col gap-2">
-          <SectionLabel id="a-seguir">{t('tournament.next')}</SectionLabel>
-          <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.nextText')}</p>
+          <SectionTitle id="a-seguir">{t('tournament.next')}</SectionTitle>
+          <p className="m-0 text-sm leading-snug text-muted">{t('tournament.nextText')}</p>
           <MatchDays tournament={tournament} id={tournament.id} matches={next} />
         </section>
       )}
@@ -106,7 +106,7 @@ function Steps({ tournament }: { tournament: MyTournamentVM }) {
       <Link to={to as '/torneios/$id/equipas'} params={{ id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${done ? 'border-accent bg-accent text-bg' : 'border-line text-muted'}`}>{done && <IconCheck size={16} />}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">{title}</span>
+          <span className="block text-base font-semibold">{title}</span>
           <span className="mt-0.5 block text-xs leading-snug text-muted">{text}</span>
         </span>
         <IconChevron className="shrink-0 text-muted" />
@@ -180,13 +180,13 @@ function Level({ tournament, teams }: { tournament: MyTournamentVM; teams: strin
     if (last.length === 1) save.mutate([...next, ...last], { onError: () => setOrder([]) })
   }
   return (
-    <section className="flex flex-col gap-2.5 rounded-[14px] border border-warn-line bg-warn-bg p-3.5 text-warn-ink">
+    <section className="flex flex-col gap-2.5 rounded-xl border border-warn-line bg-warn-bg p-3.5 text-warn-ink">
       <div>
-        <h3 className="m-0 text-[15px] font-bold">{t('tournament.levelTitle', { teams: teams.map((x) => names.get(x)).join(', ') })}</h3>
-        <p className="m-0 mt-1 text-[13px] leading-snug">{t('tournament.levelText')}</p>
+        <h3 className="m-0 text-base font-bold">{t('tournament.levelTitle', { teams: teams.map((x) => names.get(x)).join(', ') })}</h3>
+        <p className="m-0 mt-1 text-sm leading-snug">{t('tournament.levelText')}</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold">{t(order.length === 0 ? 'tournament.levelFirst' : 'tournament.levelNext')}</span>
+        <span className="text-sm font-semibold">{t(order.length === 0 ? 'tournament.levelFirst' : 'tournament.levelNext')}</span>
         {rest.map((team) => (
           <SecondaryButton key={team} type="button" disabled={save.isPending} onClick={() => choose(team)} className="px-3 leading-tight">
             {names.get(team)}

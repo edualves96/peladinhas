@@ -1,7 +1,7 @@
 import { Link, Navigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppFrame, BackIcon, backLinkClass, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { AppFrame, BackIcon, backLinkClass, LoadingScreen, Notice, PageHeader, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, SecondaryButton, TextInput } from '@/components/ui'
 import { dismissRequest, endPlan, refundByHand } from '@/data/liveManagers'
@@ -54,9 +54,9 @@ export function ManagedTeamPage({ teamId }: { teamId: string }) {
               <About team={team} />
               {!!team.plan.payments?.length && <Payments plan={team.plan} payments={team.plan.payments} onDone={onDone} />}
               <Panel aria-labelledby="registo" className="!gap-0 max-lg:order-1">
-                <SectionLabel id="registo" className="pb-1">
+                <SectionTitle id="registo" className="pb-1">
                   {t('gestor.log')}
-                </SectionLabel>
+                </SectionTitle>
                 <LogList entries={team.log} />
               </Panel>
             </div>
@@ -85,7 +85,7 @@ function About({ team: { plan, city, createdAt, admin } }: { team: ManagedTeamDe
   const subject = encodeURIComponent(t('gestor.subject', { team: plan.team.name }))
   return (
     <section>
-      <h2 className={`m-0 font-display text-[34px] font-bold leading-none ${warn ? 'text-warn' : ''}`}>{managedTitle(t, plan)}</h2>
+      <h2 className={`m-0 font-display text-xl font-bold leading-none ${warn ? 'text-warn' : ''}`}>{managedTitle(t, plan)}</h2>
       <p className="m-0 mt-2 text-sm text-soft">
         {[t('gestor.members', { members: plan.members, places: plan.places }), city, t('gestor.since', { day: planDay(dateValue(createdAt)) })].filter(Boolean).join(' · ')}
       </p>
@@ -103,7 +103,7 @@ function Asked({ team: { plan, admin, request } }: { team: ManagedTeam }) {
   const { t } = useTranslation()
   const dismiss = useGestorAction(dismissRequest)
   return (
-    <section aria-labelledby="pedido" className="flex flex-col gap-2 rounded-[14px] border border-accent bg-surface p-3.5">
+    <section aria-labelledby="pedido" className="flex flex-col gap-2 rounded-xl border border-accent bg-surface p-3.5">
       <div>
         <h2 id="pedido" className="m-0 text-base font-bold">
           {t('gestor.asks', { what: planText(t, request!), amount: euros(request!.cents) })}
@@ -115,7 +115,7 @@ function Asked({ team: { plan, admin, request } }: { team: ManagedTeam }) {
         type="button"
         disabled={dismiss.isPending}
         onClick={() => window.confirm(t('gestor.dismissConfirm', { team: plan.team.name })) && dismiss.mutate(request!.id)}
-        className="h-11 self-start text-[13px] font-semibold text-muted hover:text-ink disabled:opacity-50"
+        className="h-11 self-start text-sm font-semibold text-muted hover:text-ink disabled:opacity-50"
       >
         {t('gestor.dismiss')}
       </button>
@@ -126,7 +126,7 @@ function Asked({ team: { plan, admin, request } }: { team: ManagedTeam }) {
 /** The same as private.end_plan(): days still to come, being free for good, or months waiting for the launch. */
 const canEnd = (plan: TeamPlanVM) => plan.free || (plan.on ? !!plan.lastDay && plan.lastDay > dateValue(new Date()) : plan.packMonths !== null)
 
-const smallButton = 'inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent hover:text-accent-hover'
+const smallButton = 'inline-flex h-11 items-center self-start text-sm font-semibold text-accent hover:text-accent-hover'
 
 function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; onDone: (outcome: Outcome) => void }) {
   const { t } = useTranslation()
@@ -147,7 +147,7 @@ function End({ team: { plan, launched }, onDone }: { team: ManagedTeamDetail; on
   const lastWorking = planDay(addDays(dateValue(new Date()), EXTRA_DAYS))
   return (
     <Panel aria-labelledby="desativar">
-      <SectionLabel id="desativar">{t('gestor.endTitle')}</SectionLabel>
+      <SectionTitle id="desativar">{t('gestor.endTitle')}</SectionTitle>
       <p className="m-0 text-sm leading-relaxed text-soft">
         {launched ? t('gestor.endText', { day: lastWorking }) : t('gestor.endOffText')} {!plan.free && t('gestor.endMoney')}
       </p>
@@ -175,9 +175,9 @@ function Payments({ plan, payments, onDone }: { plan: TeamPlanVM; payments: Plan
   const [refunding, setRefunding] = useState<string | null>(null)
   return (
     <Panel aria-labelledby="teve" className="!gap-0 max-lg:order-1">
-      <SectionLabel id="teve" className="pb-1.5">
+      <SectionTitle id="teve" className="pb-1.5">
         {t('gestor.payments')}
-      </SectionLabel>
+      </SectionTitle>
       <ul className="m-0 flex list-none flex-col p-0">
         {payments.map((p) => (
           <li key={p.id} className="border-t border-line py-2.5">
@@ -223,7 +223,7 @@ function Refund({ payment, onCancel, onDone }: { payment: PlanPaymentVM; onCance
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 rounded-xl bg-surface-2 p-3">
-      <p className="m-0 text-[13px] leading-snug text-soft">{t(offer ? 'gestor.undoText' : 'gestor.refundText')}</p>
+      <p className="m-0 text-sm leading-snug text-soft">{t(offer ? 'gestor.undoText' : 'gestor.refundText')}</p>
       {!offer && (
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
           {t('gestor.refundAmount')}

@@ -1,7 +1,7 @@
 import { Link, useCanGoBack, useRouter } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, Notice, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, Notice, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPin } from '@/components/icons'
 import { SiteLinks } from '@/components/SiteLinks'
@@ -149,14 +149,14 @@ function Page({ tournament }: { tournament: TournamentVM }) {
   return (
     <>
       <div>
-        <h1 className="m-0 break-words font-display text-[38px] font-bold leading-[1.02]">{name}</h1>
+        <h1 className="m-0 break-words font-display text-2xl font-bold leading-[1.02]">{name}</h1>
         <p className="m-0 mt-1.5 text-sm text-muted">{[dayText(startsOn), t(`tournament.formats.${format}`), t('tournament.teams', { count: teams.length })].join(' · ')}</p>
         <Where venue={venue} address={address} />
       </div>
       {state === 'cancelled' && <Notice tone="warn">{t('tournament.pageCancelled')}</Notice>}
       {over && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('tournament.finalPlaces')}</SectionLabel>
+          <SectionTitle>{t('tournament.finalPlaces')}</SectionTitle>
           <Prizes tournament={tournament} />
         </section>
       )}
@@ -165,7 +165,7 @@ function Page({ tournament }: { tournament: TournamentVM }) {
           <Notice>{t('tournament.pageNoMatches')}</Notice>
           <ul className="m-0 grid list-none gap-1.5 p-0 lg:grid-cols-2">
             {teams.map((x) => (
-              <li key={x.id} className="break-words rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px] font-semibold">
+              <li key={x.id} className="break-words rounded-xl border border-line bg-surface px-3 py-2.5 text-base font-semibold">
                 {x.name}
               </li>
             ))}
@@ -207,33 +207,33 @@ function Invite({ code, invite }: { code: string; invite: TournamentInviteVM }) 
   const { tournament, venue, address, startsOn, organiser, team, accepted, state } = invite
   const open = state !== 'left' && isBeforeEnd(state)
   const page = invite.code && (
-    <Link to="/torneio/$code" params={{ code: invite.code }} className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-semibold hover:bg-surface-2">
+    <Link to="/torneio/$code" params={{ code: invite.code }} className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-base font-semibold hover:bg-surface-2">
       {t('tournament.seePage')}
     </Link>
   )
   return (
     <>
-      <section aria-labelledby="torneio" className="rounded-[14px] border border-line bg-surface p-5 text-center">
+      <section aria-labelledby="torneio" className="rounded-xl border border-line bg-surface p-5 text-center">
         <p className="m-0 text-sm text-muted">{t('tournament.inviteFrom', { name: organiser })}</p>
-        <h1 id="torneio" className="m-0 mt-1.5 break-words font-display text-4xl font-bold leading-none">
+        <h1 id="torneio" className="m-0 mt-1.5 break-words font-display text-2xl font-bold leading-none">
           {tournament}
         </h1>
         <p className="m-0 mt-2.5 text-sm text-soft">{dayText(startsOn)}</p>
         <Where venue={venue} address={address} />
-        <p className="m-0 mt-3 border-t border-line pt-3 text-[13px] text-muted">{t('tournament.yourTeam')}</p>
+        <p className="m-0 mt-3 border-t border-line pt-3 text-sm text-muted">{t('tournament.yourTeam')}</p>
         <p className="m-0 mt-0.5 break-words text-lg font-bold">{team}</p>
-        {!!invite.entryCents && open && <p className="m-0 mt-1.5 text-[13px] leading-snug text-soft">{t('tournament.entry.price', { amount: euros(invite.entryCents) })}</p>}
+        {!!invite.entryCents && open && <p className="m-0 mt-1.5 text-sm leading-snug text-soft">{t('tournament.entry.price', { amount: euros(invite.entryCents) })}</p>}
       </section>
       {accepted ? (
         <>
           <Notice>{t(invite.code ? 'tournament.acceptedText' : 'tournament.acceptedWait')}</Notice>
           {page}
-          <section aria-labelledby="guardar" className="flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface p-3.5">
+          <section aria-labelledby="guardar" className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-3.5">
             <h2 id="guardar" className="m-0 text-base font-bold">
               {t('tournament.keepTitle')}
             </h2>
-            <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.keepText')}</p>
-            <Link to="/torneios" search={{ convite: code }} className="flex h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover">
+            <p className="m-0 text-sm leading-snug text-muted">{t('tournament.keepText')}</p>
+            <Link to="/torneios" search={{ convite: code }} className="flex h-12 items-center justify-center rounded-xl bg-accent text-base font-bold text-bg hover:bg-accent-hover">
               {t('tournament.keep')}
             </Link>
           </section>

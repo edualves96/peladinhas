@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from '@tanstack/react-router'
-import { Notice, Panel, SectionLabel } from '@/components/bits'
+import { Notice, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { PrimaryButton, TextInput } from '@/components/ui'
 import { addManager, removeManager } from '@/data/liveManagers'
@@ -27,9 +27,9 @@ export function ManagersPage({ role }: { role: ManagerRole }) {
       <p className="m-0 text-sm leading-relaxed text-soft">{t('gestor.people.intro')}</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel aria-labelledby="gestores" className="!gap-0">
-          <SectionLabel id="gestores" className="pb-1.5">
+          <SectionTitle id="gestores" className="pb-1.5">
             {t('gestor.nav.people')}
-          </SectionLabel>
+          </SectionTitle>
           <ul className="m-0 flex list-none flex-col p-0">
             {managers.data?.map((m) => (
               <li key={m.id} className="flex min-h-14 items-center gap-3 border-t border-line py-2">
@@ -44,7 +44,7 @@ export function ManagersPage({ role }: { role: ManagerRole }) {
                     type="button"
                     disabled={remove.isPending}
                     onClick={() => window.confirm(t('gestor.people.removeConfirm', { name: m.name })) && remove.mutate(m.id)}
-                    className="h-11 px-2 text-[13px] font-semibold text-danger hover:underline disabled:opacity-50"
+                    className="h-11 px-2 text-sm font-semibold text-danger hover:underline disabled:opacity-50"
                   >
                     {t('gestor.people.remove')}
                   </button>
@@ -55,7 +55,7 @@ export function ManagersPage({ role }: { role: ManagerRole }) {
           <ErrorNotice error={remove.error} />
         </Panel>
         <Panel aria-labelledby="juntar">
-          <SectionLabel id="juntar">{t('gestor.people.addTitle')}</SectionLabel>
+          <SectionTitle id="juntar">{t('gestor.people.addTitle')}</SectionTitle>
           <form onSubmit={submit} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
               {t('gestor.people.email')}

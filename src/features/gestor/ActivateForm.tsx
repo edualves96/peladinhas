@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Panel, SectionLabel } from '@/components/bits'
+import { Panel, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
@@ -54,7 +54,7 @@ export function ActivateForm({ team: { plan, request, launched }, onDone }: { te
   const period = newMonths(plan.lastDay, months)
   return (
     <Panel aria-labelledby="ativar">
-      <SectionLabel id="ativar">{t(plan.free ? 'gestor.freeTitle' : 'gestor.activateTitle')}</SectionLabel>
+      <SectionTitle id="ativar">{t(plan.free ? 'gestor.freeTitle' : 'gestor.activateTitle')}</SectionTitle>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
         {!plan.free && (
           <Choice

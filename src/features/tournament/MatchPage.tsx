@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
@@ -61,11 +61,11 @@ function Match({ tournament, match }: { tournament: MyTournamentVM; match: Tourn
   return (
     <>
       <div>
-        <h2 className="m-0 break-words font-display text-[30px] font-bold leading-[1.05]">
+        <h2 className="m-0 break-words font-display text-xl font-bold leading-[1.05]">
           {home} × {away}
         </h2>
-        <p className="m-0 mt-1.5 text-[13px] text-muted">{[roundText(t, match, tournament.format), longDate(match.startsAt), time(match.startsAt), t('tournament.pitch', { number: match.pitch })].join(' · ')}</p>
-        {writtenBy && <p className="m-0 mt-1 text-[13px] text-soft">{t('tournament.writtenBy', { name: writtenBy })}</p>}
+        <p className="m-0 mt-1.5 text-sm text-muted">{[roundText(t, match, tournament.format), longDate(match.startsAt), time(match.startsAt), t('tournament.pitch', { number: match.pitch })].join(' · ')}</p>
+        {writtenBy && <p className="m-0 mt-1 text-sm text-soft">{t('tournament.writtenBy', { name: writtenBy })}</p>}
       </div>
       {isWritable(tournament.state) ? (
         known && !left ? (
@@ -157,8 +157,8 @@ function Result({ tournament, match, now, home, away, changed }: { tournament: M
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {(playing || starts) && (
         <div className="mt-1">
-          <SectionLabel>{t('result.title')}</SectionLabel>
-          <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{t(playing ? 'tournament.play.endText' : 'tournament.play.orWrite')}</p>
+          <SectionTitle>{t('result.title')}</SectionTitle>
+          <p className="m-0 mt-1 text-sm leading-snug text-muted">{t(playing ? 'tournament.play.endText' : 'tournament.play.orWrite')}</p>
         </div>
       )}
       {noShow === 'nobody' ? (
@@ -172,8 +172,8 @@ function Result({ tournament, match, now, home, away, changed }: { tournament: M
       {stuck && <ErrorText>{t('tournament.lowerFirst')}</ErrorText>}
       {byPens && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('tournament.pens')}</SectionLabel>
-          <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.pensText')}</p>
+          <SectionTitle>{t('tournament.pens')}</SectionTitle>
+          <p className="m-0 text-sm leading-snug text-muted">{t('tournament.pensText')}</p>
           <div className="grid grid-cols-2 gap-2">
             <Goals label={home} value={pens.home} onChange={(n) => setPens({ ...pens, home: n })} />
             <Goals label={away} value={pens.away} onChange={(n) => setPens({ ...pens, away: n })} />
@@ -183,8 +183,8 @@ function Result({ tournament, match, now, home, away, changed }: { tournament: M
       {noShow === 'nobody' && (
         <section aria-labelledby="marcadores" className="flex flex-col gap-3">
           <div>
-            <SectionLabel id="marcadores">{t('tournament.scorers')}</SectionLabel>
-            <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
+            <SectionTitle id="marcadores">{t('tournament.scorers')}</SectionTitle>
+            <p className="m-0 mt-1 text-sm leading-snug text-muted">
               {t(byPens ? 'tournament.scorersTextPens' : 'tournament.scorersText')} {t(tournament.scorersPublic ? 'tournament.scorersShown' : 'tournament.scorersHidden')}
             </p>
           </div>
@@ -232,7 +232,7 @@ function Move({ tournament, match }: { tournament: MyTournamentVM; match: Tourna
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 border-t border-line pt-4">
-      <SectionLabel>{t('tournament.move')}</SectionLabel>
+      <SectionTitle>{t('tournament.move')}</SectionTitle>
       <label className={fieldLabel}>
         {t('gameForm.date')}
         <TextInput type="date" value={date} min={tournament.startsOn} max={tournament.lastDay ?? undefined} onChange={(e) => setDate(e.target.value)} className="[color-scheme:dark]" />

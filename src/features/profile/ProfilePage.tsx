@@ -1,17 +1,17 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Avatar, SectionLabel, TabScreen } from '@/components/bits'
+import { ask } from '@/components/ask'
+import { List, Panel, RowArrow, rowClass, RowText, Section, SectionTitle, TabScreen, titleClass } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
+import { Field, focusWrong } from '@/components/fields'
 import { InstallButton } from '@/components/InstallButton'
 import { SiteLinks } from '@/components/SiteLinks'
-import { IconChart, IconChevron } from '@/components/icons'
-import { ErrorText, PrimaryButton, SecondaryButton, Switch, TextInput } from '@/components/ui'
+import { PrimaryButton, quietLinkClass, SecondaryButton, Switch, TextInput, textLinkClass } from '@/components/ui'
 import { useCurrentProfile } from '@/app/profileContext'
 import { confirmAndResetDemo, useManagerRole, useMyTeams, useSwitchTeam, useUnsentAnswers } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { PushSettings } from '@/features/notifications/PushSettings'
-import { initials } from '@/lib/format'
 import { IS_DEMO } from '@/lib/demoMode'
 import { toPosition, type Position } from '@/lib/positions'
 import { useOnline } from '@/lib/useOnline'
@@ -34,21 +34,16 @@ export function ProfilePage() {
   const currentPosition = toPosition(profile.position)
 
   async function leave() {
-    if (unsent.any && !window.confirm(t('home.unsent'))) return
+    if (unsent.any && !(await ask(t('home.unsent'), t('home.signOut')))) return
     unsent.forget()
     await signOut()
     await navigate({ to: '/', replace: true })
   }
 
   const header = (
-    <header className="flex items-center gap-3.5 px-4 pb-2 pt-4">
-      <Avatar initials={initials(profile.display_name)} size={60} highlight />
-      <div className="min-w-0 flex-1">
-        <h1 className="m-0 truncate font-display text-[28px] font-bold leading-none">{profile.display_name}</h1>
-        <div className="mt-1 text-[13px] text-muted">
-          {currentPosition && t(`profile.positions.${currentPosition}`)}
-        </div>
-      </div>
+    <header className="px-4 pb-2 pt-4">
+      <h1 className={titleClass}>{profile.display_name}</h1>
+      {currentPosition && <p className="m-0 mt-1 text-base text-muted">{t(`profile.positions.${currentPosition}`)}</p>}
     </header>
   )
 
@@ -57,7 +52,7 @@ export function ProfilePage() {
       {editing ? (
         <EditProfile onDone={() => setEditing(false)} />
       ) : (
-        <button type="button" onClick={() => setEditing(true)} className="self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
+        <button type="button" onClick={() => setEditing(true)} className={`${textLinkClass} -my-3 self-start`}>
           {t('profilePage.edit')}
         </button>
       )}
@@ -66,69 +61,56 @@ export function ProfilePage() {
       {IS_DEMO && <DemoProfileSections />}
       <OpenForMatch />
 
-      <section aria-labelledby="eq" className="flex flex-col gap-2">
-        <SectionLabel id="eq" className="mt-1">
-          {t('profilePage.myTeams')}
-        </SectionLabel>
-        {teams.data?.length === 0 && (
-          <Link to="/" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 text-sm hover:border-muted">
-            <span className="flex-1 text-muted">{t('home.noTeamTitle')}</span>
-            <span className="font-semibold text-accent">{t('noTeam.createOrJoin')}</span>
-          </Link>
-        )}
-        {teams.data?.map((team) => (
-          <Link key={team.id} to="/" onClick={() => switchTeam(team.id)} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-muted">
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-accent bg-surface-2 font-display text-sm font-bold text-accent">
-              {initials(team.name)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">{team.name}</div>
-              <div className="text-xs text-muted">
-                {[team.role.isAdmin && t('common.admin'), team.role.isCaptain && t('common.captain')].filter(Boolean).join(' · ') || t('common.member')}
-              </div>
-            </div>
-            <IconChevron className="text-muted" />
-          </Link>
-        ))}
+      <Section title={t('profilePage.myTeams')}>
+        <List>
+          {teams.data?.length === 0 && (
+            <Link to="/" className={rowClass}>
+              <RowText title={t('home.noTeamTitle')}>{t('noTeam.createOrJoin')}</RowText>
+              <RowArrow />
+            </Link>
+          )}
+          {teams.data?.map((team) => (
+            <Link key={team.id} to="/" onClick={() => switchTeam(team.id)} className={rowClass}>
+              <RowText title={team.name}>{[team.role.isAdmin && t('common.admin'), team.role.isCaptain && t('common.captain')].filter(Boolean).join(' · ') || t('common.member')}</RowText>
+              <RowArrow />
+            </Link>
+          ))}
+        </List>
         {!IS_DEMO && !!teams.data?.length && (
-          <Link to="/equipa/nova" className="self-start py-1 text-[13px] font-semibold text-accent hover:text-accent-hover">
+          <Link to="/equipa/nova" className={`${textLinkClass} -my-2 self-start`}>
             {t('profilePage.otherTeam')}
           </Link>
         )}
-      </section>
+      </Section>
 
-      <div className="lg:hidden">
-        <InstallButton variant="card" />
-      </div>
-
-      <section aria-labelledby="notif" className="flex flex-col gap-2">
-        <SectionLabel id="notif" className="mt-1">
-          {t('profilePage.notifications')}
-        </SectionLabel>
+      <Section title={t('profilePage.notifications')}>
         {IS_DEMO ? (
-          <div className="rounded-xl border border-line bg-surface p-3 text-[13px] leading-snug text-soft">{t('profilePage.notifDemo')}</div>
+          <p className="m-0 text-sm text-muted">{t('profilePage.notifDemo')}</p>
         ) : (
           <>
             <PushSettings />
             <EmailAlerts />
           </>
         )}
-      </section>
+      </Section>
 
       <div className="mt-2 flex flex-col gap-2">
+        <div className="lg:hidden">
+          <InstallButton />
+        </div>
         <SecondaryButton type="button" onClick={() => void leave()}>
           {t('home.signOut')}
         </SecondaryButton>
         {IS_DEMO && (
           <button
             type="button"
-            onClick={() => confirmAndResetDemo(t('profilePage.resetConfirm'))}
-            className="h-11 text-[13px] font-semibold text-muted hover:text-ink"
+            onClick={() => void confirmAndResetDemo(t('profilePage.resetConfirm'), t('demo.restart'))}
+            className={`${quietLinkClass} self-center`}
           >
             {t('profilePage.reset')}
           </button>
         )}
-        <SiteLinks pages={['/contacto', '/privacidade', '/patrocinios']} className="text-[13px] text-muted" />
+        <SiteLinks pages={['/contacto', '/privacidade', '/patrocinios']} className="text-sm text-muted" />
       </div>
     </TabScreen>
   )
@@ -140,14 +122,12 @@ function GestorLink() {
   const { data: role } = useManagerRole()
   if (!role) return null
   return (
-    <Link to="/gestor" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
-      <IconChart className="text-accent" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{t('gestor.enter')}</span>
-        <span className="block text-xs text-muted">{t('gestor.enterText')}</span>
-      </span>
-      <IconChevron className="text-muted" />
-    </Link>
+    <List>
+      <Link to="/gestor" className={rowClass}>
+        <RowText title={t('gestor.enter')}>{t('gestor.enterText')}</RowText>
+        <RowArrow />
+      </Link>
+    </List>
   )
 }
 
@@ -160,18 +140,18 @@ function EmailAlerts() {
   // A copy saved on the device before M3 doesn't have this yet.
   const on = save.isPending ? save.variables : (profile.email_alerts ?? true)
   return (
-    <div className="flex flex-col gap-2 rounded-[14px] border border-line bg-surface p-3.5">
+    <Panel as="div">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div id="emails" className="text-sm font-semibold">
+          <div id="emails" className="text-base font-semibold">
             {t('profilePage.emails')}
           </div>
-          <div className="mt-1 text-xs leading-snug text-muted">{t('profilePage.emailsText')}</div>
+          <p className="m-0 mt-0.5 text-sm text-muted">{t('profilePage.emailsText')}</p>
         </div>
         <Switch on={on} onChange={(next) => save.mutate(next)} disabled={!online || save.isPending} labelledBy="emails" />
       </div>
       <ErrorNotice error={save.error} />
-    </div>
+    </Panel>
   )
 }
 
@@ -183,23 +163,24 @@ function EditProfile({ onDone }: { onDone: () => void }) {
   const [position, setPosition] = useState<Position | null>(toPosition(profile.position))
   const [nameError, setNameError] = useState(false)
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isValidDisplayName(name)) {
       setNameError(true)
+      focusWrong(event.currentTarget)
       return
     }
     save.mutate({ displayName: name, position }, { onSuccess: onDone })
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-[14px] border border-accent bg-surface p-3.5" noValidate>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-        {t('profile.nameLabel')}
-        <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-invalid={nameError} />
-        {nameError && <ErrorText>{t('profile.nameError')}</ErrorText>}
-      </label>
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4" noValidate>
+      <SectionTitle>{t('profilePage.edit')}</SectionTitle>
+      <Field label={t('profile.nameLabel')} error={nameError && t('profile.nameError')}>
+        {(input) => <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus {...input} />}
+      </Field>
       <PositionPicker value={position} onChange={setPosition} />
+      <ErrorNotice error={save.error} />
       <div className="grid grid-cols-2 gap-2">
         <SecondaryButton type="button" onClick={onDone}>
           {t('profilePage.cancel')}

@@ -24,7 +24,7 @@ export function Shell({ page, role, query, children }: { page: (typeof TABS)[num
           <Link to="/perfil" aria-label={t('common.back')} className={`${backLinkClass} lg:hidden`}>
             <BackIcon />
           </Link>
-          <h1 className="m-0 font-display text-[28px] font-bold leading-none">{t('gestor.title')}</h1>
+          <h1 className="m-0 font-display text-xl font-bold leading-none">{t('gestor.title')}</h1>
         </header>
         <nav aria-label={t('gestor.nav.label')} className="flex flex-wrap gap-x-1 px-4 py-2">
           {TABS.filter((tab) => tab.name !== 'people' || role === 'owner').map((tab) => (
@@ -32,7 +32,7 @@ export function Shell({ page, role, query, children }: { page: (typeof TABS)[num
               key={tab.name}
               to={tab.to}
               aria-current={tab.name === page ? 'page' : undefined}
-              className={`inline-flex h-11 shrink-0 items-center rounded-[10px] px-3 text-sm font-semibold ${tab.name === page ? 'bg-surface-2 text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
+              className={`inline-flex h-11 shrink-0 items-center rounded-xl px-3 text-sm font-semibold ${tab.name === page ? 'bg-surface-2 text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
             >
               {t(`gestor.nav.${tab.name}`)}
             </Link>

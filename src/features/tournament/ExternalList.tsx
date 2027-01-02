@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadingScreen, SectionLabel } from '@/components/bits'
+import { LoadingScreen, SectionTitle } from '@/components/bits'
 import { IconLink, IconPin, IconPlus } from '@/components/icons'
 import { SecondaryButton } from '@/components/ui'
 import { siteOf, toLink, type ExternalTournamentVM } from '@/data/externals'
@@ -28,7 +28,7 @@ export function ExternalList() {
     <>
       <p className="m-0 text-sm leading-relaxed text-soft">{t(list.length > 0 ? 'tournament.external.intro' : 'tournament.external.empty')}</p>
       {manager && (
-        <Link to="/gestor/externos/novo" className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-surface-2 lg:max-w-sm">
+        <Link to="/gestor/externos/novo" className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2 lg:max-w-sm">
           <IconPlus size={18} />
           {t('tournament.external.add')}
         </Link>
@@ -36,9 +36,9 @@ export function ExternalList() {
       {next.length > 0 && <Cards list={next} manager={manager} />}
       {over.length > 0 && (
         <section aria-labelledby="externos-over" className="flex flex-col gap-2">
-          <SectionLabel id="externos-over" className="mt-1">
+          <SectionTitle id="externos-over" className="mt-1">
             {t('tournament.list.over')}
-          </SectionLabel>
+          </SectionTitle>
           <Cards list={all ? over : over.slice(0, FIRST)} manager={manager} over />
           {!all && over.length > FIRST && (
             <SecondaryButton type="button" onClick={() => setAll(true)}>
@@ -69,10 +69,10 @@ function Card({ tournament, manager, over }: { tournament: ExternalTournamentVM;
   const link = tournament.link && toLink(tournament.link)
   const Name = over ? 'h3' : 'h2'
   return (
-    <article className="rounded-[14px] border border-line bg-surface p-3.5">
+    <article className="rounded-xl border border-line bg-surface p-3.5">
       <p className={`m-0 text-xs font-semibold ${over ? 'text-muted' : 'text-accent'}`}>{over ? overText(t, tournament) : whenText(t, tournament)}</p>
-      <Name className="m-0 mt-1 break-words font-display text-2xl font-bold leading-[1.05]">{name}</Name>
-      <p className="m-0 mt-1.5 flex items-start gap-1.5 text-[13px] leading-snug text-soft">
+      <Name className="m-0 mt-1 break-words font-display text-lg font-bold leading-[1.05]">{name}</Name>
+      <p className="m-0 mt-1.5 flex items-start gap-1.5 text-sm leading-snug text-soft">
         <IconPin size={16} className="shrink-0 text-muted" />
         <span className="min-w-0 break-words">{place}</span>
       </p>

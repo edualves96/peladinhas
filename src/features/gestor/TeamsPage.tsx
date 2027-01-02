@@ -37,7 +37,7 @@ export function TeamsPage({ role }: { role: ManagerRole }) {
               type="button"
               aria-pressed={f === filter}
               onClick={() => setFilter(f)}
-              className={`h-11 rounded-[10px] border px-3 text-sm font-semibold ${f === filter ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-muted'}`}
+              className={`h-11 rounded-xl border px-3 text-sm font-semibold ${f === filter ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-muted'}`}
             >
               {t(`gestor.filter.${f}`)}
             </button>
@@ -67,15 +67,15 @@ function Row({ team: { plan, city, createdAt, admin, request } }: { team: Manage
         className="grid gap-x-4 gap-y-1 rounded-xl border border-line bg-surface px-3.5 py-3 hover:border-muted lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center"
       >
         <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold">{plan.team.name}</span>
+          <span className="block truncate text-base font-semibold">{plan.team.name}</span>
           <span className="block truncate text-xs text-muted">{[city, t('gestor.since', { day: planDay(dateValue(createdAt)) })].filter(Boolean).join(' · ')}</span>
         </span>
-        <span className="min-w-0 text-[13px]">
+        <span className="min-w-0 text-sm">
           <span className="block truncate">{admin.name}</span>
           <span className="block truncate text-xs text-muted">{admin.email}</span>
         </span>
-        <span className="text-[13px] text-soft">{t('gestor.members', { members: plan.members, places: plan.places })}</span>
-        <span className="min-w-0 text-[13px] font-semibold">
+        <span className="text-sm text-soft">{t('gestor.members', { members: plan.members, places: plan.places })}</span>
+        <span className="min-w-0 text-sm font-semibold">
           <span className={`block ${warn ? 'text-warn' : ''}`}>{managedTitle(t, plan)}</span>
           {request && <span className="block text-accent">{t('gestor.asks', { what: planText(t, request), amount: euros(request.cents) })}</span>}
         </span>

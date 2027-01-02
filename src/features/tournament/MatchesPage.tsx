@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, Panel, SectionLabel } from '@/components/bits'
+import { Notice, Panel, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconShuffle } from '@/components/icons'
@@ -36,7 +36,7 @@ function Matches({ tournament }: { tournament: MyTournamentVM }) {
   return (
     <>
       <LevelTeams tournament={tournament} />
-      {tournament.state === 'draft' || tournament.state === 'asked' ? <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.tapToMove')}</p> : null}
+      {tournament.state === 'draft' || tournament.state === 'asked' ? <p className="m-0 text-sm leading-snug text-muted">{t('tournament.tapToMove')}</p> : null}
       {canDraw && (
         <SecondaryButton type="button" onClick={() => setChanging(true)}>
           <IconShuffle size={18} />
@@ -188,7 +188,7 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
           )}
         </div>
         {validMinutes && validBreak && (
-          <p role="status" className="m-0 text-[13px] leading-snug text-soft">
+          <p role="status" className="m-0 text-sm leading-snug text-soft">
             {t('tournament.play.takes', { shape: shapeText(t, chosen), total: chosen.matchMinutes + chosen.breakMinutes! })}
           </p>
         )}
@@ -244,8 +244,8 @@ function Swap({ tournament: { id, teams }, onDone }: { tournament: MyTournamentV
   )
   return (
     <Panel aria-labelledby="trocar">
-      <SectionLabel id="trocar">{t('tournament.swap')}</SectionLabel>
-      <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.swapText')}</p>
+      <SectionTitle id="trocar">{t('tournament.swap')}</SectionTitle>
+      <p className="m-0 text-sm leading-snug text-muted">{t('tournament.swapText')}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {choose(t('tournament.swapFirst'), first, setFirst, second)}
         {choose(t('tournament.swapSecond'), second, setSecond, first)}

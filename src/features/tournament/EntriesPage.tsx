@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Panel, SectionLabel } from '@/components/bits'
+import { Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, SecondaryButton, TextInput } from '@/components/ui'
 import { markPaid, setEntryPrice } from '@/data/liveTournaments'
@@ -28,13 +28,13 @@ function Entries({ tournament }: { tournament: MyTournamentVM }) {
   const sorted = [...teams].sort((a, b) => Number(a.left) - Number(b.left) || a.name.localeCompare(b.name, 'pt'))
   return (
     <>
-      <p className="m-0 text-[13px] leading-snug text-soft">{t('tournament.entries.text')}</p>
+      <p className="m-0 text-sm leading-snug text-soft">{t('tournament.entries.text')}</p>
       <Price key={entryCents} tournament={tournament} />
       <section aria-labelledby="pagas" className="flex flex-col gap-2">
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
-          <SectionLabel id="pagas">{t('tournament.entries.list')}</SectionLabel>
+          <SectionTitle id="pagas">{t('tournament.entries.list')}</SectionTitle>
           {totals.teams > 0 && (
-            <span className="text-[13px] font-semibold text-soft">
+            <span className="text-sm font-semibold text-soft">
               {[t('tournament.entries.total', { paid: totals.paid, teams: totals.teams }), entryCents && t('tournament.entries.money', { paid: euros(totals.paidCents), all: euros(totals.cents) })].filter(Boolean).join(' · ')}
             </span>
           )}
@@ -97,9 +97,9 @@ function Entry({ team, paidAt }: { team: TournamentTeamVM; paidAt: string | unde
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-3 has-[:enabled]:hover:border-muted">
       <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
-        <input type="checkbox" checked={checked} disabled={!online || mark.isPending} onChange={(e) => mark.mutate(e.target.checked)} className="h-6 w-6 shrink-0 accent-[#C8F03C]" />
+        <input type="checkbox" checked={checked} disabled={!online || mark.isPending} onChange={(e) => mark.mutate(e.target.checked)} className="h-6 w-6 shrink-0 accent-accent" />
         <span className="min-w-0 flex-1">
-          <span className={`block break-words text-[15px] font-semibold leading-snug ${team.left ? 'text-muted line-through' : ''}`}>{team.name}</span>
+          <span className={`block break-words text-base font-semibold leading-snug ${team.left ? 'text-muted line-through' : ''}`}>{team.name}</span>
           <span className={`mt-0.5 block text-xs ${checked ? 'text-accent' : 'text-muted'}`}>
             {[checked ? (paidAt ? t('tournament.entries.paidOn', { day: shortDate(paidAt) }) : t('tournament.entries.paid')) : t('tournament.entries.unpaid'), team.left && t('tournament.left')].filter(Boolean).join(' · ')}
           </span>

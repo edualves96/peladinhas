@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadingScreen, SectionLabel } from '@/components/bits'
+import { LoadingScreen, SectionTitle } from '@/components/bits'
 import { IconChevron, IconCup } from '@/components/icons'
 import { SecondaryButton } from '@/components/ui'
 import { hasBegun, isPlayed, isPlaying, PHASES, type ListedTournamentVM, type TournamentMatchVM, type TournamentPhase } from '@/data/tournaments'
@@ -29,9 +29,9 @@ function Phase({ phase, list }: { phase: TournamentPhase; list: ListedTournament
   const id = `torneios-${phase}`
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <SectionLabel id={id} className="mt-1">
+      <SectionTitle id={id} className="mt-1">
         {t(`tournament.list.${phase}`)}
-      </SectionLabel>
+      </SectionTitle>
       <ul className="m-0 grid list-none items-start gap-2 p-0 lg:grid-cols-2 lg:gap-3">
         {(all ? list : list.slice(0, FIRST)).map((x) => (
           <li key={x.code} className="min-w-0">
@@ -56,16 +56,16 @@ function Card({ tournament, children }: { tournament: ListedTournamentVM; childr
   const { t } = useTranslation()
   const { code, name, venue, format, teamCount, phase } = tournament
   return (
-    <article className="relative flex flex-col gap-3 rounded-[14px] border border-line bg-surface p-3.5 hover:border-muted">
+    <article className="relative flex flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 hover:border-muted">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className={`m-0 text-xs font-semibold ${phase === 'soon' ? 'text-accent' : 'text-muted'}`}>{whenText(t, tournament)}</p>
-          <h3 className="m-0 mt-1 break-words font-display text-2xl font-bold leading-[1.05]">
-            <Link to="/torneio/$code" params={{ code }} className="after:absolute after:inset-0 after:rounded-[14px]">
+          <h3 className="m-0 mt-1 break-words font-display text-lg font-bold leading-[1.05]">
+            <Link to="/torneio/$code" params={{ code }} className="after:absolute after:inset-0 after:rounded-xl">
               {name}
             </Link>
           </h3>
-          <p className="m-0 mt-1 break-words text-[13px] leading-snug text-soft">{[venue, t(`tournament.formatShort.${format}`), t('tournament.teams', { count: teamCount })].join(' · ')}</p>
+          <p className="m-0 mt-1 break-words text-sm leading-snug text-soft">{[venue, t(`tournament.formatShort.${format}`), t('tournament.teams', { count: teamCount })].join(' · ')}</p>
         </div>
         <IconChevron className="mt-1 shrink-0 text-muted" />
       </div>
@@ -119,12 +119,12 @@ function OverCard({ tournament }: { tournament: ListedTournamentVM }) {
           <IconCup className="shrink-0 text-accent" />
           <p className="m-0 min-w-0 flex-1 break-words leading-snug">
             <span className="sr-only">{t('tournament.list.winner')} </span>
-            <strong className="block text-[17px]">{winner}</strong>
-            {others.length > 0 && <span className="block text-[13px] text-soft">{others.join(' · ')}</span>}
+            <strong className="block text-base">{winner}</strong>
+            {others.length > 0 && <span className="block text-sm text-soft">{others.join(' · ')}</span>}
           </p>
         </div>
       ) : (
-        <p className="m-0 border-t border-line pt-3 text-[13px] leading-snug text-soft">{t('tournament.list.noWinner')}</p>
+        <p className="m-0 border-t border-line pt-3 text-sm leading-snug text-soft">{t('tournament.list.noWinner')}</p>
       )}
       <Matches label={t('tournament.round.2')} tournament={tournament} matches={matches} />
       <Best tournament={tournament} />
@@ -138,7 +138,7 @@ function Best({ tournament }: { tournament: ListedTournamentVM }) {
   if (!best?.length) return null
   const goals = t('result.goals', { count: best[0]!.goals })
   return (
-    <p className="m-0 break-words border-t border-line pt-2.5 text-[13px] leading-snug text-soft">
+    <p className="m-0 break-words border-t border-line pt-2.5 text-sm leading-snug text-soft">
       {t('tournament.list.best', { count: best.length })} <strong className="text-ink">{bestText(t, tournament)}</strong>, {best.length > 1 ? t('tournament.list.each', { goals }) : goals}
     </p>
   )

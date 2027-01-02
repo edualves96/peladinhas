@@ -1,10 +1,10 @@
 import { Link, Navigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { backLinkClass, BackIcon, DetailScreen, List, LoadingScreen, Notice, PageHeader, Panel, plainRowClass, RowText, Section, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPin } from '@/components/icons'
-import { PrimaryButton, SecondaryButton } from '@/components/ui'
+import { PrimaryButton, primaryClass, SecondaryButton, smallClass, smallPrimaryClass } from '@/components/ui'
 import { isOpen, type GameDetailVM } from '@/data/games'
 import { placesToAsk, type FoundTeamVM, type Level, type MatchVM, type OpenTeamVM } from '@/data/matches'
 import { isGamePaused } from '@/data/plan'
@@ -20,7 +20,7 @@ export function FindOpponentPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const detail = useGame(eventId)
   const { data: plan } = useTeamPlan(detail.data?.team.id ?? '')
-  if (!detail.data) return <LoadingScreen query={detail} />
+  if (!detail.data) return <LoadingScreen query={detail} gone="game" />
   const { game, role } = detail.data
   const { match } = game
   if (!role.isStaff || !match) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
@@ -40,12 +40,9 @@ export function FindOpponentPage({ eventId }: { eventId: string }) {
         />
       }
     >
-      <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
-        <IconPin className="shrink-0 text-accent" />
-        <div className="min-w-0 flex-1 break-words text-sm font-semibold">
-          {shortDate(game.startsAt)} · {time(game.startsAt)} · {game.venue.name}
-        </div>
-      </div>
+      <p className="m-0 -mt-3 break-words text-base text-muted">
+        {shortDate(game.startsAt)} · {time(game.startsAt)} · {game.venue.name}
+      </p>
       {match.linked || !isOpen(game) ? (
         <Notice>{t('opponents.closed')}</Notice>
       ) : isGamePaused(plan, game.startsAt) ? (
@@ -65,16 +62,16 @@ export function FindOpponentPage({ eventId }: { eventId: string }) {
 function NotMarked({ detail: { game } }: { detail: GameDetailVM }) {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-warn-line bg-warn-bg p-3.5">
+    <Panel aria-labelledby="falta-mapa">
       <div>
-        <h2 className="m-0 text-[15px] font-bold text-warn-ink">{t('find.notMarkedTitle', { venue: game.venue.name })}</h2>
-        <p className="m-0 mt-1 text-[13px] leading-snug text-warn-ink">{t('opponents.notMarked')}</p>
+        <SectionTitle id="falta-mapa">{t('find.notMarkedTitle', { venue: game.venue.name })}</SectionTitle>
+        <p className="m-0 mt-1 text-sm text-muted">{t('opponents.notMarked')}</p>
       </div>
-      <Link to="/jogo/$eventId/mapa" params={{ eventId: game.id }} search={{ para: 'adversario' }} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover">
+      <Link to="/jogo/$eventId/mapa" params={{ eventId: game.id }} search={{ para: 'adversario' }} className={primaryClass}>
         <IconPin size={18} />
         {t('game.markPin')}
       </Link>
-    </div>
+    </Panel>
   )
 }
 
@@ -110,14 +107,12 @@ function AboutUs({ teamId, saved }: { teamId: string; saved: OpenTeamVM }) {
   return (
     <Panel aria-labelledby="antes">
       <div>
-        <h2 id="antes" className="m-0 text-base font-bold">
-          {t('opponents.readyTitle')}
-        </h2>
-        <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{t('opponents.readyText')}</p>
+        <SectionTitle id="antes">{t('opponents.readyTitle')}</SectionTitle>
+        <p className="m-0 mt-1 text-sm text-muted">{t('opponents.readyText')}</p>
       </div>
       <LevelChoice value={level} onChange={setLevel} />
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm leading-snug">
-        <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#C8F03C]" />
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="h-5 w-5 shrink-0 accent-accent" />
         {t('opponents.adult', { team: saved.team })}
       </label>
       <ErrorNotice error={save.error} />
@@ -142,16 +137,16 @@ function Search({ detail: { game, team }, match }: { detail: GameDetailVM; match
   return (
     <>
       {match.opponent && <Notice>{t('opponents.named', { opponent: match.opponent })}</Notice>}
-      <div role="status" className="text-[13px] leading-snug text-muted">
+      <p role="status" className="m-0 text-sm text-muted">
         {!found.data ? t('opponents.searching') : teams.length > 0 ? t('opponents.count', { count: teams.length }) : t(waiting ? 'opponents.noneLeft' : 'opponents.none')}
-      </div>
+      </p>
       {teams.length > 0 && places === 0 && <Notice>{t('opponents.full')}</Notice>}
       {teams.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <List as="ul">
           {teams.map((x) => (
-            <Found key={x.id} team={x} disabled={ask.isPending || places === 0} onAsk={() => ask.mutate([[x.id]])} />
+            <Found key={x.id} team={x} only={teams.length === 1} disabled={ask.isPending || places === 0} onAsk={() => ask.mutate([[x.id]])} />
           ))}
-        </ul>
+        </List>
       )}
       <ErrorNotice error={ask.error} />
       {atOnce > 1 && (
@@ -159,43 +154,34 @@ function Search({ detail: { game, team }, match }: { detail: GameDetailVM; match
           {t(atOnce === teams.length ? 'opponents.askAll' : 'opponents.askNearest', { count: atOnce })}
         </PrimaryButton>
       )}
-      {teams.length > 0 && <p className="m-0 text-[13px] leading-snug text-soft">{t('opponents.firstCome')}</p>}
+      {teams.length > 0 && <p className="m-0 text-sm text-muted">{t('opponents.firstCome')}</p>}
 
       {asked.length > 0 && (
-        <section aria-labelledby="desafiadas" className="flex flex-col gap-2">
-          <SectionLabel id="desafiadas" className="mt-1">
-            {t('match.asked')}
-          </SectionLabel>
+        <Section title={t('match.asked')}>
           <AskedTeams gameId={game.id} teams={asked} />
-        </section>
+        </Section>
       )}
 
       {found.data && match.code && (
         <Panel aria-labelledby="conheces">
           <div>
-            <h2 id="conheces" className="m-0 text-[15px] font-bold">
-              {t('opponents.linkTitle')}
-            </h2>
-            <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{t('opponents.linkText')}</p>
+            <SectionTitle id="conheces">{t('opponents.linkTitle')}</SectionTitle>
+            <p className="m-0 mt-1 text-sm text-muted">{t('opponents.linkText')}</p>
           </div>
           <ChallengeLink code={match.code} team={team.name} startsAt={game.startsAt} venue={game.venue.name} plain={teams.length > 0} />
         </Panel>
       )}
-      <p className="m-0 text-xs leading-relaxed text-muted">{t('opponents.privacy')}</p>
+      <p className="m-0 text-sm text-muted">{t('opponents.privacy')}</p>
     </>
   )
 }
 
-function Found({ team: x, disabled, onAsk }: { team: FoundTeamVM; disabled: boolean; onAsk: () => void }) {
+function Found({ team: x, only, disabled, onAsk }: { team: FoundTeamVM; only: boolean; disabled: boolean; onAsk: () => void }) {
   const { t } = useTranslation()
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5">
-      <div className="min-w-0 flex-1">
-        <div className="break-words text-[15px] font-semibold">{x.name}</div>
-        <div className="mt-0.5 text-xs leading-snug text-soft">{[x.city, t(`opponents.band.${x.upToKm}`)].filter(Boolean).join(' · ')}</div>
-        <div className="mt-0.5 text-xs leading-snug text-muted">{[t(`openTeam.level.${x.level}`), x.matches > 0 ? t('opponents.matches', { count: x.matches }) : t('opponents.noMatches')].join(' · ')}</div>
-      </div>
-      <button type="button" disabled={disabled} onClick={onAsk} aria-label={t('opponents.askTeam', { team: x.name })} className="h-10 min-w-[92px] shrink-0 rounded-full bg-accent px-3 text-[13px] font-bold text-bg hover:bg-accent-hover disabled:opacity-50">
+    <li className={plainRowClass}>
+      <RowText title={x.name}>{[x.city, t(`opponents.band.${x.upToKm}`), t(`openTeam.level.${x.level}`), x.matches > 0 ? t('opponents.matches', { count: x.matches }) : t('opponents.noMatches')].filter(Boolean).join(' · ')}</RowText>
+      <button type="button" disabled={disabled} onClick={onAsk} aria-label={t('opponents.askTeam', { team: x.name })} className={`${only ? smallPrimaryClass : smallClass} shrink-0`}>
         {t('opponents.ask')}
       </button>
     </li>

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Panel, SectionLabel } from '@/components/bits'
+import { Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { PrimaryButton } from '@/components/ui'
 import { runMatch } from '@/data/liveTournaments'
@@ -31,12 +31,12 @@ export function PlayPanel({ tournament, match }: { tournament: MyTournamentVM; m
   const before = { waiting: null, first: 'waiting', break: 'first', second: 'break' } as const
   const shape = shapeText(t, tournament)
 
-  if (step === 'waiting' && !canStart(tournament)) return tournament.state === 'live' ? <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.play.notYet', { day: planDay(tournament.startsOn) })}</p> : null
+  if (step === 'waiting' && !canStart(tournament)) return tournament.state === 'live' ? <p className="m-0 text-sm leading-snug text-muted">{t('tournament.play.notYet', { day: planDay(tournament.startsOn) })}</p> : null
   return (
     <Panel aria-labelledby="a-jogar" className={step === 'waiting' ? '' : '!border-accent'}>
       {step === 'waiting' ? (
         <>
-          <SectionLabel id="a-jogar">{shape}</SectionLabel>
+          <SectionTitle id="a-jogar">{shape}</SectionTitle>
           <p className="m-0 text-sm leading-snug text-soft">{t('tournament.play.startText')}</p>
         </>
       ) : (
@@ -49,7 +49,7 @@ export function PlayPanel({ tournament, match }: { tournament: MyTournamentVM; m
         </PrimaryButton>
       )}
       {step !== 'waiting' && (
-        <button type="button" disabled={run.isPending || !online} onClick={() => window.confirm(t(`tournament.play.undoConfirm.${step}`)) && run.mutate(before[step]!)} className="h-11 rounded-[10px] text-sm font-semibold text-soft hover:bg-surface-2 disabled:opacity-50">
+        <button type="button" disabled={run.isPending || !online} onClick={() => window.confirm(t(`tournament.play.undoConfirm.${step}`)) && run.mutate(before[step]!)} className="h-11 rounded-xl text-sm font-semibold text-soft hover:bg-surface-2 disabled:opacity-50">
           {t(`tournament.play.undo.${step}`)}
         </button>
       )}
@@ -63,13 +63,13 @@ function Clock({ tournament, match, shape }: { tournament: MyTournamentVM; match
   const part = step as 'first' | 'break' | 'second'
   return (
     <div className="text-center">
-      <SectionLabel id="a-jogar" className="!text-accent">
+      <SectionTitle id="a-jogar" className="!text-accent">
         {tournament.parts === 2 ? `${t('tournament.play.now')} · ${t(`tournament.play.step.${part}`)}` : t('tournament.play.now')}
-      </SectionLabel>
-      <div role="timer" className={`mt-1 font-display text-[64px] font-bold leading-none tabular-nums ${late === null ? '' : 'text-warn'}`}>
+      </SectionTitle>
+      <div role="timer" className={`mt-1 font-display text-2xl font-bold leading-none tabular-nums ${late === null ? '' : 'text-warn'}`}>
         {clockText(seconds)}
       </div>
-      <p className={`m-0 mt-1.5 text-[13px] leading-snug ${late === null ? 'text-muted' : 'text-warn-ink'}`}>
+      <p className={`m-0 mt-1.5 text-sm leading-snug ${late === null ? 'text-muted' : 'text-warn-ink'}`}>
         {late === null ? shape : t(`tournament.play.late.${tournament.parts === 2 ? part : 'whole'}`, { late: clockText(late) })}
       </p>
     </div>

@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
+import { DetailScreen, List, LoadingScreen, Notice, PageHeader, Panel, Section, titleClass } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton } from '@/components/ui'
 import { splitCents } from '@/data/money'
@@ -23,7 +23,7 @@ export function SplitPlanPage({ teamId, paymentId }: { teamId: string; paymentId
   if (!team.data) return <LoadingScreen query={team} />
   const payment = plan.data.payments?.find((p) => p.id === paymentId)
   return (
-    <DetailScreen header={<PageHeader title={t('plan.splitTitle')} back={<PlanBackLink teamId={teamId} />} />}>
+    <DetailScreen header={<PageHeader where={t('plan.splitTitle')} back={<PlanBackLink teamId={teamId} />} />}>
       {payment?.isMine && !payment.expenseId && payment.refundedCents === null ? <SplitForm payment={payment} members={team.data.members} /> : <Notice tone="warn">{t('plan.splitGone')}</Notice>}
     </DetailScreen>
   )
@@ -50,29 +50,30 @@ function SplitForm({ payment, members }: { payment: PlanPaymentVM; members: Memb
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div>
-        <h1 className="m-0 font-display text-[30px] font-bold leading-[1.05]">{euros(payment.cents)}</h1>
-        <div className="mt-1 text-sm text-soft">{planText(t, payment)}</div>
+        <h1 className={titleClass}>{euros(payment.cents)}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{planText(t, payment)}</p>
       </div>
-      <section className="flex flex-col gap-1.5">
-        <SectionLabel>{t('plan.splitWho')}</SectionLabel>
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      <Section title={t('plan.splitWho')}>
+        <List as="ul">
           {members.map((m) => {
             const on = !out.includes(m.id)
             return (
-              <li key={m.id} className={`rounded-xl border bg-surface px-3 ${on ? 'border-muted' : 'border-line'}`}>
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2.5">
-                  <input type="checkbox" checked={on} onChange={(e) => setOut(e.target.checked ? out.filter((id) => id !== m.id) : [...out, m.id])} className="h-5 w-5 shrink-0 accent-[#C8F03C]" />
-                  <span className={`min-w-0 break-words text-[15px] font-semibold ${on ? '' : 'text-muted'}`}>{m.isMe ? t('common.you') : m.name}</span>
+              <li key={m.id}>
+                <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-2 hover:bg-surface-2">
+                  <input type="checkbox" checked={on} onChange={(e) => setOut(e.target.checked ? out.filter((id) => id !== m.id) : [...out, m.id])} className="h-5 w-5 shrink-0 accent-accent" />
+                  <span className={`min-w-0 break-words text-base ${on ? '' : 'text-muted'}`}>{m.isMe ? t('common.you') : m.name}</span>
                 </label>
               </li>
             )
           })}
-        </ul>
-      </section>
-      <div className="rounded-[14px] border border-line bg-surface p-3.5" role="status">
-        <div className="text-sm text-soft">{t('recordPayment.places', { count: people.length })}</div>
-        {parts.length > 0 && <div className="font-display text-[30px] font-bold leading-tight">{least === most ? t('recordPayment.each', { amount: euros(least) }) : t('recordPayment.eachAbout', { least: euros(least), most: euros(most) })}</div>}
-      </div>
+        </List>
+      </Section>
+      <Panel as="div">
+        <div role="status">
+          <p className="m-0 text-sm text-muted">{t('recordPayment.places', { count: people.length })}</p>
+          {parts.length > 0 && <p className="m-0 font-display text-xl font-bold">{least === most ? t('recordPayment.each', { amount: euros(least) }) : t('recordPayment.eachAbout', { least: euros(least), most: euros(most) })}</p>}
+        </div>
+      </Panel>
       {error ? <ErrorText>{t('errors.nobody_to_split')}</ErrorText> : <ErrorNotice error={split.error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <PrimaryButton type="submit" disabled={!online || split.isPending}>

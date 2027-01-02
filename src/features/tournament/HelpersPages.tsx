@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { acceptHelp, addHelper, removeHelper, stopHelping } from '@/data/liveTournaments'
@@ -31,11 +31,11 @@ function Helpers({ tournament }: { tournament: MyTournamentVM }) {
   return (
     <>
       <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.helpersText')}</p>
-      {open && !code && <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.helpersLater')}</p>}
+      {open && !code && <p className="m-0 text-sm leading-snug text-muted">{t('tournament.helpersLater')}</p>}
       {open && (helpers.length < MAX_HELPERS ? <AddHelper id={tournament.id} /> : <Notice tone="warn">{t('errors.too_many_helpers')}</Notice>)}
       {helpers.length > 0 && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('tournament.helperCount', { count: helpers.length })}</SectionLabel>
+          <SectionTitle>{t('tournament.helperCount', { count: helpers.length })}</SectionTitle>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {helpers.map((helper) => (
               <HelperRow key={helper.id} helper={helper} tournament={name} canInvite={open} />
@@ -94,10 +94,10 @@ function HelperRow({ helper, tournament, canInvite }: { helper: HelperVM; tourna
     <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <div className="break-words text-[15px] font-semibold leading-snug">{name}</div>
+          <div className="break-words text-base font-semibold leading-snug">{name}</div>
           <div className={`mt-0.5 break-words text-xs ${code ? 'text-warn-ink' : 'text-muted'}`}>{code ? t('tournament.waiting') : t('tournament.acceptedBy', { name: account })}</div>
         </div>
-        <button type="button" disabled={!online || remove.isPending} aria-label={t('tournament.removeHelperOf', { name })} onClick={() => window.confirm(t(code ? 'tournament.removeHelperLink' : 'tournament.removeHelperConfirm', { name })) && remove.mutate(undefined)} className="h-11 shrink-0 rounded-[10px] px-3 text-sm font-semibold text-danger hover:bg-surface-2 disabled:opacity-50">
+        <button type="button" disabled={!online || remove.isPending} aria-label={t('tournament.removeHelperOf', { name })} onClick={() => window.confirm(t(code ? 'tournament.removeHelperLink' : 'tournament.removeHelperConfirm', { name })) && remove.mutate(undefined)} className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-danger hover:bg-surface-2 disabled:opacity-50">
           {t('tournament.removeHelper')}
         </button>
       </div>
@@ -130,9 +130,9 @@ function HelperInvite({ code, invite }: { code: string; invite: HelperInviteVM }
   const published = isWritable(state) || state === 'ended' || state === 'cancelled'
   return (
     <>
-      <section aria-labelledby="torneio" className="rounded-[14px] border border-line bg-surface p-5 text-center">
+      <section aria-labelledby="torneio" className="rounded-xl border border-line bg-surface p-5 text-center">
         <p className="m-0 text-sm text-muted">{t('tournament.helpFrom', { name: organiser })}</p>
-        <h2 id="torneio" className="m-0 mt-1.5 break-words font-display text-4xl font-bold leading-none">
+        <h2 id="torneio" className="m-0 mt-1.5 break-words font-display text-2xl font-bold leading-none">
           {tournament}
         </h2>
         <p className="m-0 mt-2.5 text-sm text-soft">{[dayText(startsOn), venue].join(' · ')}</p>
@@ -154,7 +154,7 @@ function HelperInvite({ code, invite }: { code: string; invite: HelperInviteVM }
         <Notice tone="warn">{t(state === 'cancelled' ? 'tournament.pageCancelled' : 'tournament.inviteOver')}</Notice>
       )}
       {(mine || (joined && published)) && (
-        <Link to="/torneios/$id" params={{ id }} className="flex h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover">
+        <Link to="/torneios/$id" params={{ id }} className="flex h-12 items-center justify-center rounded-xl bg-accent text-base font-bold text-bg hover:bg-accent-hover">
           {t('tournament.openIt')}
         </Link>
       )}
@@ -176,7 +176,7 @@ export function HelperView({ tournament }: { tournament: MyTournamentVM }) {
   return (
     <>
       <div>
-        <h2 className="m-0 break-words font-display text-[34px] font-bold leading-[1.05]">{name}</h2>
+        <h2 className="m-0 break-words font-display text-xl font-bold leading-[1.05]">{name}</h2>
         <p className="m-0 mt-1.5 text-sm text-muted">{[dayText(startsOn), venue, t(`tournament.formats.${format}`)].join(' · ')}</p>
       </div>
       {isWritable(state) ? (

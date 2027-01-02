@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { backLinkClass, BackIcon, DetailScreen, List, LoadingScreen, Notice, PageHeader, Section, titleClass } from '@/components/bits'
+import { primaryClass, secondaryClass, textLinkClass } from '@/components/ui'
 import { addDays, daysLeft, EXTRA_DAYS, MAX_PACKS, planState, PLACES_PER_PACK, type PlanPaymentVM, type PlanRequestVM, type TeamPlanVM } from '@/data/plan'
 import { useReadAlerts, useTeamPlan } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -35,16 +36,16 @@ export function PlanPage({ teamId, paymentId }: { teamId: string; paymentId?: st
   const canPay = plan.isAdmin && plan.on
   const waiting = plan.isAdmin && !!paymentId && !paid
   return (
-    <DetailScreen header={<PageHeader title={t('plan.of', { team: plan.team.name })} back={<PlanBackLink />} />}>
+    <DetailScreen header={<PageHeader where={t('plan.of', { team: plan.team.name })} back={<PlanBackLink />} />}>
       {plan.isAdmin && paid && <Confirmed teamId={teamId} payment={paid} members={plan.members} />}
       {waiting && <Confirming />}
 
       <section>
-        <h2 className={`m-0 font-display text-[34px] font-bold leading-none ${state === 'paused' || state === 'ended' ? 'text-warn' : ''}`}>{planTitle(t, plan)}</h2>
-        <p className="m-0 mt-2 text-sm leading-relaxed text-soft">{stateText(t, plan)}</p>
-        {!plan.isAdmin && plan.on && <p className="m-0 mt-2 text-sm leading-relaxed text-soft">{t('plan.adminPays')}</p>}
-        <p className="m-0 mt-2 text-[13px] text-muted">
-          {[t('plan.places', { members: plan.members, places: plan.places }), plan.packs > 0 && t('plan.extraNow', { count: plan.packs * PLACES_PER_PACK })].filter(Boolean).join(', ')}
+        <h1 className={`${titleClass} ${state === 'paused' || state === 'ended' ? 'text-warn' : ''}`}>{planTitle(t, plan)}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{stateText(t, plan)}</p>
+        {!plan.isAdmin && plan.on && <p className="m-0 mt-1 text-base text-muted">{t('plan.adminPays')}</p>}
+        <p className="m-0 mt-2 text-sm text-muted">
+          {[t('plan.places', { members: plan.members, places: plan.places }), plan.packs > 0 && t('plan.extraNow', { count: plan.packs * PLACES_PER_PACK })].filter(Boolean).join(', ')}. {t('team.seatsNote')}
         </p>
       </section>
 
@@ -64,7 +65,7 @@ function PayForms({ plan, closed }: { plan: TeamPlanVM; closed: boolean }) {
   const forPlaces = hasPaidTime(plan) && plan.packsAhead < MAX_PACKS ? plan : null
   const button = (form: 'months' | 'places', text: string) =>
     open !== form && (
-      <button type="button" onClick={() => setOpen(form)} className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[15px] font-semibold hover:border-muted">
+      <button type="button" onClick={() => setOpen(form)} className={secondaryClass}>
         {text}
       </button>
     )
@@ -131,20 +132,18 @@ function Asked({ request }: { request: PlanRequestVM }) {
 // An offer from the Gestores cost nothing, so there's nothing to split.
 const canSplit = (p: PlanPaymentVM, members: number) => p.isMine && !p.expenseId && p.refundedCents === null && p.cents > 0 && members > 1
 
-const splitLink = 'flex h-12 items-center justify-center rounded-xl bg-accent px-4 text-[15px] font-bold text-bg hover:bg-accent-hover'
-
 function Confirmed({ teamId, payment, members }: { teamId: string; payment: PlanPaymentVM; members: number }) {
   const { t } = useTranslation()
   return (
-    <section role="status" className="flex flex-col gap-3 rounded-[14px] border border-[#3b4a1c] bg-[#18200f] p-3.5 text-[#ddf59a]">
+    <section role="status" className="flex flex-col gap-3 rounded-xl border border-ok-line bg-ok-bg p-4 text-ok-ink">
       <div>
-        <div className="text-base font-bold">{t('plan.confirmed')}</div>
-        <div className="mt-0.5 text-[13px]">{[euros(payment.cents), planText(t, payment)].join(' · ')}</div>
+        <div className="text-base font-semibold">{t('plan.confirmed')}</div>
+        <div className="mt-0.5 text-sm">{[euros(payment.cents), planText(t, payment)].join(' · ')}</div>
       </div>
       {canSplit(payment, members) && (
         <>
-          <p className="m-0 text-[13px] leading-snug">{t(IS_DEMO ? 'plan.splitOfferDemo' : 'plan.splitOffer')}</p>
-          <Link to="/plano/$teamId/dividir/$paymentId" params={{ teamId, paymentId: payment.id }} className={splitLink}>
+          <p className="m-0 text-sm">{t(IS_DEMO ? 'plan.splitOfferDemo' : 'plan.splitOffer')}</p>
+          <Link to="/plano/$teamId/dividir/$paymentId" params={{ teamId, paymentId: payment.id }} className={primaryClass}>
             {t('plan.split')}
           </Link>
         </>
@@ -161,8 +160,8 @@ export function PaymentDays({ plan, payment: p }: { plan: TeamPlanVM; payment: P
   const { t } = useTranslation()
   return (
     <>
-      {p.fromDay && p.toDay && !plan.free && <div className="mt-0.5 text-xs text-muted">{plan.on ? t('plan.covers', { from: planDay(p.fromDay), to: planDay(p.toDay) }) : t('plan.waiting')}</div>}
-      {p.refundedCents !== null && <div className="mt-0.5 text-xs font-semibold text-warn">{p.refundedCents === 0 ? t('plan.undone') : t('plan.refunded', { amount: euros(p.refundedCents) })}</div>}
+      {p.fromDay && p.toDay && !plan.free && <div className="mt-0.5 text-sm text-muted">{plan.on ? t('plan.covers', { from: planDay(p.fromDay), to: planDay(p.toDay) }) : t('plan.waiting')}</div>}
+      {p.refundedCents !== null && <div className="mt-0.5 text-sm font-semibold text-warn">{p.refundedCents === 0 ? t('plan.undone') : t('plan.refunded', { amount: euros(p.refundedCents) })}</div>}
     </>
   )
 }
@@ -172,35 +171,31 @@ function History({ plan, payments }: { plan: TeamPlanVM; payments: PlanPaymentVM
   const { t } = useTranslation()
   const { members } = plan
   const teamId = plan.team.id
-  const link = 'inline-flex min-h-9 items-center text-[13px] font-semibold text-accent hover:text-accent-hover'
   return (
-    <Panel aria-labelledby="pagos" className="!gap-0">
-      <SectionLabel id="pagos" className="pb-1.5">
-        {t('plan.history')}
-      </SectionLabel>
-      <ul className="m-0 flex list-none flex-col p-0">
+    <Section title={t('plan.history')}>
+      <List as="ul">
         {payments.map((p) => (
-          <li key={p.id} className="flex items-start justify-between gap-3 border-t border-line py-2.5">
+          <li key={p.id} className="flex items-start justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
-              <div className="text-sm font-semibold">{planText(t, p)}</div>
-              <div className="mt-0.5 break-words text-xs text-muted">{t(p.byHand ? 'plan.activatedOn' : p.isMine ? 'plan.paidByYou' : 'plan.paidOn', { day: planDay(dateValue(p.paidAt)), name: p.payer })}</div>
+              <div className="text-base font-semibold">{planText(t, p)}</div>
+              <div className="mt-0.5 break-words text-sm text-muted">{t(p.byHand ? 'plan.activatedOn' : p.isMine ? 'plan.paidByYou' : 'plan.paidOn', { day: planDay(dateValue(p.paidAt)), name: p.payer })}</div>
               <PaymentDays plan={plan} payment={p} />
               {p.expenseId ? (
-                <Link to="/pagamentos/$paymentId" params={{ paymentId: p.expenseId }} className={link}>
+                <Link to="/pagamentos/$paymentId" params={{ paymentId: p.expenseId }} className={`${textLinkClass} -mb-2`}>
                   {t('plan.seeSplit')}
                 </Link>
               ) : (
                 canSplit(p, members) && (
-                  <Link to="/plano/$teamId/dividir/$paymentId" params={{ teamId, paymentId: p.id }} className={link}>
+                  <Link to="/plano/$teamId/dividir/$paymentId" params={{ teamId, paymentId: p.id }} className={`${textLinkClass} -mb-2`}>
                     {t('plan.split')}
                   </Link>
                 )
               )}
             </div>
-            <span className="shrink-0 text-sm font-semibold">{p.cents === 0 ? t('plan.offer') : euros(p.cents)}</span>
+            <span className="shrink-0 text-base font-semibold">{p.cents === 0 ? t('plan.offer') : euros(p.cents)}</span>
           </li>
         ))}
-      </ul>
-    </Panel>
+      </List>
+    </Section>
   )
 }

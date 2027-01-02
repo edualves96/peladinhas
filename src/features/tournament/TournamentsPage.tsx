@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadingScreen, Notice, SectionLabel, TabScreen } from '@/components/bits'
+import { LoadingScreen, Notice, SectionTitle, TabScreen } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconPlus } from '@/components/icons'
 import { claimTournamentTeam } from '@/data/liveTournaments'
@@ -40,7 +40,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
       header={
         <header className="flex flex-col gap-3 px-4 pb-2.5 pt-3">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="m-0 font-display text-[28px] font-bold leading-none lg:text-[32px]">{t('tournament.title')}</h1>
+            <h1 className="m-0 font-display text-xl font-bold leading-none lg:text-xl">{t('tournament.title')}</h1>
             <Link to="/torneios/novo" className="flex h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-sm font-bold text-bg hover:bg-accent-hover">
               <IconPlus size={18} />
               {t('tournament.create')}
@@ -54,7 +54,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
                 search={{ ver }}
                 replace
                 aria-current={ver === shown ? 'page' : undefined}
-                className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[10px] border px-2 text-sm font-semibold ${ver === shown ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
+                className={`flex h-11 items-center justify-center whitespace-nowrap rounded-xl border px-2 text-sm font-semibold ${ver === shown ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
               >
                 {t(`tournament.list.${ver}`)}
               </Link>
@@ -83,7 +83,7 @@ function Mine({ list: all }: { list: TournamentSummary[] }) {
     ({ label, list }) =>
       list.length > 0 && (
         <section key={label} className="flex flex-col gap-2">
-          <SectionLabel className="mt-1">{label}</SectionLabel>
+          <SectionTitle className="mt-1">{label}</SectionTitle>
           {list.map((x) => (
             <Fragment key={x.id}>
               <TournamentLink tournament={x} />

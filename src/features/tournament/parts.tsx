@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SectionLabel } from '@/components/bits'
+import { SectionTitle } from '@/components/bits'
 import { IconLink, IconShare } from '@/components/icons'
 import { groupLetter, groupsOf, isPlayed, isPlaying, knockoutRounds, matchStep, winnerOf, type MatchesFrom, type TournamentMatchVM, type TournamentVM } from '@/data/tournaments'
 import { dateValue, longDate, time } from '@/lib/format'
@@ -44,10 +44,10 @@ export function MatchRow({ tournament, id, match, showDay = false, flat = false,
   const content = (
     <>
       <span className={`w-14 shrink-0 ${flat ? '' : 'text-center'}`}>
-        <span className={`block font-display text-xl font-bold leading-none tabular-nums ${playing ? 'text-accent' : ''}`}>{playing ? <Minute tournament={tournament} match={match} /> : time(match.startsAt)}</span>
-        <span className="mt-1 block text-[11px] text-muted">{t('tournament.pitch', { number: match.pitch })}</span>
+        <span className={`block font-display text-lg font-bold leading-none tabular-nums ${playing ? 'text-accent' : ''}`}>{playing ? <Minute tournament={tournament} match={match} /> : time(match.startsAt)}</span>
+        <span className="mt-1 block text-xs text-muted">{t('tournament.pitch', { number: match.pitch })}</span>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-[15px] leading-snug">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-base leading-snug">
         {side('home')}
         {side('away')}
         <span className="text-xs text-muted">
@@ -73,7 +73,7 @@ export function MatchDays({ matches, ...shown }: Shown & { matches: TournamentMa
   const days = [...new Set(matches.map((m) => dateValue(m.startsAt)))]
   return days.map((day) => (
     <section key={day} className="flex flex-col gap-1.5">
-      <h3 className="m-0 text-[13px] font-semibold text-soft">{longDate(`${day}T12:00:00Z`)}</h3>
+      <h3 className="m-0 text-sm font-semibold text-soft">{longDate(`${day}T12:00:00Z`)}</h3>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {matches
           .filter((m) => dateValue(m.startsAt) === day)
@@ -93,7 +93,7 @@ export function PlayingNow({ matches, ...shown }: Shown & { matches: TournamentM
   if (matches.length === 0) return null
   return (
     <section aria-label={t('tournament.play.now')} className="flex flex-col gap-1.5">
-      <SectionLabel className="!text-accent">{t('tournament.play.now')}</SectionLabel>
+      <SectionTitle className="!text-accent">{t('tournament.play.now')}</SectionTitle>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {matches.map((m) => (
           <li key={m.id}>
@@ -128,7 +128,7 @@ export function MatchList(shown: Shown) {
               type="button"
               aria-pressed={part === chosen}
               onClick={() => setChosen(part)}
-              className={`h-11 rounded-[10px] border text-sm font-semibold ${part === chosen ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
+              className={`h-11 rounded-xl border text-sm font-semibold ${part === chosen ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
             >
               {t(`tournament.${part}`)} ({lists[part].length})
             </button>
@@ -139,7 +139,7 @@ export function MatchList(shown: Shown) {
         .filter((part) => !takesTurns || part === chosen)
         .map((part) => (
           <section key={part} aria-label={t(`tournament.${part}`)} className="flex flex-col gap-2.5">
-            {!takesTurns && <SectionLabel>{t(`tournament.${part}`)}</SectionLabel>}
+            {!takesTurns && <SectionTitle>{t(`tournament.${part}`)}</SectionTitle>}
             <MatchDays {...shown} matches={lists[part]} />
           </section>
         ))}
@@ -163,11 +163,11 @@ export function Tables({ tournament, team }: Shown) {
         const rows = tournament.table.filter((row) => row.group === group)
         const title = inGroups ? t('tournament.group', { letter: groupLetter(group) }) : t('tournament.table')
         return (
-          <section key={group} aria-label={title} className={`rounded-[14px] border border-line bg-surface pb-1.5 ${inGroups ? '' : 'lg:col-span-2'}`}>
+          <section key={group} aria-label={title} className={`rounded-xl border border-line bg-surface pb-1.5 ${inGroups ? '' : 'lg:col-span-2'}`}>
             <table className="w-full table-fixed border-collapse text-sm">
-              <caption className="px-3 pb-1 pt-3 text-left text-[15px] font-bold">{title}</caption>
+              <caption className="px-3 pb-1 pt-3 text-left text-base font-bold">{title}</caption>
               <thead>
-                <tr className="text-[11px] text-muted">
+                <tr className="text-xs text-muted">
                   <th scope="col" className="py-1.5 pl-3 text-left font-semibold">
                     {t('tournament.team')}
                   </th>
@@ -219,7 +219,7 @@ export function Knockout({ tournament, ...shown }: Shown) {
     <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-3">
       {knockoutRounds(tournament.matches).map(({ round, matches }) => (
         <section key={round} className="flex min-w-0 flex-1 flex-col gap-2">
-          <SectionLabel>{knockoutText(t, round)}</SectionLabel>
+          <SectionTitle>{knockoutText(t, round)}</SectionTitle>
           <ul className="m-0 flex flex-1 list-none flex-col gap-1.5 p-0 lg:justify-around">
             {matches.map((m) => (
               <li key={m.id} className="flex flex-col gap-1">
@@ -246,10 +246,10 @@ export function Prizes({ tournament }: { tournament: TournamentVM }) {
         const winner = names.get(tournament.podium[i + 1] ?? '')
         return (
           <li key={i} className={`flex items-center gap-3 rounded-xl border bg-surface px-3 py-2.5 ${i === 0 && winner ? 'border-accent' : 'border-line'}`}>
-            <span className="w-9 shrink-0 text-center font-display text-[26px] font-bold leading-none text-accent">{placeText(i + 1)}</span>
-            <span className="min-w-0 flex-1 break-words text-[15px] leading-snug">
+            <span className="w-9 shrink-0 text-center font-display text-xl font-bold leading-none text-accent">{placeText(i + 1)}</span>
+            <span className="min-w-0 flex-1 break-words text-base leading-snug">
               {winner && <strong className="block">{winner}</strong>}
-              <span className={winner ? 'text-[13px] text-soft' : ''}>{tournament.prizes[i] || (winner ? '' : '–')}</span>
+              <span className={winner ? 'text-sm text-soft' : ''}>{tournament.prizes[i] || (winner ? '' : '–')}</span>
             </span>
           </li>
         )
@@ -266,7 +266,7 @@ export function LinkButtons({ text, url, sendLabel, plain = false }: { text: str
     await navigator.clipboard?.writeText(url).catch(() => undefined)
     setCopied(true)
   }
-  const button = 'flex h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] text-sm'
+  const button = 'flex h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-sm'
   const quiet = 'border border-line bg-surface font-semibold hover:border-muted'
   return (
     <div className="grid grid-cols-[1.15fr_1fr] gap-2">
@@ -292,7 +292,7 @@ export function Tabs<T extends string>({ label, value, onChange, options }: { la
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`h-11 shrink-0 rounded-[10px] px-3 text-sm font-semibold ${o.value === value ? 'bg-surface-2 text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
+          className={`h-11 shrink-0 rounded-xl px-3 text-sm font-semibold ${o.value === value ? 'bg-surface-2 text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`}
         >
           {o.label}
         </button>

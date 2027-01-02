@@ -1,7 +1,7 @@
 import { Link, Navigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppFrame, BackIcon, backLinkClass, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { AppFrame, BackIcon, backLinkClass, LoadingScreen, Notice, PageHeader, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { activateTournament, dismissTournamentRequest, refundTournament, stopTournament } from '@/data/liveManagers'
@@ -47,13 +47,13 @@ export function ManagedTournamentPage({ id }: { id: string }) {
               <About tournament={tournament} />
               {tournament.payments.length > 0 && <Payments payments={tournament.payments} onDone={onDone} />}
               <Panel aria-labelledby="equipas" className="max-lg:order-1">
-                <SectionLabel id="equipas">{t('tournament.teams', { count: tournament.teamNames.length })}</SectionLabel>
+                <SectionTitle id="equipas">{t('tournament.teams', { count: tournament.teamNames.length })}</SectionTitle>
                 <p className="m-0 break-words text-sm leading-relaxed text-soft">{tournament.teamNames.join(', ') || t('tournament.step.noTeams')}</p>
               </Panel>
               <Panel aria-labelledby="registo" className="!gap-0 max-lg:order-1">
-                <SectionLabel id="registo" className="pb-1">
+                <SectionTitle id="registo" className="pb-1">
                   {t('gestor.log')}
-                </SectionLabel>
+                </SectionTitle>
                 <LogList entries={tournament.log} />
               </Panel>
             </div>
@@ -89,7 +89,7 @@ function About({ tournament }: { tournament: ManagedTournamentDetail }) {
   ].filter(Boolean)
   return (
     <section>
-      <h2 className={`m-0 font-display text-[34px] font-bold leading-none ${warn ? 'text-warn' : ''}`}>{t(`tournament.state.${state}`)}</h2>
+      <h2 className={`m-0 font-display text-xl font-bold leading-none ${warn ? 'text-warn' : ''}`}>{t(`tournament.state.${state}`)}</h2>
       {lines.map((line) => (
         <p key={String(line)} className="m-0 mt-1.5 break-words text-sm text-soft">
           {line}
@@ -118,7 +118,7 @@ function Asked({ tournament: { name, organiser, request, publishedAt, state, pla
   const { t } = useTranslation()
   const dismiss = useGestorAction(dismissTournamentRequest)
   return (
-    <section aria-labelledby="pedido" className="flex flex-col gap-2 rounded-[14px] border border-accent bg-surface p-3.5">
+    <section aria-labelledby="pedido" className="flex flex-col gap-2 rounded-xl border border-accent bg-surface p-3.5">
       <div>
         <h2 id="pedido" className="m-0 text-base font-bold">
           {t('gestor.asks', { what: t('gestor.upTo', { count: request!.places }), amount: euros(request!.cents) })}
@@ -127,7 +127,7 @@ function Asked({ tournament: { name, organiser, request, publishedAt, state, pla
       </div>
       {publishedAt && state !== 'stopped' && played > 0 && <p className="m-0 text-sm text-warn-ink">{t('gestor.tournament.tooLate')}</p>}
       <ErrorNotice error={dismiss.error} />
-      <button type="button" disabled={dismiss.isPending} onClick={() => window.confirm(t('gestor.tournament.dismissConfirm', { name })) && dismiss.mutate(request!.id)} className="h-11 self-start text-[13px] font-semibold text-muted hover:text-ink disabled:opacity-50">
+      <button type="button" disabled={dismiss.isPending} onClick={() => window.confirm(t('gestor.tournament.dismissConfirm', { name })) && dismiss.mutate(request!.id)} className="h-11 self-start text-sm font-semibold text-muted hover:text-ink disabled:opacity-50">
         {t('gestor.dismiss')}
       </button>
     </section>
@@ -167,7 +167,7 @@ function Activate({ tournament, onDone }: { tournament: ManagedTournamentDetail;
 
   return (
     <Panel aria-labelledby="publicar">
-      <SectionLabel id="publicar">{t(isNew ? 'gestor.tournament.publishTitle' : 'gestor.tournament.moreTitle')}</SectionLabel>
+      <SectionTitle id="publicar">{t(isNew ? 'gestor.tournament.publishTitle' : 'gestor.tournament.moreTitle')}</SectionTitle>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
           {t('gestor.tournament.size')}
@@ -238,7 +238,7 @@ function Stop({ tournament, onDone }: { tournament: ManagedTournamentDetail; onD
   }
   return (
     <Panel aria-labelledby="parar">
-      <SectionLabel id="parar">{label}</SectionLabel>
+      <SectionTitle id="parar">{label}</SectionTitle>
       <p className="m-0 text-sm leading-relaxed text-soft">{t(stopped ? 'gestor.tournament.resumeText' : 'gestor.tournament.stopText')}</p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
@@ -264,9 +264,9 @@ function Payments({ payments, onDone }: { payments: TournamentPayment[]; onDone:
   const [refunding, setRefunding] = useState<string | null>(null)
   return (
     <Panel aria-labelledby="pagamentos" className="!gap-0 max-lg:order-1">
-      <SectionLabel id="pagamentos" className="pb-1.5">
+      <SectionTitle id="pagamentos" className="pb-1.5">
         {t('gestor.tournament.payments')}
-      </SectionLabel>
+      </SectionTitle>
       <ul className="m-0 flex list-none flex-col p-0">
         {payments.map((p) => (
           <li key={p.id} className="border-t border-line py-2.5">
@@ -282,7 +282,7 @@ function Payments({ payments, onDone }: { payments: TournamentPayment[]; onDone:
               (refunding === p.id ? (
                 <Refund payment={p} onCancel={() => setRefunding(null)} onDone={onDone} />
               ) : (
-                <button type="button" onClick={() => setRefunding(p.id)} className="inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
+                <button type="button" onClick={() => setRefunding(p.id)} className="inline-flex h-11 items-center self-start text-sm font-semibold text-accent hover:text-accent-hover">
                   {t('gestor.refund')}
                 </button>
               ))}
@@ -309,7 +309,7 @@ function Refund({ payment, onCancel, onDone }: { payment: TournamentPayment; onC
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-3 rounded-xl bg-surface-2 p-3">
-      <p className="m-0 text-[13px] leading-snug text-soft">{t('gestor.tournament.refundText')}</p>
+      <p className="m-0 text-sm leading-snug text-soft">{t('gestor.tournament.refundText')}</p>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
         {t('gestor.refundAmount')}
         <TextInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoComplete="off" />

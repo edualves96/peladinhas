@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, Panel, SectionLabel } from '@/components/bits'
+import { Notice, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconCheck, IconMinus, IconPlus } from '@/components/icons'
 import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
@@ -56,7 +56,7 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
       {request && (canAsk || !code) && <Notice>{t(code ? 'tournament.askedMoreText' : 'tournament.askedText', { amount: euros(request.cents), places: request.places, when: relativeDay(request.createdAt) })}</Notice>}
       {code && (
         <div>
-          <h2 className="m-0 font-display text-[34px] font-bold leading-none">{t('tournament.step.publishedTitle')}</h2>
+          <h2 className="m-0 font-display text-xl font-bold leading-none">{t('tournament.step.publishedTitle')}</h2>
           <p className="m-0 mt-2 text-sm leading-relaxed text-soft">{t('tournament.publishedText', { places: paid, day: planDay(lastDay!) })}</p>
         </div>
       )}
@@ -65,20 +65,20 @@ function Publish({ tournament }: { tournament: MyTournamentVM }) {
       {!canAsk && !code && <Notice tone="warn">{t(`tournament.stateText.${state as 'cancelled'}`)}</Notice>}
       {canAsk && (
         <Panel aria-labelledby="quantas">
-          <SectionLabel id="quantas">{t(code ? 'tournament.morePlaces' : 'tournament.howMany')}</SectionLabel>
+          <SectionTitle id="quantas">{t(code ? 'tournament.morePlaces' : 'tournament.howMany')}</SectionTitle>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button type="button" aria-label={t('tournament.fewer')} disabled={at <= 0} onClick={() => setChosen(sizes[at - 1]!)} className={step}>
                 <IconMinus />
               </button>
-              <span aria-live="polite" className="min-w-24 text-center text-[15px] font-bold leading-tight">
+              <span aria-live="polite" className="min-w-24 text-center text-base font-bold leading-tight">
                 {t('tournament.upTo', { count: places })}
               </span>
               <button type="button" aria-label={t('tournament.moreTeams')} disabled={at >= sizes.length - 1} onClick={() => setChosen(sizes[at + 1]!)} className={step}>
                 <IconPlus />
               </button>
             </div>
-            <span className="font-display text-[44px] font-bold leading-none">{euros(cents)}</span>
+            <span className="font-display text-2xl font-bold leading-none">{euros(cents)}</span>
           </div>
           <p className="m-0 text-xs leading-snug text-muted">{t('tournament.priceText')}</p>
           {!code && (
@@ -142,12 +142,12 @@ function PrizesForm({ tournament }: { tournament: MyTournamentVM }) {
       <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.prizesText')}</p>
       {prizes.map((prize, i) => (
         <label key={i} className="flex items-center gap-3">
-          <span className="w-10 shrink-0 text-center font-display text-[26px] font-bold leading-none text-accent">{placeText(i + 1)}</span>
+          <span className="w-10 shrink-0 text-center font-display text-xl font-bold leading-none text-accent">{placeText(i + 1)}</span>
           <TextInput value={prize} onChange={(e) => setList(prizes.map((p, j) => (j === i ? e.target.value : p)))} aria-label={t('tournament.prizeFor', { place: placeText(i + 1) })} placeholder={i === 0 ? t('tournament.prizeExample') : undefined} maxLength={80} autoComplete="off" />
         </label>
       ))}
       {prizes.length < MAX_PRIZES && (
-        <button type="button" onClick={() => setList([...prizes, ''])} className="inline-flex h-11 items-center gap-1 self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
+        <button type="button" onClick={() => setList([...prizes, ''])} className="inline-flex h-11 items-center gap-1 self-start text-sm font-semibold text-accent hover:text-accent-hover">
           <IconPlus size={16} />
           {t('tournament.anotherPrize')}
         </button>

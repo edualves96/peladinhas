@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { smallClass } from '@/components/ui'
 import { confirmAndResetDemo } from '@/data/queries'
 
 /**
@@ -14,9 +15,9 @@ export function DemoBanner() {
       </span>
       <button
         type="button"
-        onClick={() => confirmAndResetDemo(t('profilePage.resetConfirm'))}
+        onClick={() => void confirmAndResetDemo(t('profilePage.resetConfirm'), t('demo.restart'))}
         aria-label={t('demo.restartLong')}
-        className="h-8 shrink-0 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+        className={`${smallClass} shrink-0`}
       >
         {t('demo.restart')}
       </button>

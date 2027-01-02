@@ -59,7 +59,7 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
             )}
             {logText(t, entry)}
           </div>
-          {entry.note && <div className="mt-0.5 break-words text-[13px] text-soft">“{entry.note}”</div>}
+          {entry.note && <div className="mt-0.5 break-words text-sm text-soft">“{entry.note}”</div>}
           <div className="mt-0.5 text-xs text-muted">
             {entry.manager} · {relativeDay(entry.at)}, {time(entry.at)}
           </div>

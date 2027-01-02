@@ -2,8 +2,9 @@ import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthLayout } from './AuthLayout'
+import { Field, focusWrong } from '@/components/fields'
 import { SiteLinks } from '@/components/SiteLinks'
-import { ErrorText, Logo, PrimaryButton, TextInput } from '@/components/ui'
+import { Logo, PrimaryButton, quietLinkClass, TextInput, textLinkClass } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { useOnline } from '@/lib/useOnline'
 import { isValidEmail, normaliseEmail, onlyDigits } from '@/lib/validation'
@@ -44,11 +45,13 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
     return () => window.clearTimeout(id)
   }, [cooldown])
 
-  async function sendCode(event?: FormEvent) {
+  async function sendCode(event?: FormEvent<HTMLFormElement>) {
+    const form = event?.currentTarget
     event?.preventDefault()
     const clean = normaliseEmail(email)
     if (!isValidEmail(clean)) {
       setError(t('login.invalidEmail'))
+      if (form) focusWrong(form)
       return
     }
     setBusy(true)
@@ -65,7 +68,8 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
     setCooldown(RESEND_SECONDS)
   }
 
-  async function verifyCode(event: FormEvent) {
+  async function verifyCode(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget
     event.preventDefault()
     if (code.length !== 6) {
       setError(t('login.invalidCode'))
@@ -76,7 +80,9 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
     const { error: verifyError } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
     setBusy(false)
     // On success the AuthProvider receives the new session and the app moves on by itself.
-    if (verifyError) setError(t(authErrorKey(verifyError)))
+    if (!verifyError) return
+    setError(t(authErrorKey(verifyError)))
+    focusWrong(form)
   }
 
   return (
@@ -94,21 +100,10 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
 
       {step === 'email' ? (
         <form onSubmit={sendCode} className="flex flex-col gap-4" noValidate>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-            {t('login.emailLabel')}
-            <TextInput
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              placeholder={t('login.emailPlaceholder')}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-          {error && <ErrorText>{error}</ErrorText>}
-          {!online && <p className="text-sm text-warn-ink">{t('offline.needed')}</p>}
+          <Field label={t('login.emailLabel')} error={error}>
+            {(input) => <TextInput type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required {...input} />}
+          </Field>
+          {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
           <PrimaryButton type="submit" disabled={busy || !online}>
             {busy ? t('login.sending') : t('login.sendCode')}
           </PrimaryButton>
@@ -119,30 +114,31 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
         </form>
       ) : (
         <form onSubmit={verifyCode} className="flex flex-col gap-4" noValidate>
-          <p className="text-center text-soft">{t('login.codeSentTo', { email })}</p>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-            {t('login.codeLabel')}
-            <TextInput
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(onlyDigits(e.target.value))}
-              className="text-center font-display text-3xl tracking-[0.4em]"
-              autoFocus
-              required
-            />
-          </label>
-          {error && <ErrorText>{error}</ErrorText>}
-          {!online && <p className="text-sm text-warn-ink">{t('offline.needed')}</p>}
+          <p className="m-0 break-words text-center text-base text-soft">{t('login.codeSentTo', { email })}</p>
+          <Field label={t('login.codeLabel')} error={error}>
+            {(input) => (
+              <TextInput
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(onlyDigits(e.target.value))}
+                className="text-center font-display text-xl tracking-[0.4em]"
+                autoFocus
+                required
+                {...input}
+              />
+            )}
+          </Field>
+          {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
           <PrimaryButton type="submit" disabled={busy || !online || code.length !== 6}>
             {busy ? t('login.checking') : t('login.enter')}
           </PrimaryButton>
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              className="min-h-11 font-semibold text-muted hover:text-ink"
+              className={quietLinkClass}
               onClick={() => {
                 setStep('email')
                 setError(null)
@@ -152,7 +148,7 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
             </button>
             <button
               type="button"
-              className="min-h-11 font-semibold text-accent hover:text-accent-hover disabled:text-muted"
+              className={textLinkClass}
               disabled={cooldown > 0 || busy || !online}
               onClick={() => void sendCode()}
             >
@@ -163,7 +159,7 @@ export function LoginPage({ notice, onBack }: { notice?: (step: 'email' | 'code'
       )}
 
       {onBack && (
-        <button type="button" onClick={onBack} className="min-h-11 text-sm font-semibold text-muted hover:text-ink">
+        <button type="button" onClick={onBack} className={`${quietLinkClass} self-center`}>
           {t('common.back')}
         </button>
       )}

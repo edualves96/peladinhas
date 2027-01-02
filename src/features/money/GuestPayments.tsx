@@ -1,7 +1,7 @@
-import { Link, Navigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { DetailScreen, LoadingScreen, PageHeader, SectionLabel } from '@/components/bits'
-import { IconChevron } from '@/components/icons'
+import { DetailScreen, GoneScreen, List, LoadingScreen, PageHeader, RowArrow, rowClass, RowText, Section, titleClass, Todo } from '@/components/bits'
+import { textLinkClass } from '@/components/ui'
 import type { GuestPaymentVM } from '@/data/players'
 import { useClaim, useGuestPayments, useReadAlerts } from '@/data/queries'
 import { euros, longDate, shortDate, time } from '@/lib/format'
@@ -13,17 +13,12 @@ export function GuestPaymentLink({ payment: p }: { payment: GuestPaymentVM }) {
   const { t } = useTranslation()
   const { waiting } = useClaim(p.id)
   return (
-    <Link to="/pagamentos/$paymentId" params={{ paymentId: p.id }} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-muted">
-      <div className="min-w-0 flex-1">
-        <div className={`text-[15px] font-semibold ${p.status === 'confirmed' ? 'text-soft' : ''}`}>{t('money.pitch', { when: shortDate(p.startsAt).toLowerCase() })}</div>
-        <div className="mt-0.5 break-words text-xs text-muted">{[p.team, t('money.payerIs', { name: p.payer })].join(' · ')}</div>
-      </div>
-      {p.status === 'owed' ? (
-        <span className="shrink-0 rounded-full bg-warn px-2.5 py-1 text-xs font-bold text-bg">{t('money.youOwe', { amount: euros(p.amountCents) })}</span>
-      ) : (
-        <span className={`shrink-0 text-xs font-semibold ${p.status === 'confirmed' ? 'text-accent' : 'text-warn'}`}>{t(waiting ? 'money.unsent' : `money.status.${p.status}`)}</span>
-      )}
-      <IconChevron className="shrink-0 text-muted" />
+    <Link to="/pagamentos/$paymentId" params={{ paymentId: p.id }} className={rowClass}>
+      <RowText title={t('money.pitch', { when: shortDate(p.startsAt).toLowerCase() })} className={p.status === 'confirmed' ? 'text-soft' : ''}>
+        {p.status === 'confirmed' ? t('money.status.confirmed') : <Todo>{p.status === 'owed' ? t('money.youOwe', { amount: euros(p.amountCents) }) : t(waiting ? 'money.unsent' : 'money.status.claimed_paid')}</Todo>}
+        {` · ${p.team} · ${t('money.payerIs', { name: p.payer })}`}
+      </RowText>
+      <RowArrow />
     </Link>
   )
 }
@@ -34,14 +29,13 @@ export function GuestPayments({ onlyOwed = false }: { onlyOwed?: boolean }) {
   const payments = (useGuestPayments().data ?? []).filter((p) => !onlyOwed || p.status === 'owed')
   if (payments.length === 0) return null
   return (
-    <section aria-labelledby="outras" className="flex flex-col gap-2">
-      <SectionLabel id="outras" className="mt-1">
-        {t('money.otherTeams')}
-      </SectionLabel>
-      {payments.map((p) => (
-        <GuestPaymentLink key={p.id} payment={p} />
-      ))}
-    </section>
+    <Section title={t('money.otherTeams')}>
+      <List>
+        {payments.map((p) => (
+          <GuestPaymentLink key={p.id} payment={p} />
+        ))}
+      </List>
+    </Section>
   )
 }
 
@@ -52,19 +46,18 @@ export function GuestPaymentPage({ paymentId }: { paymentId: string }) {
   if (!payments.data) return <LoadingScreen query={payments} />
   const p = payments.data.find((x) => x.id === paymentId)
   // Gone: someone deleted it, maybe me just now.
-  if (!p) return payments.isFetching ? <LoadingScreen /> : <Navigate to="/pagamentos" replace />
+  if (!p) return payments.isFetching ? <LoadingScreen /> : <GoneScreen what="payment" />
   return (
-    <DetailScreen header={<PageHeader title={`${t('money.title')} · ${p.team}`} back={<PaymentsBackLink />} />}>
+    <DetailScreen header={<PageHeader where={`${t('money.title')} · ${p.team}`} back={<PaymentsBackLink />} />}>
       <div>
-        <h1 className="m-0 font-display text-[30px] font-bold leading-[1.05]">{t('money.pitch', { when: longDate(p.startsAt).toLowerCase() })}</h1>
-        <div className="mt-1.5 text-sm text-soft">{t('money.payerIs', { name: p.payer })}</div>
-        <Link to="/jogo/$eventId" params={{ eventId: p.gameId }} className="mt-1 inline-flex min-h-8 items-center gap-0.5 text-[13px] font-semibold text-accent hover:text-accent-hover">
+        <h1 className={titleClass}>{t('money.pitch', { when: longDate(p.startsAt).toLowerCase() })}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{t('money.payerIs', { name: p.payer })}</p>
+        <Link to="/jogo/$eventId" params={{ eventId: p.gameId }} className={`${textLinkClass} -mb-2`}>
           {[t(p.kind === 'game' ? 'teamHome.game' : 'teamHome.training'), time(p.startsAt), p.venue].join(' · ')}
-          <IconChevron size={16} />
         </Link>
       </div>
       <MyPart paymentId={p.id} payer={{ name: p.payer, inTeam: true }} amountCents={p.amountCents} status={p.status} />
-      <p className="m-0 text-xs leading-relaxed text-muted">{t('money.trackingOnly')}</p>
+      <p className="m-0 text-sm text-muted">{t('money.trackingOnly')}</p>
     </DetailScreen>
   )
 }

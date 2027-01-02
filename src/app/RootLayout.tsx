@@ -1,6 +1,7 @@
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AskBox } from '@/components/AskBox'
 import { DemoBanner } from '@/components/DemoBanner'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { PrimaryButton, Splash } from '@/components/ui'
@@ -39,6 +40,7 @@ export function RootLayout() {
       {IS_DEMO && <DemoBanner />}
       {!online && <OfflineBanner />}
       {isPublic ? <PublicPage userId={session?.user.id} /> : loading ? <Splash /> : session ? <SignedIn userId={session.user.id} accessToken={session.access_token} /> : IS_DEMO ? <DemoLoginPage /> : <LoginPage notice={hint ? () => <LoginHint text={hint} /> : undefined} />}
+      <AskBox />
     </div>
   )
 }

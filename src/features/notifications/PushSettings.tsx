@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Panel } from '@/components/bits'
-import { ErrorText, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { ErrorText, primaryClass, quietLinkClass, secondaryClass } from '@/components/ui'
 import { getPushKey, turnOffPush, turnOnPush, usePushState } from '@/lib/push'
 
 /**
@@ -15,19 +15,19 @@ function useTurnOn() {
   return useMutation({ mutationFn: () => turnOnPush(key.data), networkMode: 'always' })
 }
 
-function TurnOnButton({ turnOn }: { turnOn: ReturnType<typeof useTurnOn> }) {
+function TurnOnButton({ turnOn, className = primaryClass }: { turnOn: ReturnType<typeof useTurnOn>; className?: string }) {
   const { t } = useTranslation()
   return (
     <>
-      <PrimaryButton type="button" disabled={turnOn.isPending} onClick={() => turnOn.mutate()}>
+      <button type="button" disabled={turnOn.isPending} onClick={() => turnOn.mutate()} className={className}>
         {t(turnOn.isPending ? 'push.turningOn' : 'push.turnOn')}
-      </PrimaryButton>
+      </button>
       {turnOn.isError && <ErrorText>{t(turnOn.error.message === 'push_not_supported' ? 'push.notSupported' : 'push.error')}</ErrorText>}
     </>
   )
 }
 
-const note = 'm-0 text-[13px] leading-snug text-muted'
+const note = 'm-0 text-sm text-muted'
 
 /** Notifications on this device: on, off, or what's in the way. For Perfil and the bell. */
 export function PushSettings({ hideWhenOn = false }: { hideWhenOn?: boolean }) {
@@ -42,7 +42,7 @@ function Off() {
   return (
     <Panel as="div">
       <div>
-        <div className="text-[15px] font-bold">{t('push.offTitle')}</div>
+        <div className="text-base font-semibold">{t('push.offTitle')}</div>
         <p className={`${note} mt-1`}>{t('push.why')}</p>
       </div>
       <TurnOnButton turnOn={turnOn} />
@@ -55,9 +55,8 @@ function On() {
   const turnOff = useMutation({ mutationFn: turnOffPush, networkMode: 'always' })
   return (
     <Panel as="div" className="!flex-row items-center">
-      <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
-      <span className="min-w-0 flex-1 text-sm">{t('push.on')}</span>
-      <button type="button" disabled={turnOff.isPending} onClick={() => turnOff.mutate()} className="-my-2 h-11 text-[13px] font-semibold text-soft underline-offset-4 hover:text-ink hover:underline disabled:opacity-50">
+      <span className="min-w-0 flex-1 text-base">{t('push.on')}</span>
+      <button type="button" disabled={turnOff.isPending} onClick={() => turnOff.mutate()} className={`${quietLinkClass} -my-2`}>
         {t('push.turnOff')}
       </button>
     </Panel>
@@ -69,7 +68,7 @@ function Blocked({ state }: { state: 'install-first' | 'unsupported' | 'blocked'
   return (
     <Panel as="div">
       <div>
-        <div className="text-[15px] font-bold">{t(`push.${state}.title`)}</div>
+        <div className="text-base font-semibold">{t(`push.${state}.title`)}</div>
         <p className={`${note} mt-1`}>{t(`push.${state}.text`)}</p>
       </div>
     </Panel>
@@ -79,31 +78,35 @@ function Blocked({ state }: { state: 'install-first' | 'unsupported' | 'blocked'
 const LATER = '5aside-push-later'
 const A_MONTH = 30 * 24 * 60 * 60 * 1000
 
-/** On Início, for who hasn't decided yet. "Agora não" puts it away for a month. */
-export function PushPrompt() {
-  const { t } = useTranslation()
+/** Whether Início still asks for notifications: nobody decided on this device. `putAway` is "Agora não", for a month. */
+export function useAsksForPush() {
   const state = usePushState()
-  const [putAway, setPutAway] = useState(() => Date.now() - Number(localStorage.getItem(LATER) ?? 0) < A_MONTH)
-  const turnOn = useTurnOn()
-  if (state !== 'off' || putAway) return null
-
-  function later() {
-    localStorage.setItem(LATER, String(Date.now()))
-    setPutAway(true)
+  const [away, setAway] = useState(() => Date.now() - Number(localStorage.getItem(LATER) ?? 0) < A_MONTH)
+  return {
+    asks: state === 'off' && !away,
+    putAway() {
+      localStorage.setItem(LATER, String(Date.now()))
+      setAway(true)
+    },
   }
+}
 
+/** On Início, for who hasn't decided yet. */
+export function PushPrompt({ putAway }: { putAway: () => void }) {
+  const { t } = useTranslation()
+  const turnOn = useTurnOn()
   return (
     <Panel aria-labelledby="push-prompt">
       <div>
-        <h2 id="push-prompt" className="m-0 text-[15px] font-bold">
+        <h2 id="push-prompt" className="m-0 text-base font-semibold">
           {t('push.offTitle')}
         </h2>
         <p className={`${note} mt-1`}>{t('push.why')}</p>
       </div>
-      <TurnOnButton turnOn={turnOn} />
-      <SecondaryButton type="button" onClick={later} className="!h-10 border-0 !bg-transparent text-[13px] text-muted hover:text-ink">
+      <TurnOnButton turnOn={turnOn} className={secondaryClass} />
+      <button type="button" onClick={putAway} className={`${quietLinkClass} -my-2 self-center`}>
         {t('push.later')}
-      </SecondaryButton>
+      </button>
     </Panel>
   )
 }

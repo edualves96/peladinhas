@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, SectionLabel } from '@/components/bits'
+import { Notice, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMinus, IconMore, IconPlus } from '@/components/icons'
@@ -36,12 +36,12 @@ export function ScorersField({ team, goals, scorers, known, text, onText, onChan
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {scorers.map((s) => (
             <li key={s.name.toLowerCase()} className="flex min-h-12 items-center gap-1 rounded-xl border border-line bg-surface pl-3 pr-1">
-              <span className="min-w-0 flex-1 break-words text-[15px] font-semibold">{scorerText(t, s.name)}</span>
+              <span className="min-w-0 flex-1 break-words text-base font-semibold">{scorerText(t, s.name)}</span>
               <div role="group" aria-label={t('result.goalsOf', { name: scorerText(t, s.name) })} className="flex shrink-0 items-center">
                 <button type="button" aria-label={t('result.less')} onClick={() => onChange(s.goals > 1 ? scorers.map((x) => (x === s ? { ...s, goals: s.goals - 1 } : x)) : scorers.filter((x) => x !== s))} className={step}>
                   <IconMinus size={16} />
                 </button>
-                <span className="text-[13px] font-semibold">{t('result.goals', { count: s.goals })}</span>
+                <span className="text-sm font-semibold">{t('result.goals', { count: s.goals })}</span>
                 <button type="button" aria-label={t('result.more')} disabled={full} onClick={() => onChange(withGoal(scorers, s.name))} className={step}>
                   <IconPlus size={16} />
                 </button>
@@ -53,7 +53,7 @@ export function ScorersField({ team, goals, scorers, known, text, onText, onChan
       {others.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {others.map((other) => (
-            <button key={other} type="button" disabled={full} aria-label={t('tournament.goalFor', { name: scorerText(t, other) })} onClick={() => onChange(withGoal(scorers, other))} className="flex min-h-11 max-w-full items-center gap-1 rounded-[10px] border border-line bg-surface px-3 text-sm font-semibold hover:border-muted disabled:opacity-40">
+            <button key={other} type="button" disabled={full} aria-label={t('tournament.goalFor', { name: scorerText(t, other) })} onClick={() => onChange(withGoal(scorers, other))} className="flex min-h-11 max-w-full items-center gap-1 rounded-xl border border-line bg-surface px-3 text-sm font-semibold hover:border-muted disabled:opacity-40">
               <IconPlus size={14} className="shrink-0 text-muted" />
               <span className="min-w-0 break-words text-left">{scorerText(t, other)}</span>
             </button>
@@ -100,15 +100,15 @@ export function TopScorers({ tournament, team }: { tournament: TournamentVM; tea
   if (list.length === 0) return <p className="m-0 text-sm text-muted">{t('tournament.noScorers')}</p>
   return (
     <section aria-label={t('tournament.scorers')} className="flex flex-col gap-2">
-      <ol className="m-0 list-none rounded-[14px] border border-line bg-surface p-0">
+      <ol className="m-0 list-none rounded-xl border border-line bg-surface p-0">
         {(all ? list : list.slice(0, FIRST)).map((s, i) => (
           <li key={`${s.team} ${s.name}`} className={`flex items-center gap-3 px-3 py-2.5 ${i > 0 ? 'border-t border-line' : ''}`}>
             <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted">{s.place}</span>
             <span className="min-w-0 flex-1 leading-snug">
-              <span className="block break-words text-[15px] font-semibold">{scorerText(t, s.name)}</span>
+              <span className="block break-words text-base font-semibold">{scorerText(t, s.name)}</span>
               <span className="block break-words text-xs text-muted">{names.get(s.team)}</span>
             </span>
-            <span className="shrink-0 font-display text-2xl font-bold leading-none tabular-nums" aria-label={t('result.goals', { count: s.goals })}>
+            <span className="shrink-0 font-display text-lg font-bold leading-none tabular-nums" aria-label={t('result.goals', { count: s.goals })}>
               {s.goals}
             </span>
           </li>
@@ -153,18 +153,18 @@ function Scorers({ tournament }: { tournament: MyTournamentVM }) {
             { value: 'few', label: t('tournament.seesFew') },
           ]}
         />
-        <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.minorsNote')}</p>
+        <p className="m-0 text-sm leading-snug text-muted">{t('tournament.minorsNote')}</p>
         {shown === null && <Notice tone="warn">{t('tournament.scorersUnsaid')}</Notice>}
         <ErrorNotice error={show.error} />
         <NeedsOnline />
       </section>
       <section className="flex flex-col gap-2">
-        <SectionLabel className="mt-1">{t('tournament.names')}</SectionLabel>
+        <SectionTitle className="mt-1">{t('tournament.names')}</SectionTitle>
         {list.length === 0 ? (
           <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.scorersEmpty')}</p>
         ) : (
           <>
-            <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.namesText')}</p>
+            <p className="m-0 text-sm leading-snug text-muted">{t('tournament.namesText')}</p>
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {list.map((s) => (
                 <ScorerRow key={`${s.team} ${s.name}`} scorer={s} team={namesOf(tournament).get(s.team) ?? ''} />
@@ -192,7 +192,7 @@ function ScorerRow({ scorer, team }: { scorer: TopScorerVM; team: string }) {
     <li className={`flex flex-col gap-2.5 rounded-xl border bg-surface p-3 ${name === null ? 'border-line' : 'border-muted'}`}>
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 leading-snug">
-          <span className="block break-words text-[15px] font-semibold">{shown}</span>
+          <span className="block break-words text-base font-semibold">{shown}</span>
           <span className="mt-0.5 block break-words text-xs text-muted">
             {team} · {t('result.goals', { count: scorer.goals })}
           </span>

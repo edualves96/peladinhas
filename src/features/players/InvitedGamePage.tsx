@@ -1,16 +1,16 @@
-import { Link, Navigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel, SlotsBar } from '@/components/bits'
+import { ask } from '@/components/ask'
+import { backLinkClass, BackIcon, DetailScreen, GoneScreen, List, LoadingScreen, Notice, PageHeader, Panel, Section } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { IconClock, IconEuro, IconPin } from '@/components/icons'
-import { PrimaryButton, SecondaryButton } from '@/components/ui'
-import { mapUrl } from '@/data/games'
+import { DangerButton, PrimaryButton, SecondaryButton } from '@/components/ui'
 import { inviteChoices, isOver, type MyInviteVM } from '@/data/players'
 import { useGuestPayments, useMyInvites, usePlayersAction } from '@/data/queries'
-import { PitchBanner } from '@/features/game/PitchBanner'
+import { Confirmed } from '@/features/game/AnswerPanel'
+import { GameHeading } from '@/features/game/GameHeading'
 import { GuestPaymentLink } from '@/features/money/GuestPayments'
 import { IS_DEMO } from '@/lib/demoMode'
-import { euros, longDate, time } from '@/lib/format'
+import { euros } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 
 /** A game of a team I'm not in, that I was invited to. Only what an outsider needs to decide: no names of who's playing. */
@@ -21,7 +21,7 @@ export function InvitedGamePage({ eventId }: { eventId: string }) {
   if (!invites.data) return <LoadingScreen query={invites} />
   const invite = invites.data.find((i) => i.gameId === eventId)
   // The copy saved on this device may be from before the invite.
-  if (!invite) return invites.isFetching ? <LoadingScreen /> : <Navigate to="/" replace />
+  if (!invite) return invites.isFetching ? <LoadingScreen /> : <GoneScreen what="game" />
   const { team, startsAt, endsAt, details, cancelled } = invite
   const payment = payments.data?.find((p) => p.gameId === eventId)
 
@@ -29,7 +29,7 @@ export function InvitedGamePage({ eventId }: { eventId: string }) {
     <DetailScreen
       header={
         <PageHeader
-          title={`${t(invite.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · ${team}`}
+          where={`${t(invite.kind === 'game' ? 'teamHome.game' : 'teamHome.training')} · ${team}`}
           back={
             <Link to="/" aria-label={t('common.back')} className={backLinkClass}>
               <BackIcon />
@@ -38,37 +38,14 @@ export function InvitedGamePage({ eventId }: { eventId: string }) {
         />
       }
     >
-      <PitchBanner />
-      <div>
-        <div className={`font-display text-[30px] font-bold leading-[1.05] ${cancelled ? 'text-muted line-through' : ''}`}>
-          {longDate(startsAt)} · {time(startsAt)}
-        </div>
-        {details && (
-          <div className="mt-2.5 flex flex-col gap-1.5 text-sm text-soft">
-            <div className="flex items-start gap-2">
-              <IconPin className="mt-px shrink-0 text-muted" />
-              <span className="min-w-0 flex-1 break-words">{[details.venue.name, details.venue.address].filter(Boolean).join(' · ')}</span>
-              <a href={mapUrl(details.venue)} target="_blank" rel="noreferrer" className="-my-2 shrink-0 py-2 text-[13px] font-semibold text-accent hover:text-accent-hover">
-                {t('game.map')}
-              </a>
-            </div>
-            <div className="flex items-center gap-2">
-              <IconClock className="shrink-0 text-muted" />
-              {time(startsAt)}–{time(endsAt)}
-            </div>
-            <div className="flex items-center gap-2">
-              <IconEuro className="shrink-0 text-muted" />
-              {details.eachCents > 0 ? t('invited.price', { amount: euros(details.eachCents) }) : t('game.free')}
-            </div>
-          </div>
-        )}
-      </div>
+      <GameHeading startsAt={startsAt} endsAt={endsAt} venue={details?.venue} cancelled={cancelled} cost={details && (details.eachCents > 0 ? t('invited.price', { amount: euros(details.eachCents) }) : t('game.free'))} />
       <Answer invite={invite} />
       {payment && (
-        <section aria-labelledby="campo" className="flex flex-col gap-2">
-          <SectionLabel id="campo">{t('money.title')}</SectionLabel>
-          <GuestPaymentLink payment={payment} />
-        </section>
+        <Section title={t('money.title')}>
+          <List>
+            <GuestPaymentLink payment={payment} />
+          </List>
+        </Section>
       )}
     </DetailScreen>
   )
@@ -88,7 +65,7 @@ function Answer({ invite }: { invite: MyInviteVM }) {
   return (
     <Panel aria-labelledby="convite">
       <div>
-        <h2 id="convite" className="m-0 text-base font-bold leading-snug">
+        <h2 id="convite" className="m-0 text-base font-semibold">
           {status === 'accepted'
             ? t(over ? 'invited.played' : 'invited.accepted')
             : status === 'declined'
@@ -99,15 +76,11 @@ function Answer({ invite }: { invite: MyInviteVM }) {
                   ? t('invited.title', { name: invitedBy, team })
                   : t('invited.titleNobody', { team })}
         </h2>
-        {status === 'pending' && <p className="m-0 mt-1 text-[13px] leading-snug text-soft">{t('invited.text')}</p>}
-        {status === 'accepted' && !over && invite.side && <p className="m-0 mt-1 text-sm font-semibold text-accent">{t(invite.side === 'bibs' ? 'game.youBibs' : 'game.youNoBibs')}</p>}
-        {status === 'accepted' && !over && <p className="m-0 mt-1 text-[13px] leading-snug text-soft">{t(details.eachCents > 0 ? 'invited.acceptedText' : 'invited.acceptedFree')}</p>}
+        {status === 'pending' && <p className="m-0 mt-1 text-sm text-muted">{t('invited.text')}</p>}
+        {status === 'accepted' && !over && invite.side && <p className="m-0 mt-1 text-sm font-semibold">{t(invite.side === 'bibs' ? 'game.youBibs' : 'game.youNoBibs')}</p>}
+        {status === 'accepted' && !over && <p className="m-0 mt-1 text-sm text-muted">{t(details.eachCents > 0 ? 'invited.acceptedText' : 'invited.acceptedFree')}</p>}
       </div>
-      <div>
-        <span className="font-display text-[42px] font-bold leading-none">{details.going}</span>
-        <span className="text-[15px] text-muted"> {t('teamHome.confirmedOf', { min: details.minPlayers })}</span>
-        <SlotsBar filled={details.going} total={details.minPlayers} className="mt-2" />
-      </div>
+      <Confirmed going={details.going} min={details.minPlayers} />
       {can.accept && (
         <PrimaryButton type="button" disabled={busy} onClick={() => answer.mutate([true])}>
           {t(status === 'pending' ? 'invited.accept' : 'invited.acceptAfterAll')}
@@ -119,11 +92,11 @@ function Answer({ invite }: { invite: MyInviteVM }) {
         </SecondaryButton>
       )}
       {can.leave && (
-        <SecondaryButton type="button" disabled={busy} onClick={() => window.confirm(t('invited.confirmLeave')) && answer.mutate([false])}>
+        <DangerButton type="button" disabled={busy} onClick={async () => (await ask(t('invited.confirmLeave'), t('invited.leaveIt'))) && answer.mutate([false])}>
           {t('invited.leave')}
-        </SecondaryButton>
+        </DangerButton>
       )}
-      {!can.accept && !can.leave && !over && status !== 'accepted' && <p className="m-0 text-[13px] text-muted">{t(can.started ? 'game.started' : 'errors.game_complete')}</p>}
+      {!can.accept && !can.leave && !over && status !== 'accepted' && <p className="m-0 text-sm text-muted">{t(can.started ? 'game.started' : 'errors.game_complete')}</p>}
       <ErrorNotice error={answer.error} />
       {!online && (can.accept || can.leave) && <p className="m-0 text-sm text-warn-ink">{t('invited.needsOnline')}</p>}
     </Panel>

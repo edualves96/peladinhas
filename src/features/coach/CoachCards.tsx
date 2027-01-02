@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { ErrorText, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { useField } from '@/components/fields'
+import { ErrorText, PrimaryButton, SecondaryButton, textLinkClass } from '@/components/ui'
 import { answering, type GameVM } from '@/data/games'
 import { createTournament } from '@/data/liveTournaments'
 import { splitCents, whoShares } from '@/data/money'
@@ -37,7 +38,7 @@ function dayText(day: string): string {
 export function CoachCardView({ item, card, onChange }: CardProps<CoachCard>) {
   const { t } = useTranslation()
   if (item.made) return <Done made={item.made} />
-  if (item.outcome === 'change') return <p className="m-0 text-[13px] text-muted">{t('coach.changing')}</p>
+  if (item.outcome === 'change') return <p className="m-0 text-sm text-muted">{t('coach.changing')}</p>
   if (card.kind === 'tournament') return <NewTournament item={item} card={card} onChange={onChange} />
   if (card.kind === 'game') return <NewGame item={item} card={card} onChange={onChange} />
   if (card.kind === 'poll') return <NewPoll item={item} card={card} onChange={onChange} />
@@ -47,10 +48,10 @@ export function CoachCardView({ item, card, onChange }: CardProps<CoachCard>) {
 /** Once it's created: a way to open it. */
 function Done({ made: { kind, id } }: { made: Made }) {
   const { t } = useTranslation()
-  const className = 'font-semibold text-accent underline underline-offset-4'
+  const className = textLinkClass
   const label = t('coach.openIt')
   return (
-    <div role="status" className="flex items-center justify-between gap-3 rounded-[14px] border border-[#3b4a1c] bg-[#18200f] px-3.5 py-3 text-sm text-[#ddf59a]">
+    <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-ok-line bg-ok-bg px-3.5 py-1.5 text-sm text-ok-ink">
       <span>{t(`coach.done.${kind}`)}</span>
       {kind === 'tournament' ? (
         <Link to="/torneios/$id" params={{ id }} className={className}>
@@ -91,16 +92,16 @@ function Shell({ item, title, team, rows, button, note, blocked = false, create,
   }
 
   return (
-    <section aria-label={title} className="flex flex-col gap-3 rounded-[14px] border border-accent bg-surface p-3.5">
+    <section aria-label={title} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div>
-        <h3 className="m-0 font-display text-2xl font-bold leading-none">{title}</h3>
-        {team && <div className="mt-1 break-words text-[13px] text-muted">{team}</div>}
+        <h3 className="m-0 text-base font-semibold">{title}</h3>
+        {team && <div className="break-words text-sm text-muted">{team}</div>}
       </div>
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted">{label}</dt>
-            <dd className="m-0 break-words font-semibold">{value}</dd>
+            <dd className="m-0 break-words">{value}</dd>
           </div>
         ))}
       </dl>
@@ -119,12 +120,12 @@ function Shell({ item, title, team, rows, button, note, blocked = false, create,
             answer(t('coach.whatToChange'))
             onChange()
           }}
-          className="!w-auto"
+          className="w-auto!"
         >
           {t('coach.change')}
         </SecondaryButton>
       </div>
-      <p className="m-0 text-xs leading-snug text-muted">{note}</p>
+      <p className="m-0 text-sm text-muted">{note}</p>
     </section>
   )
 }
@@ -135,6 +136,7 @@ function NewTournament({ item, card, onChange }: CardProps<TournamentCard>) {
   // The same two as in the form, and for the same reasons: the AI never answers them.
   const [minors, setMinors] = useState<'no' | 'yes' | 'unsure' | null>(null)
   const [missing, setMissing] = useState(false)
+  const field = useField(missing && t('tournament.minorsMissing'))
   const [chosen, setListed] = useState<boolean | null>(null)
   const listed = chosen ?? minors === 'no'
   const { name, venue, address, startsOn, format, teams } = card
@@ -172,7 +174,7 @@ function NewTournament({ item, card, onChange }: CardProps<TournamentCard>) {
             { value: 'unsure', label: t('tournament.minorsUnsure') },
           ]}
         />
-        {missing && <ErrorText>{t('tournament.minorsMissing')}</ErrorText>}
+        {field.error && <div className="mt-2">{field.error}</div>}
       </div>
       <Tick checked={listed} onChange={setListed}>
         {t('tournament.list.show')}
@@ -245,7 +247,7 @@ function SplitCost({ item, card, onChange }: CardProps<CostCard>) {
   const checking = detail.isFetching && !detail.isFetchedAfterMount
   if (!game || checking || detail.isError) {
     return (
-      <div className="rounded-[14px] border border-line bg-surface p-3.5 text-sm text-soft" role="status">
+      <div className="rounded-xl border border-line bg-surface p-4 text-sm text-soft" role="status">
         {t(detail.isError ? 'app.loadError' : 'app.loading')}
       </div>
     )
@@ -286,7 +288,7 @@ function SplitGame({ item, card, game, onChange }: CardProps<CostCard> & { game:
       onChange={onChange}
     >
       {problem && <ErrorText>{t(`errors.${problem}`)}</ErrorText>}
-      <Link to="/pagamentos/registar/$eventId" params={{ eventId: card.eventId }} className="text-sm font-semibold text-accent underline underline-offset-4">
+      <Link to="/pagamentos/registar/$eventId" params={{ eventId: card.eventId }} className={`${textLinkClass} -my-2`}>
         {t('coach.changeWho')}
       </Link>
     </Shell>

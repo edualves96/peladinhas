@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { Logo, PrimaryButton, quietLinkClass, SecondaryButton } from '@/components/ui'
 import { confirmAndResetDemo } from '@/data/queries'
 import { demoClient } from '@/lib/supabase'
 import { AuthLayout } from './AuthLayout'
@@ -50,8 +50,8 @@ export function DemoLoginPage() {
         </div>
         <button
           type="button"
-          onClick={() => confirmAndResetDemo(t('profilePage.resetConfirm'))}
-          className="h-10 text-[13px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
+          onClick={() => void confirmAndResetDemo(t('profilePage.resetConfirm'), t('demo.restart'))}
+          className={`${quietLinkClass} self-center`}
         >
           {t('demo.restartLong')}
         </button>
@@ -64,17 +64,17 @@ export function DemoLoginPage() {
 function DemoLoginNotice({ step }: { step: 'email' | 'code' }) {
   const { t } = useTranslation()
   if (step === 'email') {
-    return <p className="m-0 rounded-xl border border-line bg-surface-2 px-3.5 py-3 text-sm leading-snug text-soft">{t('demo.emailNote')}</p>
+    return <p className="m-0 text-sm text-soft">{t('demo.emailNote')}</p>
   }
   const code = demoClient?.auth.shownCode()
   if (!code) return null
   return (
-    <section aria-label={t('demo.inboxLabel')} className="overflow-hidden rounded-xl border border-line bg-surface-2">
-      <div className="border-b border-line px-3.5 py-2 text-xs font-semibold text-accent">{t('demo.inboxLabel')}</div>
-      <div className="px-3.5 py-3">
-        <div className="text-[13px] font-semibold">{t('demo.inboxSubject')}</div>
-        <div className="mt-1 font-display text-3xl font-bold tracking-[0.3em] text-accent">{code}</div>
-        <div className="mt-1 text-xs text-muted">{t('demo.inboxHint')}</div>
+    <section aria-label={t('demo.inboxLabel')} className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="border-b border-line px-4 py-2 text-sm font-semibold">{t('demo.inboxLabel')}</div>
+      <div className="px-4 py-3">
+        <div className="text-sm font-semibold">{t('demo.inboxSubject')}</div>
+        <div className="mt-1 font-display text-xl font-bold tracking-[0.3em] text-accent">{code}</div>
+        <div className="mt-1 text-sm text-muted">{t('demo.inboxHint')}</div>
       </div>
     </section>
   )

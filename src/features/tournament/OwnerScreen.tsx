@@ -32,7 +32,7 @@ export function NeedsOnline() {
 export function Tick({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 py-1 text-sm leading-snug">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-px h-5 w-5 shrink-0 accent-[#C8F03C]" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-px h-5 w-5 shrink-0 accent-accent" />
       <span>{children}</span>
     </label>
   )

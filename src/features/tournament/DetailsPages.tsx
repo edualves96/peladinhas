@@ -127,7 +127,7 @@ export function NewTournamentPage() {
         </div>
         <Tick checked={listed} onChange={setListed}>
           <span className="font-semibold">{t('tournament.list.show')}</span>
-          <span className="mt-0.5 block text-[13px] text-muted">
+          <span className="mt-0.5 block text-sm text-muted">
             {t('tournament.list.showText')} {t('tournament.list.showMinors')}
           </span>
         </Tick>

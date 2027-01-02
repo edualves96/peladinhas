@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, Panel, SectionLabel } from '@/components/bits'
+import { Notice, Panel, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMore } from '@/components/icons'
 import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
@@ -31,11 +31,11 @@ function Teams({ tournament }: { tournament: MyTournamentVM }) {
     <>
       {open && !started && teams.length < places && <AddTeams tournament={tournament} />}
       {open && !started && teams.length >= places && <Notice tone="warn">{t(places === 32 ? 'tournament.fullMost' : 'tournament.full', { places })}</Notice>}
-      {open && started && <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.teamsClosed')}</p>}
+      {open && started && <p className="m-0 text-sm leading-snug text-muted">{t('tournament.teamsClosed')}</p>}
       {teams.length > 0 && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('tournament.teams', { count: teams.length })}</SectionLabel>
-          {open && <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.inviteText')}</p>}
+          <SectionTitle>{t('tournament.teams', { count: teams.length })}</SectionTitle>
+          {open && <p className="m-0 text-sm leading-snug text-muted">{t('tournament.inviteText')}</p>}
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {sorted.map((team) => (
               <TeamRow key={team.id} tournament={tournament} team={team} canRemove={!started} />
@@ -67,9 +67,9 @@ function AddTeams({ tournament: { id, teams, places, drawn } }: { tournament: My
 
   return (
     <Panel aria-labelledby="juntar">
-      <SectionLabel id="juntar">{t('tournament.addTeams')}</SectionLabel>
+      <SectionTitle id="juntar">{t('tournament.addTeams')}</SectionTitle>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1.5 text-[13px] leading-snug text-soft">
+        <label className="flex flex-col gap-1.5 text-sm leading-snug text-soft">
           {t('tournament.addText')}
           <textarea
             value={text}
@@ -94,7 +94,7 @@ function AddTeams({ tournament: { id, teams, places, drawn } }: { tournament: My
   )
 }
 
-const action = 'h-11 rounded-[10px] border border-line bg-surface-2 px-2 text-[13px] font-semibold leading-tight hover:border-muted disabled:opacity-50'
+const action = 'h-11 rounded-xl border border-line bg-surface-2 px-2 text-sm font-semibold leading-tight hover:border-muted disabled:opacity-50'
 
 /** One team: whether it's in, its invite, and the rest behind the three dots. */
 function TeamRow({ tournament, team, canRemove }: { tournament: MyTournamentVM; team: TournamentTeamVM; canRemove: boolean }) {
@@ -123,7 +123,7 @@ function TeamRow({ tournament, team, canRemove }: { tournament: MyTournamentVM; 
     <li className={`flex flex-col gap-3 rounded-xl border bg-surface p-3 ${open ? 'border-muted' : 'border-line'}`}>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <div className={`break-words text-[15px] font-semibold leading-snug ${team.left ? 'text-muted line-through' : ''}`}>{team.name}</div>
+          <div className={`break-words text-base font-semibold leading-snug ${team.left ? 'text-muted line-through' : ''}`}>{team.name}</div>
           <div className={`mt-0.5 break-words text-xs ${waiting ? 'text-warn-ink' : 'text-muted'}`}>{status}</div>
         </div>
         {editable && (
