@@ -1,11 +1,12 @@
 import { Link, useCanGoBack, useRouter } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, Notice, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, List, Loading, Notice, Panel, plainRowClass, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
+import { Field, focusWrong } from '@/components/fields'
 import { IconPin } from '@/components/icons'
 import { SiteLinks } from '@/components/SiteLinks'
-import { ErrorText, Logo, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
+import { inputClass, Logo, PrimaryButton, primaryClass, secondaryClass, TextInput, textLinkClass } from '@/components/ui'
 import { acceptTournamentInvite } from '@/data/liveTournaments'
 import { useAlerts, useReadAlerts } from '@/data/queries'
 import { RefusedError } from '@/data/teams'
@@ -33,9 +34,9 @@ function PublicFrame({ title, children, wide = false }: { title: string; childre
         </Link>
       </header>
       <main className="flex flex-1 flex-col gap-4">{children}</main>
-      <footer className="mt-8 border-t border-line pt-4 text-center text-xs leading-relaxed text-muted">
+      <footer className="mt-8 border-t border-line pt-4 text-center text-sm text-muted">
         {t('tournament.madeWith')}{' '}
-        <Link to="/" className="font-semibold text-accent hover:text-accent-hover">
+        <Link to="/" className={textLinkClass}>
           {t('tournament.madeLink')}
         </Link>
         <SiteLinks pages={['/privacidade', '/contacto']} />
@@ -87,29 +88,14 @@ function useNoSearchEngines(title: string) {
 
 /** Loading, not there, or no connection. Never goes to Início: that would ask a visitor to log in. */
 function Waiting({ query, gone }: { query: { error: unknown; isError: boolean; refetch: () => unknown }; gone: string }) {
-  const { t } = useTranslation()
-  if (query.error instanceof RefusedError) return <Notice tone="warn">{gone}</Notice>
-  if (!query.isError)
-    return (
-      <p role="status" className="m-0 py-10 text-center text-sm text-muted">
-        {t('app.loading')}
-      </p>
-    )
-  return (
-    <div className="flex flex-col gap-4 py-10 text-center">
-      <p className="m-0 text-soft">{t('app.loadError')}</p>
-      <SecondaryButton type="button" onClick={() => void query.refetch()}>
-        {t('profile.retry')}
-      </SecondaryButton>
-    </div>
-  )
+  return query.error instanceof RefusedError ? <Notice tone="warn">{gone}</Notice> : <Loading query={query} />
 }
 
 const mapLink = (venue: string, address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || venue)}`
 
 function Where({ venue, address }: { venue: string; address: string }) {
   return (
-    <a href={mapLink(venue, address)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-hover">
+    <a href={mapLink(venue, address)} target="_blank" rel="noopener noreferrer" className={textLinkClass}>
       <IconPin size={18} className="shrink-0" />
       <span className="min-w-0 break-words">{[venue, address].filter(Boolean).join(', ')}</span>
     </a>
@@ -149,32 +135,32 @@ function Page({ tournament }: { tournament: TournamentVM }) {
   return (
     <>
       <div>
-        <h1 className="m-0 break-words font-display text-[38px] font-bold leading-[1.02]">{name}</h1>
-        <p className="m-0 mt-1.5 text-sm text-muted">{[dayText(startsOn), t(`tournament.formats.${format}`), t('tournament.teams', { count: teams.length })].join(' · ')}</p>
+        <h1 className="m-0 break-words font-display text-2xl font-bold">{name}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{[dayText(startsOn), t(`tournament.formats.${format}`), t('tournament.teams', { count: teams.length })].join(' · ')}</p>
         <Where venue={venue} address={address} />
       </div>
       {state === 'cancelled' && <Notice tone="warn">{t('tournament.pageCancelled')}</Notice>}
       {over && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('tournament.finalPlaces')}</SectionLabel>
+          <SectionTitle>{t('tournament.finalPlaces')}</SectionTitle>
           <Prizes tournament={tournament} />
         </section>
       )}
       {matches.length === 0 ? (
         <>
           <Notice>{t('tournament.pageNoMatches')}</Notice>
-          <ul className="m-0 grid list-none gap-1.5 p-0 lg:grid-cols-2">
+          <List as="ul">
             {teams.map((x) => (
-              <li key={x.id} className="break-words rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px] font-semibold">
+              <li key={x.id} className={`${plainRowClass} break-words text-base font-semibold`}>
                 {x.name}
               </li>
             ))}
-          </ul>
+          </List>
           {!over && <Prizes tournament={tournament} />}
         </>
       ) : (
         <Parts tournament={tournament} team={team} extra={prizes && !over ? [{ value: 'prizes', label: t('tournament.step.prizes'), content: <Prizes tournament={tournament} /> }] : []}>
-          <select aria-label={t('tournament.follow')} value={team} onChange={(e) => setTeam(e.target.value)} className="h-12 w-full rounded-xl border border-line bg-bg px-4 text-base text-ink outline-none focus:border-accent lg:max-w-sm">
+          <select aria-label={t('tournament.follow')} value={team} onChange={(e) => setTeam(e.target.value)} className={`${inputClass} lg:max-w-sm`}>
             <option value="">{t('tournament.allTeams')}</option>
             {[...teams]
               .sort((a, b) => a.name.localeCompare(b.name, 'pt'))
@@ -207,36 +193,38 @@ function Invite({ code, invite }: { code: string; invite: TournamentInviteVM }) 
   const { tournament, venue, address, startsOn, organiser, team, accepted, state } = invite
   const open = state !== 'left' && isBeforeEnd(state)
   const page = invite.code && (
-    <Link to="/torneio/$code" params={{ code: invite.code }} className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-semibold hover:bg-surface-2">
+    <Link to="/torneio/$code" params={{ code: invite.code }} className={secondaryClass}>
       {t('tournament.seePage')}
     </Link>
   )
   return (
     <>
-      <section aria-labelledby="torneio" className="rounded-[14px] border border-line bg-surface p-5 text-center">
-        <p className="m-0 text-sm text-muted">{t('tournament.inviteFrom', { name: organiser })}</p>
-        <h1 id="torneio" className="m-0 mt-1.5 break-words font-display text-4xl font-bold leading-none">
+      <Panel aria-labelledby="torneio" className="gap-1! text-center">
+        <p className="m-0 text-base text-muted">{t('tournament.inviteFrom', { name: organiser })}</p>
+        <h1 id="torneio" className="m-0 break-words font-display text-2xl font-bold">
           {tournament}
         </h1>
-        <p className="m-0 mt-2.5 text-sm text-soft">{dayText(startsOn)}</p>
-        <Where venue={venue} address={address} />
-        <p className="m-0 mt-3 border-t border-line pt-3 text-[13px] text-muted">{t('tournament.yourTeam')}</p>
-        <p className="m-0 mt-0.5 break-words text-lg font-bold">{team}</p>
-        {!!invite.entryCents && open && <p className="m-0 mt-1.5 text-[13px] leading-snug text-soft">{t('tournament.entry.price', { amount: euros(invite.entryCents) })}</p>}
-      </section>
+        <p className="m-0 text-base text-muted">{dayText(startsOn)}</p>
+        <div>
+          <Where venue={venue} address={address} />
+        </div>
+        <p className="m-0 mt-2 border-t border-line pt-3 text-sm text-muted">{t('tournament.yourTeam')}</p>
+        <p className="m-0 break-words text-lg font-bold">{team}</p>
+        {!!invite.entryCents && open && <p className="m-0 text-sm text-soft">{t('tournament.entry.price', { amount: euros(invite.entryCents) })}</p>}
+      </Panel>
       {accepted ? (
         <>
           <Notice>{t(invite.code ? 'tournament.acceptedText' : 'tournament.acceptedWait')}</Notice>
           {page}
-          <section aria-labelledby="guardar" className="flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface p-3.5">
-            <h2 id="guardar" className="m-0 text-base font-bold">
-              {t('tournament.keepTitle')}
-            </h2>
-            <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.keepText')}</p>
-            <Link to="/torneios" search={{ convite: code }} className="flex h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover">
+          <Panel aria-labelledby="guardar">
+            <div>
+              <SectionTitle id="guardar">{t('tournament.keepTitle')}</SectionTitle>
+              <p className="m-0 mt-1 text-sm text-muted">{t('tournament.keepText')}</p>
+            </div>
+            <Link to="/torneios" search={{ convite: code }} className={primaryClass}>
               {t('tournament.keep')}
             </Link>
-          </section>
+          </Panel>
         </>
       ) : open ? (
         <Accept code={code} />
@@ -256,20 +244,27 @@ function Accept({ code }: { code: string }) {
   const [name, setName] = useState('')
   const [bad, setBad] = useState(false)
   const accept = useTournamentAction(() => acceptTournamentInvite(code, name))
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const wrong = !isValidDisplayName(name)
     setBad(wrong)
-    if (!wrong) accept.mutate(undefined)
+    if (wrong) focusWrong(event.currentTarget)
+    else accept.mutate(undefined)
   }
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-        {t('tournament.yourName')}
-        <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="name" />
-        <span className="text-xs font-normal text-muted">{t('tournament.yourNameText')}</span>
-      </label>
-      {bad ? <ErrorText>{t('errors.bad_name')}</ErrorText> : <ErrorNotice error={accept.error} />}
+      <Field
+        label={
+          <span>
+            {t('tournament.yourName')}
+            <span className="block font-normal text-muted">{t('tournament.yourNameText')}</span>
+          </span>
+        }
+        error={bad && t('errors.bad_name')}
+      >
+        {(input) => <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="name" {...input} />}
+      </Field>
+      <ErrorNotice error={accept.error} />
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <PrimaryButton type="submit" disabled={accept.isPending || !online}>
         {t('tournament.accept')}

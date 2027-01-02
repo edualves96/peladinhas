@@ -12,7 +12,7 @@ export const teamDraw: Page = {
   style: `
 form{margin:0 0 14px}
 fieldset{margin:18px 0 0;padding:0;border:0}
-legend,.label{display:block;margin:0 0 6px;padding:0;color:#f1f3f6;font-size:15px;font-weight:600}
+legend,.label{display:block;margin:0 0 6px;padding:0;color:#f1f3f6;font-size:14px;font-weight:600}
 textarea{display:block;width:100%;min-height:230px;padding:12px 14px;border:1px solid #6b7688;border-radius:12px;background:#151a21;color:#f1f3f6;font:inherit;resize:vertical}
 textarea::placeholder{color:#8a94a5}
 .hint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;margin:6px 0 0;color:#98a2b3;font-size:14px}
@@ -22,27 +22,27 @@ textarea::placeholder{color:#8a94a5}
 .choices span{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #6b7688;border-radius:12px;font-weight:700}
 .choices input:checked+span{border-color:#c8f03c;background:#c8f03c;color:#0b0e13}
 textarea:focus-visible,.choices input:focus-visible+span,summary:focus-visible,select:focus-visible,button:focus-visible,#equipas:focus-visible{outline:2px solid #c8f03c;outline-offset:3px}
-details{margin:18px 0;border:1px solid #262d38;border-radius:14px;background:#151a21}
-summary{padding:13px 14px;color:#f1f3f6;font-size:15px;font-weight:600;cursor:pointer}
+details{margin:18px 0;border:1px solid #262d38;border-radius:12px;background:#151a21}
+summary{padding:13px 14px;color:#f1f3f6;font-size:14px;font-weight:600;cursor:pointer}
 details p{margin:0;padding:0 14px 12px;font-size:14px}
 .players{margin:0;padding:0;list-style:none}
 .players li{display:flex;align-items:center;gap:10px;margin:0;padding:6px 14px;border-top:1px solid #262d38}
 .players .who{flex:1;min-width:0;overflow:hidden;color:#f1f3f6;text-overflow:ellipsis;white-space:nowrap}
 .players label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px}
 .players input{width:20px;height:20px;accent-color:#c8f03c}
-select{min-height:44px;padding:0 8px;border:1px solid #6b7688;border-radius:10px;background:#1e252f;color:#f1f3f6;font:inherit;font-size:15px}
+select{min-height:44px;padding:0 8px;border:1px solid #6b7688;border-radius:12px;background:#1e252f;color:#f1f3f6;font:inherit;font-size:14px}
 button{font:inherit;cursor:pointer}
 button.button{border:0}
 .plain{min-height:48px;padding:8px 18px;border:1px solid #6b7688;border-radius:12px;background:none;color:#f1f3f6;font-weight:600}
 .plain:hover{border-color:#98a2b3}
 .wide{justify-content:center;width:100%}
-.error{margin:12px 0 0;color:#ffb4a8;font-size:15px}
+.error{margin:12px 0 0;color:#ffb4a8;font-size:14px}
 .teams{display:grid;gap:12px;margin:0 0 16px}
-.teams section{padding:14px 16px;border:1px solid #262d38;border-radius:14px;background:#151a21}
-.teams h3{margin:0 0 8px;font:700 24px/1.1 Titles,system-ui,sans-serif}
+.teams section{padding:14px 16px;border:1px solid #262d38;border-radius:12px;background:#151a21}
+.teams h3{margin:0 0 8px;font:700 28px/1.1 Titles,system-ui,sans-serif}
 .teams ul{margin:0;padding:0;list-style:none}
 .teams li{margin:0;padding:5px 0;overflow-wrap:anywhere;color:#f1f3f6}
-.teams small{color:#98a2b3;font-size:13px}
+.teams small{color:#98a2b3;font-size:12px}
 .after{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 [hidden]{display:none!important}
 @media (min-width:560px){.teams{grid-template-columns:1fr 1fr}.wide{width:auto}}

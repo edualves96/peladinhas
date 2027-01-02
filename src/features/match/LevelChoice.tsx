@@ -8,7 +8,7 @@ export function LevelChoice({ value, onChange }: { value: Level | null; onChange
   return (
     <div>
       <Choice<Level | ''> label={t('openTeam.levelLabel')} value={value ?? ''} onChange={(level) => level && onChange(level)} options={LEVELS.map((level) => ({ value: level, label: t(`openTeam.level.${level}`) }))} />
-      {value && <p className="m-0 mt-1.5 text-[13px] leading-snug text-muted">{t(`openTeam.levelNote.${value}`)}</p>}
+      {value && <p className="m-0 mt-2 text-sm text-muted">{t(`openTeam.levelNote.${value}`)}</p>}
     </div>
   )
 }

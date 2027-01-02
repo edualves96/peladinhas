@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, Panel, SectionLabel } from '@/components/bits'
+import { Notice, Panel, SectionTitle } from '@/components/bits'
 import { Choice } from '@/components/Choice'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { IconShuffle } from '@/components/icons'
-import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
+import { Field, labelClass, useFormError } from '@/components/fields'
+import { inputClass, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
 import { planTournament, swapTeams } from '@/data/liveTournaments'
 import { addDays } from '@/data/plan'
 import { fits, GROUP_COUNTS, hasBegun, isOpenTournament, matchCount, THROUGH_COUNTS, type MyTournamentVM, type TournamentPlan } from '@/data/tournaments'
@@ -12,7 +12,7 @@ import { dateValue } from '@/lib/format'
 import { useOnline } from '@/lib/useOnline'
 import { FormatChoice } from './DetailsPages'
 import { useTournamentAction } from './hooks'
-import { fieldLabel, NeedsOnline, OwnerScreen, Tick } from './OwnerScreen'
+import { NeedsOnline, OwnerScreen, Tick } from './OwnerScreen'
 import { Parts } from './parts'
 import { shapeText } from './text'
 import { LevelTeams } from './TournamentPage'
@@ -36,10 +36,9 @@ function Matches({ tournament }: { tournament: MyTournamentVM }) {
   return (
     <>
       <LevelTeams tournament={tournament} />
-      {tournament.state === 'draft' || tournament.state === 'asked' ? <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.tapToMove')}</p> : null}
+      {tournament.state === 'draft' || tournament.state === 'asked' ? <p className="m-0 text-sm text-muted">{t('tournament.tapToMove')}</p> : null}
       {canDraw && (
         <SecondaryButton type="button" onClick={() => setChanging(true)}>
-          <IconShuffle size={18} />
           {t('tournament.change')}
         </SecondaryButton>
       )}
@@ -48,7 +47,6 @@ function Matches({ tournament }: { tournament: MyTournamentVM }) {
   )
 }
 
-const field = 'h-12 w-full rounded-xl border border-line bg-bg px-4 text-base text-ink outline-none focus:border-accent'
 const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
 /** How to play it and when. Saving makes every match, with its day, time and pitch. */
@@ -61,11 +59,12 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
   const [gap, setGap] = useState(String(tournament.gapMinutes))
   const parts = plan.parts ?? 1
   const [rest, setRest] = useState(String(tournament.parts === 2 ? (tournament.breakMinutes ?? 0) : 5))
-  const [problem, setProblem] = useState<string | null>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const wrong = useFormError<'day' | 'first' | 'last' | 'minutes' | 'gap' | 'break'>()
   const save = useTournamentAction(({ shuffle, ...next }: TournamentPlan & { shuffle: boolean }) => planTournament(id, next, shuffle))
   const set = (change: Partial<TournamentPlan>) => {
     setPlan({ ...plan, ...change })
-    setProblem(null)
+    wrong.clear()
   }
 
   const count = teams.length
@@ -81,19 +80,23 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
 
   function submit(shuffle: boolean) {
     const { gapMinutes, startsOn, firstTime, lastTime } = chosen
-    if (!possible) return setProblem(t('tournament.fewForGroups'))
-    if (!startsOn || !firstTime || !lastTime) return setProblem(t('tournament.errorWhen'))
-    if (!validMinutes || !Number.isInteger(gapMinutes) || gapMinutes < 0 || gapMinutes > 60 || gap.trim() === '') return setProblem(t('tournament.errorMinutes'))
-    if (!validBreak) return setProblem(t('tournament.errorBreak'))
-    if (!plan.weekly && lastTime < firstTime) return setProblem(t('tournament.errorTimes'))
-    setProblem(null)
+    const refuse = (at: Parameters<typeof wrong.refuse>[1], text: string) => wrong.refuse(form.current!, at, text)
+    if (!startsOn) return refuse('day', t('tournament.errorDay'))
+    if (!firstTime) return refuse('first', t('tournament.errorWhen'))
+    if (!lastTime) return refuse('last', t('tournament.errorWhen'))
+    if (!plan.weekly && lastTime < firstTime) return refuse('last', t('tournament.errorTimes'))
+    if (!Number.isInteger(gapMinutes) || gapMinutes < 0 || gapMinutes > 60 || gap.trim() === '') return refuse('gap', t('tournament.errorMinutes'))
+    if (!validMinutes) return refuse('minutes', t('tournament.errorMinutes'))
+    if (!validBreak) return refuse('break', t('tournament.errorBreak'))
+    wrong.clear()
     save.mutate({ ...chosen, shuffle }, { onSuccess: onDone })
   }
 
   return (
     <>
       <form
-        onSubmit={(event: FormEvent) => {
+        ref={form}
+        onSubmit={(event) => {
           event.preventDefault()
           submit(!drawn)
         }}
@@ -136,24 +139,21 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
             { value: 'weekly', label: t('tournament.weekly') },
           ]}
         />
-        <label className={fieldLabel}>
-          {t('tournament.firstDay')}
-          <TextInput type="date" value={plan.startsOn} min={tournament.startsOn < today ? tournament.startsOn : today} max={addDays(today, 366)} onChange={(e) => set({ startsOn: e.target.value })} className="[color-scheme:dark]" />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className={fieldLabel}>
-            {t(plan.weekly ? 'tournament.roundTime' : 'tournament.firstTime')}
-            <TextInput type="time" value={plan.firstTime} onChange={(e) => set({ firstTime: e.target.value })} className="[color-scheme:dark]" />
-          </label>
+        <Field label={t('tournament.firstDay')} error={wrong.of('day')}>
+          {(input) => <TextInput type="date" value={plan.startsOn} min={tournament.startsOn < today ? tournament.startsOn : today} max={addDays(today, 366)} onChange={(e) => set({ startsOn: e.target.value })} className="[color-scheme:dark]" {...input} />}
+        </Field>
+        <div className="grid grid-cols-2 items-start gap-3">
+          <Field label={t(plan.weekly ? 'tournament.roundTime' : 'tournament.firstTime')} error={wrong.of('first')}>
+            {(input) => <TextInput type="time" value={plan.firstTime} onChange={(e) => set({ firstTime: e.target.value })} className="[color-scheme:dark]" {...input} />}
+          </Field>
           {!plan.weekly && (
-            <label className={fieldLabel}>
-              {t('tournament.lastTime')}
-              <TextInput type="time" value={plan.lastTime} onChange={(e) => set({ lastTime: e.target.value })} className="[color-scheme:dark]" />
-            </label>
+            <Field label={t('tournament.lastTime')} error={wrong.of('last')}>
+              {(input) => <TextInput type="time" value={plan.lastTime} onChange={(e) => set({ lastTime: e.target.value })} className="[color-scheme:dark]" {...input} />}
+            </Field>
           )}
-          <label className={fieldLabel}>
+          <label className={labelClass}>
             {t('tournament.pitches')}
-            <select value={plan.pitches} onChange={(e) => set({ pitches: Number(e.target.value) })} className={field}>
+            <select value={plan.pitches} onChange={(e) => set({ pitches: Number(e.target.value) })} className={inputClass}>
               {numbers(1, 10).map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -161,10 +161,9 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
               ))}
             </select>
           </label>
-          <label className={fieldLabel}>
-            {t('tournament.gap')}
-            <TextInput inputMode="numeric" value={gap} onChange={(e) => setGap(e.target.value)} maxLength={2} autoComplete="off" />
-          </label>
+          <Field label={t('tournament.gap')} error={wrong.of('gap')}>
+            {(input) => <TextInput inputMode="numeric" value={gap} onChange={(e) => setGap(e.target.value)} maxLength={2} autoComplete="off" {...input} />}
+          </Field>
         </div>
         <Choice
           label={t('tournament.partCount')}
@@ -175,40 +174,37 @@ function Plan({ tournament, onDone }: { tournament: MyTournamentVM; onDone: () =
             { value: 2, label: t('tournament.twoParts') },
           ]}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <label className={fieldLabel}>
-            {t('tournament.minutes')}
-            <TextInput inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} maxLength={3} autoComplete="off" />
-          </label>
+        <div className="grid grid-cols-2 items-start gap-3">
+          <Field label={t('tournament.minutes')} error={wrong.of('minutes')}>
+            {(input) => <TextInput inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} maxLength={3} autoComplete="off" {...input} />}
+          </Field>
           {parts === 2 && (
-            <label className={fieldLabel}>
-              {t('tournament.break')}
-              <TextInput inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} maxLength={2} autoComplete="off" />
-            </label>
+            <Field label={t('tournament.break')} error={wrong.of('break')}>
+              {(input) => <TextInput inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} maxLength={2} autoComplete="off" {...input} />}
+            </Field>
           )}
         </div>
         {validMinutes && validBreak && (
-          <p role="status" className="m-0 text-[13px] leading-snug text-soft">
+          <p role="status" className="m-0 text-sm text-muted">
             {t('tournament.play.takes', { shape: shapeText(t, chosen), total: chosen.matchMinutes + chosen.breakMinutes! })}
           </p>
         )}
-        <p className="m-0 text-xs leading-snug text-muted">{t(plan.weekly ? 'tournament.weeklyText' : 'tournament.sameDayText')}</p>
+        <p className="m-0 text-sm text-muted">{t(plan.weekly ? 'tournament.weeklyText' : 'tournament.sameDayText')}</p>
 
         {possible && (
-          <p role="status" className="m-0 text-sm font-semibold">
+          <p role="status" className="m-0 text-base font-semibold">
             {t('tournament.willBe', { teams: t('tournament.teams', { count }), matches: t('tournament.matchCount', { count: matchCount(chosen, count) }) })}
           </p>
         )}
-        {drawn && <p className="m-0 text-xs leading-snug text-warn-ink">{t('tournament.changeResets')}</p>}
-        {problem ? <ErrorText>{problem}</ErrorText> : <ErrorNotice error={save.error} />}
+        {drawn && <p className="m-0 text-sm text-warn-ink">{t('tournament.changeResets')}</p>}
+        <ErrorNotice error={save.error} />
         <NeedsOnline />
-        <PrimaryButton type="submit" disabled={save.isPending || !online}>
-          {!drawn && <IconShuffle size={18} />}
+        <PrimaryButton type="submit" disabled={save.isPending || !online || !possible}>
           {t(drawn ? 'tournament.save' : 'tournament.draw')}
         </PrimaryButton>
         {drawn && (
           <div className="grid grid-cols-2 gap-2">
-            <SecondaryButton type="button" disabled={save.isPending || !online} onClick={() => submit(true)}>
+            <SecondaryButton type="button" disabled={save.isPending || !online || !possible} onClick={() => submit(true)}>
               {t('tournament.redraw')}
             </SecondaryButton>
             <SecondaryButton type="button" onClick={onDone}>
@@ -231,7 +227,7 @@ function Swap({ tournament: { id, teams }, onDone }: { tournament: MyTournamentV
   const swap = useTournamentAction(() => swapTeams(id, first, second))
   const sorted = [...teams].sort((a, b) => a.name.localeCompare(b.name, 'pt'))
   const choose = (label: string, value: string, onChange: (id: string) => void, other: string) => (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
       <option value="">{label}</option>
       {sorted
         .filter((team) => team.id !== other)
@@ -244,8 +240,10 @@ function Swap({ tournament: { id, teams }, onDone }: { tournament: MyTournamentV
   )
   return (
     <Panel aria-labelledby="trocar">
-      <SectionLabel id="trocar">{t('tournament.swap')}</SectionLabel>
-      <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.swapText')}</p>
+      <div>
+        <SectionTitle id="trocar">{t('tournament.swap')}</SectionTitle>
+        <p className="m-0 mt-1 text-sm text-muted">{t('tournament.swapText')}</p>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {choose(t('tournament.swapFirst'), first, setFirst, second)}
         {choose(t('tournament.swapSecond'), second, setSecond, first)}

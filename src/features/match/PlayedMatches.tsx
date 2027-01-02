@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { SectionLabel } from '@/components/bits'
-import { IconChevron } from '@/components/icons'
+import { List, RowArrow, rowClass, RowDay, RowText, Section, Todo } from '@/components/bits'
+import { textLinkClass } from '@/components/ui'
 import { recentMatches, resultStep, type PlayedMatchVM } from '@/data/matches'
 import { useTeamResults } from '@/data/queries'
 import { dayOfMonth, monthShort } from '@/lib/format'
@@ -15,71 +15,68 @@ export function PlayedMatch({ match, isStaff }: { match: PlayedMatchVM; isStaff:
   const { result } = match
   const step = isStaff ? resultStep(result) : null
   return (
-    <Link to="/jogo/$eventId" params={{ eventId: match.gameId }} className={`flex items-center gap-3 rounded-xl border bg-surface px-3 py-2.5 ${step ? 'border-accent hover:border-accent-hover' : 'border-line hover:border-muted'}`}>
-      <div className="w-10 shrink-0 text-center">
-        <div className="font-display text-2xl font-bold leading-none">{dayOfMonth(match.startsAt)}</div>
-        <div className="mt-0.5 text-[11px] font-semibold text-muted">{monthShort(match.startsAt)}</div>
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="break-words text-[15px] font-semibold">{against(t, match.opponent, true)}</div>
-        {match.tournament && (
-          <div className="mt-0.5 break-words text-xs text-muted">
-            {[match.tournament, result?.noShow && t(result.noShow === 'us' ? 'tournament.day.weNoShow' : 'tournament.noShow')].filter(Boolean).join(' · ')}
-          </div>
-        )}
-        {result?.state !== 'final' && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-            {t(result ? 'result.pending' : 'result.none')}
-            {step && <span className="rounded-full bg-accent px-2.5 py-1 font-bold text-bg">{t(STEPS[step])}</span>}
-          </div>
-        )}
-      </div>
+    <Link to="/jogo/$eventId" params={{ eventId: match.gameId }} className={rowClass}>
+      <RowDay top={monthShort(match.startsAt)} day={dayOfMonth(match.startsAt)} />
+      <RowText title={against(t, match.opponent, true)}>
+        {[match.tournament, result?.noShow && t(result.noShow === 'us' ? 'tournament.day.weNoShow' : 'tournament.noShow')].filter(Boolean).join(' · ')}
+        {result?.state !== 'final' && <span className="block">{step ? <Todo>{t(STEPS[step])}</Todo> : t(result ? 'result.pending' : 'result.none')}</span>}
+      </RowText>
       {result && (
-        <span className={`shrink-0 whitespace-nowrap font-display text-[26px] font-bold leading-none ${result.state === 'final' ? '' : 'text-soft'}`}>
+        <span className={`shrink-0 whitespace-nowrap text-right font-display text-lg font-bold ${result.state === 'final' ? '' : 'text-muted'}`}>
           {result.us}–{result.them}
-          {typeof result.usPens === 'number' && <span className="mt-1 block text-right text-xs font-semibold text-muted">{t('tournament.day.pens', { us: result.usPens, them: result.themPens })}</span>}
+          {typeof result.usPens === 'number' && <span className="block font-sans text-xs font-normal text-muted">{t('tournament.day.pens', { us: result.usPens, them: result.themPens })}</span>}
         </span>
       )}
-      <IconChevron className="shrink-0 text-muted" />
+      <RowArrow />
     </Link>
   )
 }
 
-/** On Início: the latest score, and matches that wait for the captain or the admin. */
-export function RecentMatches({ teamId, isStaff }: { teamId: string; isStaff: boolean }) {
-  const { t } = useTranslation()
-  const matches = recentMatches(useTeamResults(teamId).data?.matches ?? [], isStaff)
-  if (matches.length === 0) return null
+function Matches({ matches, isStaff }: { matches: PlayedMatchVM[]; isStaff: boolean }) {
   return (
-    <section aria-labelledby="resultados" className="flex flex-col gap-2">
-      <SectionLabel id="resultados" className="mt-1">
-        {t('result.section')}
-      </SectionLabel>
+    <List>
       {matches.map((m) => (
         <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={isStaff} />
       ))}
-    </section>
+    </List>
   )
 }
 
+interface Props {
+  teamId: string
+  isStaff: boolean
+}
+
+/** At the top of Início: matches that wait for the captain or the admin. */
+export function MatchesToClose({ teamId, isStaff }: Props) {
+  const { t } = useTranslation()
+  const matches = recentMatches(useTeamResults(teamId).data?.matches ?? [], isStaff).filter((m) => isStaff && resultStep(m.result))
+  return matches.length > 0 && <Section title={t('result.toClose')}><Matches matches={matches} isStaff={isStaff} /></Section>
+}
+
+/** At the end of Início: the latest score, for a few days. Nothing while it still waits above. */
+export function LatestScore({ teamId, isStaff }: Props) {
+  const { t } = useTranslation()
+  const matches = recentMatches(useTeamResults(teamId).data?.matches ?? [], isStaff).filter((m) => !isStaff || !resultStep(m.result))
+  return matches.length > 0 && <Section title={t('result.latest')}><Matches matches={matches} isStaff={isStaff} /></Section>
+}
+
 /** On Equipa: the record and the last three matches. Nothing for a team that never played another. */
-export function TeamResults({ teamId, isStaff }: { teamId: string; isStaff: boolean }) {
+export function TeamResults({ teamId, isStaff }: Props) {
   const { t } = useTranslation()
   const { data } = useTeamResults(teamId)
   if (!data || data.matches.length === 0) return null
   return (
-    <section aria-labelledby="resultados" className="flex flex-col gap-2">
-      <div className="mt-1 flex items-baseline justify-between gap-3">
-        <SectionLabel id="resultados">{t('result.section')}</SectionLabel>
-        <span className="text-[13px] font-semibold text-soft">{t('result.record', data.record)}</span>
-      </div>
-      {data.matches.slice(0, 3).map((m) => (
-        <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={isStaff} />
-      ))}
-      <Link to="/equipa/resultados" className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-surface-2 text-sm font-semibold hover:bg-line">
-        {t('result.all')}
-        <IconChevron />
-      </Link>
-    </section>
+    <Section
+      title={t('result.section')}
+      action={
+        <Link to="/equipa/resultados" className={textLinkClass}>
+          {t('result.all')}
+        </Link>
+      }
+    >
+      <p className="m-0 -mt-1 text-sm text-muted">{t('result.record', data.record)}</p>
+      <Matches matches={data.matches.slice(0, 3)} isStaff={isStaff} />
+    </Section>
   )
 }

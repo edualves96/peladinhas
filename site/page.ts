@@ -45,18 +45,18 @@ export const whatsapp = (number: string | null = WHATSAPP) => (number ? ` ou pel
 const STYLE = `
 *{box-sizing:border-box}
 html{background:#0b0e13;color-scheme:dark}
-body{margin:0;color:#f1f3f6;font:17px/1.65 Inter,system-ui,sans-serif}
+body{margin:0;color:#f1f3f6;font:16px/1.65 Inter,system-ui,sans-serif}
 header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px;padding-bottom:18px}
-.logo{display:flex;align-items:center;gap:8px;color:#f1f3f6;font:700 26px/1 Titles,system-ui,sans-serif;text-decoration:none}
+.logo{display:flex;align-items:center;gap:8px;color:#f1f3f6;font:700 28px/1 Titles,system-ui,sans-serif;text-decoration:none}
 .logo span span{color:#c8f03c}
 h1,h2,h3{line-height:1.12;text-wrap:balance}
-h1{margin:28px 0 18px;font:700 clamp(40px,8vw,60px)/1.02 Titles,system-ui,sans-serif}
-h2{margin:52px 0 14px;font:700 32px/1.1 Titles,system-ui,sans-serif}
-h3{margin:28px 0 6px;font-size:18px}
+h1{margin:28px 0 18px;font:700 40px/1.05 Titles,system-ui,sans-serif}
+h2{margin:48px 0 12px;font:700 28px/1.1 Titles,system-ui,sans-serif}
+h3{margin:28px 0 6px;font:700 20px/1.2 Titles,system-ui,sans-serif}
 p,li{color:#c9d1dc}
 p{margin:0 0 14px}
-.lead{font-size:19px}
+.lead{font-size:20px;line-height:1.5}
 .small,footer{color:#98a2b3;font-size:14px}
 strong{color:#f1f3f6}
 ul,ol{margin:0 0 14px;padding-left:22px}
@@ -67,18 +67,18 @@ a:hover{color:#e2ff7a}
 a:focus-visible,.scroll:focus-visible{outline:2px solid #c8f03c;outline-offset:3px}
 .button{display:inline-flex;align-items:center;min-height:48px;padding:8px 22px;border-radius:12px;background:#c8f03c;color:#0b0e13;font-weight:700;text-decoration:none}
 .button:hover{background:#e2ff7a;color:#0b0e13}
-.enter{padding:11px 0;font-size:15px;font-weight:600;text-decoration:none}
+.enter{padding:12px 0;font-size:14px;font-weight:600;text-decoration:none}
 .beside{display:grid;gap:24px}
 .beside>*{min-width:0}
-img{display:block;width:100%;max-width:270px;height:auto;margin:8px auto;border:1px solid #262d38;border-radius:18px}
-.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid #262d38;border-radius:14px;background:#151a21}
-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+img{display:block;width:100%;max-width:270px;height:auto;margin:8px auto;border:1px solid #262d38;border-radius:12px}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid #262d38;border-radius:12px;background:#151a21}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:10px 14px;text-align:left}
 td{border-top:1px solid #262d38}
-th{color:#98a2b3;font-size:13px;line-height:1.3;vertical-align:bottom}
+th{color:#98a2b3;font-size:12px;line-height:1.3;vertical-align:bottom}
 td{color:#f1f3f6;white-space:nowrap}
-@media (max-width:480px){table{font-size:14px}th{font-size:12px}th,td{padding:9px 7px}th:first-child,td:first-child{padding-left:12px}}
-@media (max-width:380px){table{font-size:13px}th,td{padding:9px 4px}th:first-child,td:first-child{padding-left:9px}}
+@media (max-width:480px){th,td{padding:9px 7px}th:first-child,td:first-child{padding-left:12px}}
+@media (max-width:380px){table{font-size:12px}th,td{padding:9px 4px}th:first-child,td:first-child{padding-left:9px}}
 .faq h3{margin-top:22px}
 footer{margin-top:56px;padding-top:20px;padding-bottom:36px;border-top:1px solid #262d38}
 footer a{margin-right:18px;display:inline-block;padding:11px 0}

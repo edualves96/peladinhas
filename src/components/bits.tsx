@@ -1,9 +1,9 @@
 import { Link, Navigate, useRouterState } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InstallButton } from './InstallButton'
-import { IconBack, IconBell, IconChart, IconCup, IconEuro, IconHome, IconTeam, IconUser, IconWallet } from './icons'
-import { Logo, SecondaryButton } from './ui'
+import { IconBack, IconBell, IconChart, IconChevron, IconCup, IconEuro, IconHome, IconTeam, IconUser, IconWallet } from './icons'
+import { Logo, primaryClass, SecondaryButton } from './ui'
 import { RefusedError } from '@/data/teams'
 import { CoachButton } from '@/features/coach/CoachButton'
 import { UnreadBadge } from '@/features/notifications/UnreadBadge'
@@ -11,26 +11,67 @@ import { IS_DEMO } from '@/lib/demoMode'
 import { useCoachStatus, useManagerRole } from '@/data/queries'
 import { usePollsFrom } from '@/lib/pollsFrom'
 
-/** Small uppercase heading above a block, as in the mockup. */
-export function SectionLabel({ children, id, className = '' }: { children: ReactNode; id?: string; className?: string }) {
+/** The heading above a list or a block, under the screen's own title. */
+export function SectionTitle({ children, id, className = '' }: { children: ReactNode; id?: string; className?: string }) {
   return (
-    <h2 id={id} className={`m-0 text-xs font-semibold uppercase tracking-[0.08em] text-muted ${className}`}>
+    <h2 id={id} className={`m-0 min-w-0 break-words text-base font-semibold ${className}`}>
       {children}
     </h2>
   )
 }
 
-export function Avatar({ initials, size = 32, highlight = false }: { initials: string; size?: number; highlight?: boolean }) {
+/** A heading, what can be done there, and the list or block it's about. */
+export function Section({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  const id = useId()
   return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#2a3340] font-bold text-soft ${highlight ? 'border-2 border-accent' : ''}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
-      aria-hidden="true"
-    >
-      {initials}
+    <section aria-labelledby={id} className={`flex flex-col gap-2 ${className}`}>
+      <div className="-mb-1 flex min-h-11 items-center justify-between gap-3">
+        <SectionTitle id={id}>{title}</SectionTitle>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** A list: one box, and a line between its rows. */
+export function List({ children, className = '', as: As = 'div', ...rest }: { children: ReactNode; className?: string; as?: 'div' | 'ul' | 'ol'; 'aria-label'?: string }) {
+  return (
+    <As className={`m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface p-0 ${className}`} {...rest}>
+      {children}
+    </As>
+  )
+}
+
+/** A row of a list that opens something, or does it. */
+export const rowClass = 'flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-surface-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+/** A row that's only there to be read. */
+export const plainRowClass = 'flex min-h-14 w-full items-center gap-3 px-3.5 py-2'
+
+/** What a row says: the name, and under it what matters now. */
+export function RowText({ title, children, className = '' }: { title: ReactNode; children?: ReactNode; className?: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className={`block break-words text-base font-semibold leading-snug ${className}`}>{title}</span>
+      {children && <span className="mt-0.5 block break-words text-sm text-muted">{children}</span>}
     </span>
   )
 }
+
+export const RowArrow = () => <IconChevron className="shrink-0 text-muted" />
+
+/** The day of a row, on its left. */
+export function RowDay({ top, day }: { top: string; day: number | string }) {
+  return (
+    <span className="w-8 shrink-0 text-center">
+      <span className="block text-xs text-muted">{top.toLowerCase()}</span>
+      <span className="block font-display text-lg font-bold leading-none">{day}</span>
+    </span>
+  )
+}
+
+/** What a row still asks of who's reading it. */
+export const Todo = ({ children }: { children: ReactNode }) => <span className="font-semibold text-warn">{children}</span>
 
 /** A row of small bars: filled ones in lime. */
 export function SlotsBar({ filled, total, className = '' }: { filled: number; total: number; className?: string }) {
@@ -56,7 +97,7 @@ export function RsvpButtons({ value, onChange, disabled }: { value: RsvpChoice |
   const { t } = useTranslation()
   const choices: RsvpChoice[] = ['going', 'maybe', 'not_going']
   return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('rsvp.label')}>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-2" role="group" aria-label={t('rsvp.label')}>
       {choices.map((c) => (
         <button
           key={c}
@@ -64,8 +105,8 @@ export function RsvpButtons({ value, onChange, disabled }: { value: RsvpChoice |
           aria-pressed={value === c}
           disabled={disabled}
           onClick={() => onChange(value === c ? null : c)}
-          className={`h-[46px] rounded-[10px] border text-[15px] font-bold transition-colors disabled:opacity-50 ${
-            value === c ? RSVP_STYLES[c] : 'border-line bg-surface-2 text-ink hover:border-muted'
+          className={`min-h-12 rounded-xl border text-base font-bold transition-colors disabled:opacity-50 ${
+            value === c ? RSVP_STYLES[c] : 'border-edge text-ink hover:bg-surface-2'
           }`}
         >
           {t(`rsvp.${c}`)}
@@ -75,12 +116,17 @@ export function RsvpButtons({ value, onChange, disabled }: { value: RsvpChoice |
   )
 }
 
-/** Back arrow and a title, for screens below the main tabs. */
-export function PageHeader({ title, back, right }: { title: string; back: ReactNode; right?: ReactNode }) {
+/** The one big title of a screen. */
+export const titleClass = 'm-0 break-words font-display text-xl font-bold'
+
+type Title = { title: string; where?: undefined } | { title?: undefined; where: string }
+
+/** Back arrow, for screens below the main tabs, and the screen's title. Where the title is further down, in the content, only `where` we are. */
+export function PageHeader({ title, where, back, right }: Title & { back: ReactNode; right?: ReactNode }) {
   return (
     <header className="flex items-center gap-1 px-1.5 py-2">
       {back}
-      <h1 className="m-0 min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
+      {title === undefined ? <p className="m-0 min-w-0 flex-1 truncate text-base font-semibold">{where}</p> : <h1 className={`${titleClass} min-w-0 flex-1 py-1`}>{title}</h1>}
       {right}
     </header>
   )
@@ -118,7 +164,7 @@ export function BottomNav() {
   const { t } = useTranslation()
   const tabs = useTabs()
   return (
-    <nav aria-label={t('nav.label')} className="grid auto-cols-auto grid-flow-col border-t border-line bg-[#10141a] px-1 pb-3 pt-1.5 lg:hidden">
+    <nav aria-label={t('nav.label')} className="grid auto-cols-auto grid-flow-col border-t border-line bg-bar px-1 pb-3 pt-1.5 lg:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.to}
@@ -126,7 +172,7 @@ export function BottomNav() {
           // Only tab.on says which one is chosen: /plano/<team> is in Pagamentos, not in Preços.
           activeOptions={{ exact: true }}
           aria-current={tab.on ? 'page' : undefined}
-          className={`flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold ${tab.on ? 'text-accent' : 'text-muted hover:text-soft'}`}
+          className={`flex flex-col items-center gap-[3px] py-1.5 text-xs font-semibold ${tab.on ? 'text-accent' : 'text-muted hover:text-soft'}`}
         >
           {tab.icon}
           {tab.label}
@@ -137,7 +183,7 @@ export function BottomNav() {
 }
 
 /** Computers and tablets in landscape: logo, the main sections and "Instalar app" down the left. */
-const sideLink = (on: boolean) => `flex h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold ${on ? 'bg-surface text-accent' : 'text-soft hover:bg-surface hover:text-ink'}`
+const sideLink = (on: boolean) => `flex h-11 items-center gap-3 rounded-xl border px-3 text-base font-semibold ${on ? 'border-accent text-accent' : 'border-transparent text-soft hover:bg-surface hover:text-ink'}`
 
 function SideNav() {
   const { t } = useTranslation()
@@ -215,7 +261,7 @@ export function TabScreen({ header, children }: { header?: ReactNode; children: 
     <AppFrame>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-4xl lg:pt-4">
         {header}
-        <main className={`flex flex-1 flex-col gap-3 px-4 pt-1 ${room ?? 'pb-4'}`}>{children}</main>
+        <main className={`flex flex-1 flex-col gap-4 px-4 pt-1 ${room ?? 'pb-4'}`}>{children}</main>
         <Bottom>
           <BottomNav />
         </Bottom>
@@ -231,27 +277,28 @@ export function DetailScreen({ header, children, footer, coach }: { header: Reac
     <AppFrame>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-2xl lg:pt-4">
         {header}
-        <main className={`flex flex-1 flex-col gap-3.5 px-4 pt-1 ${room ?? 'pb-5'}`}>{children}</main>
+        <main className={`flex flex-1 flex-col gap-4 px-4 pt-1 ${room ?? 'pb-5'}`}>{children}</main>
         <Bottom coach={coach} raised={!!footer}>
-          {footer && <div className="border-t border-line bg-[#10141a] px-4 pb-4 pt-3 lg:rounded-t-[14px] lg:border-x">{footer}</div>}
+          {footer && <div className="border-t border-line bg-bar px-4 pb-4 pt-3 lg:rounded-t-xl lg:border-x">{footer}</div>}
         </Bottom>
       </div>
     </AppFrame>
   )
 }
 
+/** The app's one box, for what isn't a list. */
 export function Panel({ children, className = '', as: As = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div'; 'aria-labelledby'?: string }) {
   return (
-    <As className={`flex flex-col gap-3 rounded-[14px] border border-line bg-surface p-3.5 ${className}`} {...rest}>
+    <As className={`flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 ${className}`} {...rest}>
       {children}
     </As>
   )
 }
 
 export function Notice({ tone = 'ok', children }: { tone?: 'ok' | 'warn'; children: ReactNode }) {
-  const cls = tone === 'ok' ? 'border-[#3b4a1c] bg-[#18200f] text-[#ddf59a]' : 'border-warn-line bg-warn-bg text-warn-ink'
+  const cls = tone === 'ok' ? 'border-ok-line bg-ok-bg text-ok-ink' : 'border-warn-line bg-warn-bg text-warn-ink'
   return (
-    <div role="status" className={`rounded-[10px] border px-3 py-2.5 text-[13px] leading-snug ${cls}`}>
+    <div role="status" className={`rounded-xl border px-3 py-2.5 text-sm leading-snug ${cls}`}>
       {children}
     </div>
   )
@@ -263,26 +310,61 @@ interface QueryState {
   refetch: () => unknown
 }
 
-/**
- * While a screen's data loads. When the answer is no (a game that's gone, no longer in the team), goes to
- * Início. When the data couldn't be fetched, says so and offers to try again.
- */
-export function LoadingScreen({ query }: { query?: QueryState }) {
-  const { t } = useTranslation()
-  if (query?.isError && query.error instanceof RefusedError) return <Navigate to="/" replace />
-  if (query?.isError) {
-    return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-10 text-center">
-        <p className="m-0 text-soft">{t('app.loadError')}</p>
-        <SecondaryButton type="button" onClick={() => void query.refetch()}>
-          {t('profile.retry')}
-        </SecondaryButton>
-      </div>
-    )
-  }
+const bone = 'animate-pulse rounded-xl bg-surface motion-reduce:animate-none'
+
+/** The shape of a screen while its data comes: a title, the block that matters most, and a list. */
+function Bones({ label }: { label: string }) {
   return (
-    <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted" role="status">
-      {t('app.loading')}
+    <div role="status" className="flex flex-col gap-4">
+      <span className="sr-only">{label}</span>
+      <div className={`${bone} h-8 w-2/3`} />
+      <div className={`${bone} h-44`} />
+      <div className={`${bone} mt-2 h-5 w-1/3`} />
+      <div className={`${bone} h-40`} />
     </div>
   )
+}
+
+/** What a screen can be about that may be gone by the time someone opens its link. */
+export type Gone = 'game' | 'poll' | 'payment' | 'tournament' | 'page'
+
+/** In place of a screen whose game, poll, payment or tournament isn't there, or isn't for who's asking. */
+export function GoneScreen({ what }: { what: Gone }) {
+  const { t } = useTranslation()
+  return (
+    <DetailScreen header={null}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
+        <h1 className={`${titleClass} text-balance`}>{t(`gone.${what}`)}</h1>
+        <p className="m-0 max-w-xs text-sm text-muted">{t(what === 'page' ? 'gone.pageText' : 'gone.text')}</p>
+        <Link to="/" className={`${primaryClass} !w-auto !px-6`}>
+          {t('gone.home')}
+        </Link>
+      </div>
+    </DetailScreen>
+  )
+}
+
+/** The same inside a screen that's already there: what's still to come, or why it didn't. */
+export function Loading({ query }: { query?: QueryState }) {
+  const { t } = useTranslation()
+  if (!query?.isError) return <Bones label={t('app.loading')} />
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
+      <p className="m-0 max-w-xs text-soft">{t('app.loadError')}</p>
+      <SecondaryButton type="button" onClick={() => void query.refetch()} className="!w-auto !px-6">
+        {t('profile.retry')}
+      </SecondaryButton>
+    </div>
+  )
+}
+
+/**
+ * While a screen's data loads: its shape, in a `tab` or below one. When the answer is no, says that what it's about is `gone`,
+ * or goes to Início when that says nothing (no longer in the team). When the data couldn't be fetched, says so and offers to
+ * try again.
+ */
+export function LoadingScreen({ query, gone, tab = false }: { query?: QueryState; gone?: Gone; tab?: boolean }) {
+  if (query?.isError && query.error instanceof RefusedError) return gone ? <GoneScreen what={gone} /> : <Navigate to="/" replace />
+  const content = <Loading query={query} />
+  return tab ? <TabScreen header={<div className="h-14" />}>{content}</TabScreen> : <DetailScreen header={<div className="h-14" />}>{content}</DetailScreen>
 }

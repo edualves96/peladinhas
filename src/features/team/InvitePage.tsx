@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { LoadingScreen, Notice } from '@/components/bits'
+import { LoadingScreen, Notice, Panel, titleClass } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { Logo, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { Logo, PrimaryButton, SecondaryButton, secondaryClass } from '@/components/ui'
 import { useInvite, useMyTeams, useSwitchTeam, useTeamAction } from '@/data/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -33,7 +33,7 @@ export function InvitePage({ code }: { code: string }) {
   if (!invite.data) return <LoadingScreen query={invite} />
   const i = invite.data
   const goHome = (
-    <Link to="/" className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-semibold hover:bg-surface-2">
+    <Link to="/" className={secondaryClass}>
       {t('notFound.back')}
     </Link>
   )
@@ -50,15 +50,15 @@ export function InvitePage({ code }: { code: string }) {
         </>
       ) : (
         <>
-          <section aria-labelledby="invite-team" className="rounded-[14px] border border-line bg-surface p-5 text-center">
-            <p className="m-0 text-sm text-muted">{t('invite.from', { name: i.invitedBy })}</p>
-            <h1 id="invite-team" className="m-0 mt-1.5 font-display text-4xl font-bold leading-none">
+          <Panel aria-labelledby="invite-team" className="gap-1! text-center">
+            <p className="m-0 text-base text-muted">{t('invite.from', { name: i.invitedBy })}</p>
+            <h1 id="invite-team" className={titleClass}>
               {i.team.name}
             </h1>
-            <p className="m-0 mt-2.5 text-sm text-soft">
+            <p className="m-0 text-sm text-muted">
               {[i.team.city, i.gameTime && `${weekdayPlural(i.gameTime)} às ${time(i.gameTime)}`, t('invite.members', { count: i.members, max: i.team.max })].filter(Boolean).join(' · ')}
             </p>
-          </section>
+          </Panel>
           {i.alreadyIn ? (
             <>
               <Notice>{t('invite.alreadyIn')}</Notice>

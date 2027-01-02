@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, PageHeader, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, DetailScreen, List, LoadingScreen, PageHeader, Section } from '@/components/bits'
 import { useTeamData, useTeamResults, useUserKey } from '@/data/queries'
 import { PlayedMatch } from './PlayedMatches'
 
@@ -12,17 +12,11 @@ export function ResultsPage() {
   const results = useTeamResults(team.data?.team.id ?? '')
   if (!team.data) return <LoadingScreen query={team} />
   if (!results.data) return <LoadingScreen query={results} />
-  const { team: info, role } = team.data
+  const { role } = team.data
   const { record, matches, players } = results.data
-  const box = (label: string, value: string | number) => (
-    <div className="min-w-0 rounded-[14px] border border-line bg-surface px-1 py-3 text-center">
-      <div className="font-display text-[30px] font-bold leading-none">{value}</div>
-      <div className="mt-1 text-xs font-semibold text-muted">{label}</div>
-    </div>
-  )
   const header = (
     <PageHeader
-      title={`${t('result.section')} · ${info.name}`}
+      title={t('result.section')}
       back={
         <Link to="/equipa" aria-label={t('common.back')} className={backLinkClass}>
           <BackIcon />
@@ -33,35 +27,41 @@ export function ResultsPage() {
   if (matches.length === 0) {
     return (
       <DetailScreen header={header}>
-        <p className="m-0 py-6 text-center text-sm leading-relaxed text-muted">{t('result.empty')}</p>
+        <p className="m-0 py-6 text-center text-base text-muted">{t('result.empty')}</p>
       </DetailScreen>
     )
   }
   return (
     <DetailScreen header={header}>
-      <div className="grid grid-cols-4 gap-2">
-        {box(t('result.won'), record.won)}
-        {box(t('result.drawn'), record.drawn)}
-        {box(t('result.lost'), record.lost)}
-        {box(t('result.goalsFor'), `${record.scored}–${record.conceded}`)}
-      </div>
+      <dl className="m-0 grid grid-cols-4 divide-x divide-line rounded-xl border border-line bg-surface py-3 text-center">
+        {(
+          [
+            ['result.won', record.won],
+            ['result.drawn', record.drawn],
+            ['result.lost', record.lost],
+            ['result.goalsFor', `${record.scored}–${record.conceded}`],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex min-w-0 flex-col-reverse px-1">
+            <dt className="text-sm text-muted">{t(label)}</dt>
+            <dd className="m-0 font-display text-xl font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
       {players.length > 0 && (
-        <section aria-labelledby="jogadores" className="flex flex-col gap-2">
-          <SectionLabel id="jogadores" className="mt-1">
-            {t('result.players')}
-          </SectionLabel>
-          <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
+        <Section title={t('result.players')}>
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-xs text-muted">
-                  <th scope="col" className="py-2 pl-3 text-left font-semibold">
+                <tr className="text-sm text-muted">
+                  <th scope="col" className="py-2 pl-3.5 text-left font-normal">
                     {t('result.player')}
                   </th>
-                  <th scope="col" className="w-16 py-2 text-center font-semibold">
+                  <th scope="col" className="w-16 py-2 text-center font-normal">
                     {t('result.matches')}
                   </th>
-                  <th scope="col" className="w-16 py-2 pr-2 text-center font-semibold">
+                  <th scope="col" className="w-16 py-2 pr-2 text-center font-normal">
                     {t('result.goalsHeader')}
                   </th>
                 </tr>
@@ -69,28 +69,27 @@ export function ResultsPage() {
               <tbody>
                 {players.map((p) => (
                   <tr key={p.id} className="border-t border-line">
-                    <th scope="row" className={`max-w-0 break-words py-2.5 pl-3 text-left text-[15px] font-semibold ${p.id === userId ? 'text-accent' : ''}`}>
+                    <th scope="row" className={`max-w-0 break-words py-2.5 pl-3.5 text-left text-base ${p.id === userId ? 'font-semibold' : 'font-normal'}`}>
                       {p.id === userId ? t('common.you') : p.name}
                     </th>
                     <td className="py-2.5 text-center text-soft">{p.matches}</td>
-                    <td className="py-2.5 pr-2 text-center font-display text-xl font-bold leading-none">{p.goals}</td>
+                    <td className="py-2.5 pr-2 text-center font-display text-lg font-bold leading-none">{p.goals}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="m-0 text-xs leading-snug text-muted">{[t('result.playersNote'), matches.some((m) => m.tournament) && t('result.playersNoteDay')].filter(Boolean).join(' ')}</p>
-        </section>
+          <p className="m-0 text-sm text-muted">{[t('result.playersNote'), matches.some((m) => m.tournament) && t('result.playersNoteDay')].filter(Boolean).join(' ')}</p>
+        </Section>
       )}
 
-      <section aria-labelledby="jogos" className="flex flex-col gap-2">
-        <SectionLabel id="jogos" className="mt-1">
-          {t('result.lastMatches')}
-        </SectionLabel>
-        {matches.map((m) => (
-          <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={role.isStaff} />
-        ))}
-      </section>
+      <Section title={t('result.lastMatches')}>
+        <List>
+          {matches.map((m) => (
+            <PlayedMatch key={m.id ?? m.gameId} match={m} isStaff={role.isStaff} />
+          ))}
+        </List>
+      </Section>
     </DetailScreen>
   )
 }

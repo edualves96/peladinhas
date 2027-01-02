@@ -106,3 +106,9 @@ export const everyWeekday = (d: Date | string) => {
 
 /** Monday-first short day names, matching available_days (0 = Monday). */
 export const DAYS_MONDAY_FIRST = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+
+/** Between 23:00 and 9:00 in Portugal, when nobody gets an alert: it goes at 9:00. */
+export function atNight(now: string = new Date().toISOString()): boolean {
+  const { hours } = clock(now)
+  return hours >= 23 || hours < 9
+}

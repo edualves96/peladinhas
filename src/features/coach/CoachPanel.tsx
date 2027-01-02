@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice } from '@/components/bits'
+import { Notice, titleClass } from '@/components/bits'
+import { focusWrong, useField } from '@/components/fields'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconSend } from '@/components/icons'
 import { SiteLinks } from '@/components/SiteLinks'
-import { ErrorText, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { PrimaryButton, quietLinkClass, SecondaryButton, secondaryClass } from '@/components/ui'
 import type { CoachStatus } from '@/data/coachStatus'
 import { useCurrentTeamId } from '@/data/currentTeam'
 import { acceptCoach } from '@/data/liveCoach'
@@ -41,10 +42,14 @@ function Welcome({ changed, onAccept }: { changed: boolean; onAccept: () => void
   const [missing, setMissing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const field = useField(missing && t('coach.adultMissing'))
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!adult) return setMissing(true)
+    if (!adult) {
+      setMissing(true)
+      return focusWrong(event.currentTarget)
+    }
     setBusy(true)
     setError(null)
     try {
@@ -58,16 +63,16 @@ function Welcome({ changed, onAccept }: { changed: boolean; onAccept: () => void
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-6 *:shrink-0">
-      <p className="m-0 font-display text-[30px] font-bold leading-[1.05]">{t('coach.hello')}</p>
-      <p className="m-0 text-[15px] leading-relaxed text-soft">{t('coach.what')}</p>
+      <p className={titleClass}>{t('coach.hello')}</p>
+      <p className="m-0 text-base text-soft">{t('coach.what')}</p>
       {changed && <Notice tone="warn">{t('coach.changed')}</Notice>}
-      <ul className="m-0 flex list-disc flex-col gap-2.5 pl-5 text-sm leading-relaxed text-soft marker:text-accent">
+      <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-sm text-soft">
         <li>{t('coach.youDecide')}</li>
         <li>{t('coach.canBeWrong')}</li>
         <li>{t('coach.whereItGoes')}</li>
         <li>{t('coach.kept')}</li>
       </ul>
-      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface p-3.5 text-[15px] font-semibold">
+      <label className="flex cursor-pointer min-h-11 items-center gap-3 text-base">
         <input
           type="checkbox"
           checked={adult}
@@ -75,16 +80,17 @@ function Welcome({ changed, onAccept }: { changed: boolean; onAccept: () => void
             setAdult(e.target.checked)
             setMissing(false)
           }}
-          className="h-5 w-5 shrink-0 accent-[#C8F03C]"
+          {...field.input}
+          className="h-5 w-5 shrink-0 accent-accent"
         />
         {t('coach.adult')}
       </label>
-      {missing ? <ErrorText>{t('coach.adultMissing')}</ErrorText> : <ErrorNotice error={error} />}
+      {field.error ?? <ErrorNotice error={error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <PrimaryButton type="submit" disabled={busy || !online}>
         {t('coach.start')}
       </PrimaryButton>
-      <SiteLinks pages={['/privacidade']} className="text-[13px] text-muted" />
+      <SiteLinks pages={['/privacidade']} className="text-sm text-muted" />
     </form>
   )
 }
@@ -166,7 +172,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
         {count === 0 && (
           <div className="flex flex-wrap gap-2">
             {IDEAS.map((idea) => (
-              <button key={idea} type="button" disabled={!canSend} onClick={() => ask(t(`coach.ideas.${idea}`))} className="min-h-11 rounded-full border border-line bg-surface px-4 text-left text-sm font-semibold text-ink hover:border-accent disabled:opacity-50">
+              <button key={idea} type="button" disabled={!canSend} onClick={() => ask(t(`coach.ideas.${idea}`))} className={`${secondaryClass} min-h-11! w-auto! text-left text-sm!`}>
                 {t(`coach.ideas.${idea}`)}
               </button>
             ))}
@@ -176,7 +182,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
           {items.map((item, i) => (
             <div key={item.id} ref={i === count - 1 ? last : undefined} className="flex flex-col gap-2">
               {item.from === 'me' ? (
-                <div className="max-w-[85%] self-end whitespace-pre-line break-words rounded-2xl rounded-br-md bg-accent px-3.5 py-2.5 text-[15px] leading-snug text-bg">{item.text}</div>
+                <div className="max-w-[85%] self-end whitespace-pre-line break-words rounded-xl bg-accent px-3.5 py-2.5 text-base leading-snug text-bg">{item.text}</div>
               ) : (
                 <Answer item={item} last={i === count - 1} onChange={() => box.current?.focus()} />
               )}
@@ -184,7 +190,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
           ))}
         </div>
         {waiting && (
-          <div role="status" className="flex w-fit gap-1.5 rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3.5">
+          <div role="status" className="flex w-fit gap-1.5 rounded-xl border border-line bg-surface px-4 py-3.5">
             <span className="sr-only">{t('coach.thinking')}</span>
             {[0, 1, 2].map((i) => (
               <span key={i} className="h-2 w-2 animate-pulse rounded-full bg-muted" style={{ animationDelay: `${i * 200}ms` }} />
@@ -203,7 +209,7 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
         )}
       </div>
 
-      <form onSubmit={submit} className="border-t border-line bg-[#10141a] px-3 pb-3 pt-2.5">
+      <form onSubmit={submit} className="border-t border-line bg-bar px-3 pb-3 pt-2.5">
         {!online ? <Tip>{t('offline.needed')}</Tip> : left === 0 && !error ? <Tip>{t('errors.coach_day_over')}</Tip> : left <= FEW && left > 0 && <Tip>{t('coach.left', { count: left })}</Tip>}
         <div className="flex items-end gap-2">
           <textarea
@@ -216,14 +222,14 @@ function Talk({ userId, left, onLeft }: { userId: string; left: number; onLeft: 
             placeholder={t('coach.write')}
             aria-label={t('coach.write')}
             enterKeyHint="send"
-            className="min-h-12 flex-1 resize-none rounded-2xl border border-line bg-bg px-4 py-3 text-base leading-snug text-ink outline-none placeholder:text-muted focus:border-accent"
+            className="min-h-12 flex-1 resize-none rounded-xl border border-edge bg-bg px-4 py-3 text-base leading-snug text-ink outline-none placeholder:text-muted focus:border-accent"
           />
           <button type="submit" disabled={!canSend || !draft.trim()} aria-label={t('coach.send')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-bg hover:bg-accent-hover disabled:opacity-40">
             <IconSend />
           </button>
         </div>
         {count > 0 && !waiting && (
-          <button type="button" onClick={forget} className="mt-1 h-9 px-1 text-[13px] font-semibold text-muted hover:text-ink">
+          <button type="button" onClick={forget} className={`${quietLinkClass} -mb-2`}>
             {t('coach.startOver')}
           </button>
         )}
@@ -248,6 +254,6 @@ function Answer({ item, last, onChange }: { item: Extract<Item, { from: 'coach' 
   )
 }
 
-const Bubble = ({ children }: { children: ReactNode }) => <div className="w-fit max-w-[92%] whitespace-pre-line break-words rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2.5 text-[15px] leading-snug">{children}</div>
+const Bubble = ({ children }: { children: ReactNode }) => <div className="w-fit max-w-[92%] whitespace-pre-line break-words rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base leading-snug">{children}</div>
 
-const Tip = ({ children }: { children: ReactNode }) => <p className="m-0 px-1 pb-2 text-[13px] text-warn-ink">{children}</p>
+const Tip = ({ children }: { children: ReactNode }) => <p className="m-0 px-1 pb-2 text-sm text-warn-ink">{children}</p>

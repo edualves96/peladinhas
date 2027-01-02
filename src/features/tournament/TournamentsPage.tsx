@@ -1,9 +1,9 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Fragment, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadingScreen, Notice, SectionLabel, TabScreen } from '@/components/bits'
+import { List, Loading, Notice, Section, TabScreen, titleClass } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { IconPlus } from '@/components/icons'
+import { optionClass, smallPrimaryClass } from '@/components/ui'
 import { claimTournamentTeam } from '@/data/liveTournaments'
 import type { TournamentSummary } from '@/data/tournaments'
 import { ExternalList } from './ExternalList'
@@ -38,15 +38,14 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
   return (
     <TabScreen
       header={
-        <header className="flex flex-col gap-3 px-4 pb-2.5 pt-3">
+        <header className="flex flex-col gap-3 px-4 pb-3 pt-3">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="m-0 font-display text-[28px] font-bold leading-none lg:text-[32px]">{t('tournament.title')}</h1>
-            <Link to="/torneios/novo" className="flex h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-sm font-bold text-bg hover:bg-accent-hover">
-              <IconPlus size={18} />
+            <h1 className={titleClass}>{t('tournament.title')}</h1>
+            <Link to="/torneios/novo" className={smallPrimaryClass}>
               {t('tournament.create')}
             </Link>
           </div>
-          <nav aria-label={t('tournament.list.tabs')} className="grid grid-cols-[auto_auto_auto] gap-1.5 lg:max-w-md">
+          <nav aria-label={t('tournament.list.tabs')} className="grid grid-cols-[auto_auto_auto] gap-2 lg:max-w-md">
             {TABS.map((ver) => (
               <Link
                 key={ver}
@@ -54,7 +53,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
                 search={{ ver }}
                 replace
                 aria-current={ver === shown ? 'page' : undefined}
-                className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[10px] border px-2 text-sm font-semibold ${ver === shown ? 'border-accent text-accent' : 'border-line text-soft hover:border-muted hover:text-ink'}`}
+                className={`flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm ${optionClass(ver === shown)}`}
               >
                 {t(`tournament.list.${ver}`)}
               </Link>
@@ -65,7 +64,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
     >
       {claim.isSuccess && <Notice>{t('tournament.claimed')}</Notice>}
       <ErrorNotice error={claim.error} />
-      {shown === 'externos' ? <ExternalList /> : shown === 'todos' ? <TournamentList /> : shown && mine ? <Mine list={mine} /> : <LoadingScreen query={query} />}
+      {shown === 'externos' ? <ExternalList /> : shown === 'todos' ? <TournamentList /> : shown && mine ? <Mine list={mine} /> : <Loading query={query} />}
     </TabScreen>
   )
 }
@@ -73,7 +72,7 @@ export function TournamentsPage({ invite, tab }: { invite?: string; tab?: Tourna
 /** The ones I organise, help with, or have a team in. */
 function Mine({ list: all }: { list: TournamentSummary[] }) {
   const { t } = useTranslation()
-  if (all.length === 0) return <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.intro')}</p>
+  if (all.length === 0) return <p className="m-0 text-base text-muted">{t('tournament.intro')}</p>
   const lists = [
     { label: t('tournament.mine'), list: all.filter((x) => x.mine) },
     { label: t('tournament.helping'), list: all.filter((x) => !x.mine && x.helper) },
@@ -82,15 +81,16 @@ function Mine({ list: all }: { list: TournamentSummary[] }) {
   return lists.map(
     ({ label, list }) =>
       list.length > 0 && (
-        <section key={label} className="flex flex-col gap-2">
-          <SectionLabel className="mt-1">{label}</SectionLabel>
-          {list.map((x) => (
-            <Fragment key={x.id}>
-              <TournamentLink tournament={x} />
-              <MyEntries tournament={x} />
-            </Fragment>
-          ))}
-        </section>
+        <Section key={label} title={label}>
+          <List as="ul">
+            {list.map((x) => (
+              <li key={x.id}>
+                <TournamentLink tournament={x} />
+                <MyEntries tournament={x} />
+              </li>
+            ))}
+          </List>
+        </Section>
       ),
   )
 }

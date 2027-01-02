@@ -1,9 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, Panel, SectionLabel } from '@/components/bits'
+import { ask } from '@/components/ask'
+import { BackIcon, backLinkClass, DetailScreen, List, LoadingScreen, Notice, PageHeader, Panel, plainRowClass, RowText, SectionTitle, titleClass, Todo } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { ErrorText, PrimaryButton, SecondaryButton, TextInput } from '@/components/ui'
+import { Field, focusWrong } from '@/components/fields'
+import { DangerButton, PrimaryButton, primaryClass, smallClass, TextInput } from '@/components/ui'
 import { acceptHelp, addHelper, removeHelper, stopHelping } from '@/data/liveTournaments'
 import { RefusedError } from '@/data/teams'
 import { helperInviteLink, isOpenTournament, isWritable, MAX_HELPERS, tournamentLink, type HelperInviteVM, type HelperVM, type MyTournamentVM } from '@/data/tournaments'
@@ -30,17 +32,17 @@ function Helpers({ tournament }: { tournament: MyTournamentVM }) {
   const open = isOpenTournament(state)
   return (
     <>
-      <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.helpersText')}</p>
-      {open && !code && <p className="m-0 text-[13px] leading-snug text-muted">{t('tournament.helpersLater')}</p>}
+      <p className="m-0 text-sm text-muted">{t('tournament.helpersText')}</p>
+      {open && !code && <p className="m-0 text-sm text-muted">{t('tournament.helpersLater')}</p>}
       {open && (helpers.length < MAX_HELPERS ? <AddHelper id={tournament.id} /> : <Notice tone="warn">{t('errors.too_many_helpers')}</Notice>)}
       {helpers.length > 0 && (
         <section className="flex flex-col gap-2">
-          <SectionLabel>{t('tournament.helperCount', { count: helpers.length })}</SectionLabel>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <SectionTitle>{t('tournament.helperCount', { count: helpers.length })}</SectionTitle>
+          <List as="ul">
             {helpers.map((helper) => (
               <HelperRow key={helper.id} helper={helper} tournament={name} canInvite={open} />
             ))}
-          </ul>
+          </List>
         </section>
       )}
     </>
@@ -53,29 +55,32 @@ function AddHelper({ id }: { id: string }) {
   const [name, setName] = useState('')
   const [bad, setBad] = useState(false)
   const add = useTournamentAction((who: string) => addHelper(id, who))
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const wrong = name.trim().length < 2
     setBad(wrong)
-    if (!wrong) add.mutate(name, { onSuccess: () => setName('') })
+    if (wrong) focusWrong(event.currentTarget)
+    else add.mutate(name, { onSuccess: () => setName('') })
   }
   return (
     <Panel as="div">
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('tournament.helperName')}
-          <TextInput
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              setBad(false)
-            }}
-            placeholder={t('tournament.helperExample')}
-            maxLength={40}
-            autoComplete="off"
-          />
-        </label>
-        {bad ? <ErrorText>{t('tournament.errorHelper')}</ErrorText> : <ErrorNotice error={add.error} />}
+        <Field label={t('tournament.helperName')} error={bad && t('tournament.errorHelper')}>
+          {(input) => (
+            <TextInput
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setBad(false)
+              }}
+              placeholder={t('tournament.helperExample')}
+              maxLength={40}
+              autoComplete="off"
+              {...input}
+            />
+          )}
+        </Field>
+        <ErrorNotice error={add.error} />
         <NeedsOnline />
         <PrimaryButton type="submit" disabled={add.isPending || !online}>
           {t('tournament.addHelper')}
@@ -90,19 +95,23 @@ function HelperRow({ helper, tournament, canInvite }: { helper: HelperVM; tourna
   const online = useOnline()
   const remove = useTournamentAction(() => removeHelper(helper.id))
   const { name, code, account } = helper
+  async function askToRemove() {
+    if (await ask(t(code ? 'tournament.removeHelperLink' : 'tournament.removeHelperConfirm', { name }), t('tournament.removeHelper'))) remove.mutate(undefined)
+  }
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="break-words text-[15px] font-semibold leading-snug">{name}</div>
-          <div className={`mt-0.5 break-words text-xs ${code ? 'text-warn-ink' : 'text-muted'}`}>{code ? t('tournament.waiting') : t('tournament.acceptedBy', { name: account })}</div>
-        </div>
-        <button type="button" disabled={!online || remove.isPending} aria-label={t('tournament.removeHelperOf', { name })} onClick={() => window.confirm(t(code ? 'tournament.removeHelperLink' : 'tournament.removeHelperConfirm', { name })) && remove.mutate(undefined)} className="h-11 shrink-0 rounded-[10px] px-3 text-sm font-semibold text-danger hover:bg-surface-2 disabled:opacity-50">
+    <li>
+      <div className={plainRowClass}>
+        <RowText title={name}>{code ? <Todo>{t('tournament.waiting')}</Todo> : t('tournament.acceptedBy', { name: account })}</RowText>
+        <button type="button" disabled={!online || remove.isPending} aria-label={t('tournament.removeHelperOf', { name })} onClick={() => void askToRemove()} className={`${smallClass} shrink-0 text-danger!`}>
           {t('tournament.removeHelper')}
         </button>
       </div>
-      {canInvite && code && <LinkButtons plain text={t('tournament.helperShare', { name: tournament })} url={helperInviteLink(code)} sendLabel={t('tournament.send')} />}
-      <ErrorNotice error={remove.error} />
+      {((canInvite && code) || remove.error) && (
+        <div className="flex flex-col gap-2 px-3.5 pb-3.5">
+          {canInvite && code && <LinkButtons plain text={t('tournament.helperShare', { name: tournament })} url={helperInviteLink(code)} sendLabel={t('tournament.send')} />}
+          <ErrorNotice error={remove.error} />
+        </div>
+      )}
     </li>
   )
 }
@@ -118,7 +127,7 @@ export function HelperInvitePage({ code }: { code: string }) {
   )
   const gone = query.error instanceof RefusedError
   if (!query.data && !gone) return <LoadingScreen query={query} />
-  return <DetailScreen header={<PageHeader title={t('tournament.one')} back={back} />}>{query.data ? <HelperInvite code={code} invite={query.data} /> : <Notice tone="warn">{t('errors.helper_invite_not_found')}</Notice>}</DetailScreen>
+  return <DetailScreen header={<PageHeader where={t('tournament.one')} back={back} />}>{query.data ? <HelperInvite code={code} invite={query.data} /> : <Notice tone="warn">{t('errors.helper_invite_not_found')}</Notice>}</DetailScreen>
 }
 
 function HelperInvite({ code, invite }: { code: string; invite: HelperInviteVM }) {
@@ -130,20 +139,20 @@ function HelperInvite({ code, invite }: { code: string; invite: HelperInviteVM }
   const published = isWritable(state) || state === 'ended' || state === 'cancelled'
   return (
     <>
-      <section aria-labelledby="torneio" className="rounded-[14px] border border-line bg-surface p-5 text-center">
-        <p className="m-0 text-sm text-muted">{t('tournament.helpFrom', { name: organiser })}</p>
-        <h2 id="torneio" className="m-0 mt-1.5 break-words font-display text-4xl font-bold leading-none">
+      <Panel aria-labelledby="torneio" className="gap-1! text-center">
+        <p className="m-0 text-base text-muted">{t('tournament.helpFrom', { name: organiser })}</p>
+        <h1 id="torneio" className={titleClass}>
           {tournament}
-        </h2>
-        <p className="m-0 mt-2.5 text-sm text-soft">{[dayText(startsOn), venue].join(' · ')}</p>
-      </section>
+        </h1>
+        <p className="m-0 text-base text-muted">{[dayText(startsOn), venue].join(' · ')}</p>
+      </Panel>
       {mine ? (
         <Notice>{t('tournament.helpMine')}</Notice>
       ) : joined ? (
         <Notice>{t(published ? 'tournament.helpJoined' : 'tournament.helpJoinedWait')}</Notice>
       ) : isOpenTournament(state) ? (
         <>
-          <p className="m-0 text-sm leading-relaxed text-soft">{t('tournament.helpText', { name: organiser })}</p>
+          <p className="m-0 text-base text-soft">{t('tournament.helpText', { name: organiser })}</p>
           <ErrorNotice error={accept.error} />
           <NeedsOnline />
           <PrimaryButton type="button" disabled={accept.isPending || !online} onClick={() => accept.mutate(undefined, { onSuccess: () => published && void navigate({ to: '/torneios/$id', params: { id }, replace: true }) })}>
@@ -154,7 +163,7 @@ function HelperInvite({ code, invite }: { code: string; invite: HelperInviteVM }
         <Notice tone="warn">{t(state === 'cancelled' ? 'tournament.pageCancelled' : 'tournament.inviteOver')}</Notice>
       )}
       {(mine || (joined && published)) && (
-        <Link to="/torneios/$id" params={{ id }} className="flex h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-bold text-bg hover:bg-accent-hover">
+        <Link to="/torneios/$id" params={{ id }} className={primaryClass}>
           {t('tournament.openIt')}
         </Link>
       )}
@@ -173,23 +182,26 @@ export function HelperView({ tournament }: { tournament: MyTournamentVM }) {
     await stopHelping(id)
     await navigate({ to: '/torneios', replace: true })
   })
+  async function askToLeave() {
+    if (await ask(t('tournament.stopHelpingConfirm'), t('tournament.stopHelping'))) leave.mutate(undefined)
+  }
   return (
     <>
       <div>
-        <h2 className="m-0 break-words font-display text-[34px] font-bold leading-[1.05]">{name}</h2>
-        <p className="m-0 mt-1.5 text-sm text-muted">{[dayText(startsOn), venue, t(`tournament.formats.${format}`)].join(' · ')}</p>
+        <h1 className={titleClass}>{name}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{[dayText(startsOn), venue, t(`tournament.formats.${format}`)].join(' · ')}</p>
       </div>
       {isWritable(state) ? (
         <Notice>{t('tournament.helperNote', { day: lastDay ? planDay(lastDay) : '' })}</Notice>
       ) : (
         <Notice tone="warn">{t(state === 'cancelled' ? 'tournament.pageCancelled' : `tournament.stateText.${state as 'ended'}`)}</Notice>
       )}
-      {matches.length === 0 ? <p className="m-0 text-sm text-soft">{t('tournament.pageNoMatches')}</p> : <Parts tournament={tournament} id={id} />}
-      <section className="mt-3 flex flex-col gap-2 border-t border-line pt-4">
+      {matches.length === 0 ? <p className="m-0 text-sm text-muted">{t('tournament.pageNoMatches')}</p> : <Parts tournament={tournament} id={id} />}
+      <section className="mt-4 flex flex-col gap-2 border-t border-line pt-5">
         {code && state !== 'stopped' && <LinkButtons plain text={t('tournament.pageShare', { name })} url={tournamentLink(code)} sendLabel={t('tournament.sendPage')} />}
-        <SecondaryButton type="button" disabled={!online || leave.isPending} onClick={() => window.confirm(t('tournament.stopHelpingConfirm')) && leave.mutate(undefined)} className="!text-danger">
+        <DangerButton type="button" disabled={!online || leave.isPending} onClick={() => void askToLeave()}>
           {t('tournament.stopHelping')}
-        </SecondaryButton>
+        </DangerButton>
         <ErrorNotice error={leave.error} />
       </section>
     </>

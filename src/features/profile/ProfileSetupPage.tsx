@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { titleClass } from '@/components/bits'
+import { Field, focusWrong } from '@/components/fields'
 import { ErrorText, Logo, PrimaryButton, TextInput } from '@/components/ui'
 import { useOnline } from '@/lib/useOnline'
 import { isValidDisplayName } from '@/lib/validation'
@@ -15,10 +17,11 @@ export function ProfileSetupPage({ userId }: { userId: string }) {
   const [position, setPosition] = useState<Position | null>(null)
   const [nameError, setNameError] = useState(false)
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isValidDisplayName(name)) {
       setNameError(true)
+      focusWrong(event.currentTarget)
       return
     }
     setNameError(false)
@@ -29,29 +32,19 @@ export function ProfileSetupPage({ userId }: { userId: string }) {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-5 py-10">
       <Logo />
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-4xl font-bold leading-none">{t('profile.title')}</h1>
-        <p className="text-muted">{t('profile.subtitle')}</p>
+        <h1 className={titleClass}>{t('profile.title')}</h1>
+        <p className="m-0 text-base text-muted">{t('profile.subtitle')}</p>
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-          {t('profile.nameLabel')}
-          <TextInput
-            autoComplete="nickname"
-            placeholder={t('profile.namePlaceholder')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={40}
-            aria-invalid={nameError}
-            required
-          />
-          {nameError && <ErrorText>{t('profile.nameError')}</ErrorText>}
-        </label>
+        <Field label={t('profile.nameLabel')} error={nameError && t('profile.nameError')}>
+          {(input) => <TextInput autoComplete="nickname" placeholder={t('profile.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required {...input} />}
+        </Field>
 
         <PositionPicker value={position} onChange={setPosition} />
 
         {save.isError && <ErrorText>{t('login.genericError')}</ErrorText>}
-        {!online && <p className="text-sm text-warn-ink">{t('offline.needed')}</p>}
+        {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
         <PrimaryButton type="submit" disabled={save.isPending || !online}>
           {save.isPending ? t('profile.saving') : t('profile.save')}
         </PrimaryButton>

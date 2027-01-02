@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { promptInstall, useInstallMode } from '@/lib/install'
+import { Panel } from './bits'
+import { secondaryClass } from './ui'
 
 function DownloadIcon() {
   return (
@@ -29,14 +31,14 @@ export function InstallButton({ variant = 'button' }: { variant?: 'card' | 'butt
       type="button"
       onClick={() => (mode === 'prompt' ? void promptInstall() : setShowSteps((s) => !s))}
       aria-expanded={mode === 'prompt' ? undefined : showSteps}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-accent px-4 text-sm font-bold text-accent hover:bg-accent hover:text-bg"
+      className={secondaryClass}
     >
       <DownloadIcon />
       {t('install.button')}
     </button>
   )
   const steps = showSteps && mode !== 'prompt' && (
-    <p className="m-0 text-xs leading-relaxed text-soft" role="status">
+    <p className="m-0 text-sm text-soft" role="status">
       {t(mode === 'ios' ? 'install.iosSteps' : 'install.manualSteps')}
     </p>
   )
@@ -51,13 +53,15 @@ export function InstallButton({ variant = 'button' }: { variant?: 'card' | 'butt
   }
 
   return (
-    <section aria-labelledby="install-title" className="flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface p-3.5">
-      <h2 id="install-title" className="m-0 text-[15px] font-bold">
-        {t('install.title')}
-      </h2>
-      <p className="m-0 text-[13px] leading-snug text-muted">{t('install.why')}</p>
+    <Panel aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title" className="m-0 text-base font-semibold">
+          {t('install.title')}
+        </h2>
+        <p className="m-0 mt-1 text-sm text-muted">{t('install.why')}</p>
+      </div>
       {button}
       {steps}
-    </section>
+    </Panel>
   )
 }

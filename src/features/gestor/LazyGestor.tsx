@@ -17,7 +17,7 @@ export function LazyGestor({ page }: { page: GestorPage }) {
   if (role.data === undefined || (role.data === null && role.isFetching)) return <LoadingScreen query={role} />
   if (role.data === null) return <Navigate to="/" replace />
   return (
-    <LazyPart loading={t('gestor.loading')} failed={t('gestor.failed')}>
+    <LazyPart loading={<LoadingScreen />} failed={t('gestor.failed')}>
       {() => <GestorArea page={page} role={role.data!} />}
     </LazyPart>
   )

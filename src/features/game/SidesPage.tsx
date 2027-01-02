@@ -1,9 +1,9 @@
 import { Link, Navigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader } from '@/components/bits'
+import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, Notice, PageHeader, SectionTitle } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { IconShuffle } from '@/components/icons'
+import { PrimaryButton, SecondaryButton } from '@/components/ui'
 import { balanceSides, seedOf, shuffleSides } from '@/data/balance'
 import { answering, type GameVM } from '@/data/games'
 import { useGame, useRatings, useReadAlerts, useSetSides } from '@/data/queries'
@@ -19,7 +19,7 @@ export function SidesPage({ eventId }: { eventId: string }) {
   const detail = useGame(eventId)
   useReadAlerts({ gameId: eventId })
 
-  if (!detail.data) return <LoadingScreen query={detail} />
+  if (!detail.data) return <LoadingScreen query={detail} gone="game" />
   const { game, team, role } = detail.data
   // Against other teams, the whole team is one side.
   if (game.match || game.tournament) return <Navigate to="/jogo/$eventId" params={{ eventId }} replace />
@@ -92,63 +92,55 @@ function MakeSides({ game, teamId }: { game: GameVM; teamId: string }) {
     <div className="flex flex-col gap-2">
       <ErrorNotice error={confirm.error} />
       {!online && <p className="m-0 text-sm text-warn-ink">{t('balance.needsOnline')}</p>}
-      <div className="grid grid-cols-2 gap-2.5">
-        <button type="button" onClick={shuffle} className="flex h-[50px] items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[15px] font-semibold hover:border-muted">
-          <IconShuffle />
+      <div className="grid grid-cols-2 gap-2">
+        <SecondaryButton type="button" onClick={shuffle}>
           {t('balance.shuffle')}
-        </button>
-        <button
-          type="button"
-          disabled={!online || isConfirmed || confirm.isPending || SIDES.some((side) => on(side).length === 0)}
-          onClick={() => confirm.mutate(sides, { onSuccess: () => setDraft(null) })}
-          className="h-[50px] rounded-xl bg-accent px-1 text-sm leading-tight font-bold text-bg hover:bg-accent-hover disabled:opacity-60 min-[360px]:text-[15px]"
-        >
+        </SecondaryButton>
+        <PrimaryButton type="button" disabled={!online || isConfirmed || confirm.isPending || SIDES.some((side) => on(side).length === 0)} onClick={() => confirm.mutate(sides, { onSuccess: () => setDraft(null) })} className="px-2!">
           {t(isConfirmed ? 'balance.sent' : 'balance.confirm')}
-        </button>
+        </PrimaryButton>
       </div>
     </div>
   )
 
   return (
     <SidesScreen eventId={game.id} footer={footer}>
-      <div className="text-[13px] leading-snug text-muted">
+      <p className="m-0 -mt-3 text-base text-muted">
         {shortDate(game.startsAt)}, {time(game.startsAt)} · {t('balance.summary', { count: players.length })}
         {guests > 0 && ` ${t('balance.guests', { count: guests })}`}
-      </div>
+      </p>
       {isConfirmed && none.length === 0 && <Notice>{t('balance.confirmed')}</Notice>}
       {gone.length > 0 && <Notice tone="warn">{t('game.sidesGone', { count: gone.length, names: gone.map((name) => name || t('game.formerMember')).join(', ') })}</Notice>}
 
       {players.some((p) => p.rating !== null) ? <Level players={players} sides={sides} /> : <Notice tone="warn">{t('balance.noScores')}</Notice>}
 
       {none.length > 0 && (
-        <section aria-labelledby="sem-equipa" className="overflow-hidden rounded-[14px] border border-warn bg-surface">
+        <section aria-labelledby="sem-equipa" className="overflow-hidden rounded-xl border border-warn-line bg-surface">
           <div className="border-b border-line px-3 py-2.5">
-            <h2 id="sem-equipa" className="m-0 text-sm font-bold">
-              {t('game.noSide')}
-            </h2>
-            <p className="m-0 text-xs text-muted">{t('balance.noSideHint')}</p>
+            <SectionTitle id="sem-equipa">{t('game.noSide')}</SectionTitle>
+            <p className="m-0 text-sm text-muted">{t('balance.noSideHint')}</p>
           </div>
           <PlayerList players={none} label={(name) => t('balance.place', { name })} onTap={move} />
         </section>
       )}
 
-      <p className="m-0 text-[13px] text-soft">{t('balance.tapHint')}</p>
-      <div className="grid grid-cols-2 items-start gap-2.5">
+      <p className="m-0 text-sm text-muted">{t('balance.tapHint')}</p>
+      <div className="grid grid-cols-2 items-start gap-2">
         {SIDES.map((side) => (
-          <section key={side} aria-labelledby={side} className="overflow-hidden rounded-[14px] border border-line bg-surface">
+          <section key={side} aria-labelledby={side} className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
               <SideMark side={side} />
-              <h2 id={side} className="m-0 min-w-0 flex-1 text-sm font-bold">
+              <SectionTitle id={side} className="flex-1">
                 {t(sideName(side))}
-              </h2>
-              <span className="text-xs font-semibold text-muted">{on(side).length}</span>
+              </SectionTitle>
+              <span className="text-sm text-muted">{on(side).length}</span>
             </div>
             <PlayerList players={on(side)} label={(name) => t('balance.move', { name, side: t(sideName(otherSide(side))) })} onTap={move} />
           </section>
         ))}
       </div>
 
-      <p className="m-0 text-xs leading-relaxed text-muted">{t('balance.note')}</p>
+      <p className="m-0 text-sm text-muted">{t('balance.note')}</p>
     </SidesScreen>
   )
 }
@@ -166,18 +158,18 @@ function Level({ players, sides }: { players: RatedPlayer[]; sides: Sides }) {
   const more = Math.abs(count('bibs') - count('no_bibs'))
   const verdict = more > 1 ? t('balance.more', { count: more }) : t(diff < 0.5 ? 'balance.even' : diff < 1 ? 'balance.almost' : 'balance.uneven')
   return (
-    <section aria-label={t('balance.levelLabel')} className="rounded-[14px] border border-line bg-surface px-3.5 py-3">
+    <section aria-label={t('balance.levelLabel')} className="rounded-xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="font-display text-[34px] font-bold leading-none text-accent">{oneDecimal(bibs)}</div>
+        <div className="font-display text-xl font-bold text-accent">{oneDecimal(bibs)}</div>
         <div className="text-center" role="status">
-          <div className={`text-sm font-bold ${diff < 1 && more <= 1 ? '' : 'text-warn-ink'}`}>{verdict}</div>
-          <div className="text-xs font-semibold text-muted">{t('balance.level', { diff: oneDecimal(diff) })}</div>
+          <div className={`text-base font-semibold ${diff < 1 && more <= 1 ? '' : 'text-warn-ink'}`}>{verdict}</div>
+          <div className="text-sm text-muted">{t('balance.level', { diff: oneDecimal(diff) })}</div>
         </div>
-        <div className="font-display text-[34px] font-bold leading-none">{oneDecimal(noBibs)}</div>
+        <div className="font-display text-xl font-bold">{oneDecimal(noBibs)}</div>
       </div>
-      <div className="mt-2.5 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+      <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         <div className="bg-accent" style={{ flex: bibs }} />
-        <div className="bg-[#e6eaf0]" style={{ flex: noBibs }} />
+        <div className="bg-ink" style={{ flex: noBibs }} />
       </div>
     </section>
   )
@@ -194,12 +186,12 @@ function PlayerList({ players, label, onTap }: { players: RatedPlayer[]; label: 
           const about = [p.position && t(`common.positionsShort.${p.position}`), p.isCaptain && t('balance.metaCaptain'), p.isGuest && t('common.guest'), p.rating === null && t('balance.noScore')]
           return (
             <li key={p.id}>
-              <button type="button" aria-label={label(name)} onClick={() => onTap(p.id)} className="flex min-h-11 w-full items-center gap-1.5 px-3 py-1.5 text-left hover:bg-surface-2">
+              <button type="button" aria-label={label(name)} onClick={() => onTap(p.id)} className="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-2 focus-visible:-outline-offset-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{name}</span>
-                  <span className="block text-[11px] text-muted">{about.filter(Boolean).join(' · ')}</span>
+                  <span className="block truncate text-base">{name}</span>
+                  <span className="block text-sm text-muted">{about.filter(Boolean).join(' · ')}</span>
                 </span>
-                {p.rating !== null && <span className="flex h-[22px] min-w-[26px] items-center justify-center rounded-[5px] bg-line px-1 text-xs font-bold">{p.rating}</span>}
+                {p.rating !== null && <span className="shrink-0 font-display text-lg font-bold text-soft">{p.rating}</span>}
               </button>
             </li>
           )

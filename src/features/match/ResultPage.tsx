@@ -1,10 +1,10 @@
 import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, Notice, PageHeader, SectionLabel } from '@/components/bits'
+import { BackIcon, backLinkClass, DetailScreen, List, LoadingScreen, Notice, PageHeader, Section, titleClass } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { IconMinus, IconPlus } from '@/components/icons'
-import { ErrorText, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { ErrorText, PrimaryButton, SecondaryButton, stepClass } from '@/components/ui'
 import { answering, type GameDetailVM, type GameVM } from '@/data/games'
 import type { MatchVM, ResultInput } from '@/data/matches'
 import { isGamePaused } from '@/data/plan'
@@ -26,7 +26,7 @@ export function ResultPage({ eventId }: { eventId: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const isReady = !!detail.data && (!detail.isFetching || detail.isFetchedAfterMount)
   if (isReady && !isOpen) setIsOpen(true)
-  if (!detail.data || !(isReady || isOpen)) return <LoadingScreen query={detail} />
+  if (!detail.data || !(isReady || isOpen)) return <LoadingScreen query={detail} gone="game" />
   const { game, role } = detail.data
   const { match } = game
   // In a tournament, the organiser writes the results.
@@ -44,7 +44,7 @@ export function ResultPage({ eventId }: { eventId: string }) {
             : null
   const header = (
     <PageHeader
-      title={t(isClosing(match?.score) ? 'result.close' : 'result.title')}
+      where={t(isClosing(match?.score) ? 'result.close' : 'result.title')}
       back={
         <Link to="/jogo/$eventId" params={{ eventId }} aria-label={t('common.back')} className={backLinkClass}>
           <BackIcon />
@@ -62,7 +62,7 @@ function Current({ detail, match }: { detail: GameDetailVM; match: MatchVM }) {
   const changed = match.score && opened.score?.version !== match.score.version && (
     <Notice tone="warn">
       <p className="m-0">{t('result.changedMeanwhile', { us: match.score.us, them: match.score.them })}</p>
-      <button type="button" onClick={() => setOpened(match)} className="mt-1 h-9 font-bold underline underline-offset-4">
+      <button type="button" onClick={() => setOpened(match)} className="min-h-11 font-semibold underline underline-offset-4">
         {t('result.seeIt')}
       </button>
     </Notice>
@@ -140,11 +140,11 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <div>
-        <h1 className="m-0 break-words font-display text-[30px] font-bold leading-[1.05]">{against(t, match.opponent, true)}</h1>
-        <div className="mt-1.5 text-[13px] text-muted">{longDate(game.startsAt)}</div>
+        <h1 className={titleClass}>{against(t, match.opponent, true)}</h1>
+        <p className="m-0 mt-1 text-base text-muted">{longDate(game.startsAt)}</p>
       </div>
 
-      {closed ? <p className="m-0 text-[13px] leading-snug text-soft">{t('result.closedNote')}</p> : theirWord && <Notice>{t('result.theirWord', { opponent, us: theirWord.us, them: theirWord.them })}</Notice>}
+      {closed ? <p className="m-0 text-sm text-soft">{t('result.closedNote')}</p> : theirWord && <Notice>{t('result.theirWord', { opponent, us: theirWord.us, them: theirWord.them })}</Notice>}
 
       <div className="grid grid-cols-2 gap-2">
         <Goals label={team} value={us} onChange={closed ? undefined : type} />
@@ -155,23 +155,22 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
       {groups.map(
         ({ label, list }) =>
           list.length > 0 && (
-            <section key={label} className="flex flex-col gap-1.5">
-              <SectionLabel>{label}</SectionLabel>
-              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            <Section key={label} title={label}>
+              <List as="ul">
                 {list.map((p) => (
                   <PlayerGoals key={p.id} name={p.name} goals={goals.get(p.id) ?? null} full={closed && scored >= us} onChange={(count) => setPlayer(p.id, count)} />
                 ))}
-              </ul>
-            </section>
+              </List>
+            </Section>
           ),
       )}
 
       {us > scored && (
-        <p role="status" className="m-0 text-[13px] leading-snug text-muted">
+        <p role="status" className="m-0 text-sm text-muted">
           {t('result.noScorer', { count: us - scored })}
         </p>
       )}
-      {!closed && !theirWord && <p className="m-0 text-xs leading-snug text-muted">{t(linked ? 'result.linkedNote' : match.opponent ? 'result.aloneNote' : 'result.nobodyNote', { opponent })}</p>}
+      {!closed && !theirWord && <p className="m-0 text-sm text-muted">{t(linked ? 'result.linkedNote' : match.opponent ? 'result.aloneNote' : 'result.nobodyNote', { opponent })}</p>}
       {stale ? <div role="alert">{stale}</div> : <ErrorNotice error={save.error} />}
       {!online && <p className="m-0 text-sm text-warn-ink">{t('offline.needed')}</p>}
       <PrimaryButton type="submit" disabled={!online || !!stale || save.isPending}>
@@ -184,25 +183,23 @@ function ResultForm({ game, team, match, changed }: { game: GameVM; team: string
   )
 }
 
-const step = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-soft hover:bg-line hover:text-ink disabled:opacity-40'
-
 /** One team's goals, with the name above. Without onChange it's only shown. */
 export function Goals({ label, value, onChange }: { label: string; value: number; onChange?: (value: number) => void }) {
   const { t } = useTranslation()
   return (
-    <div role="group" aria-label={t('result.goalsOf', { name: label })} className="flex min-w-0 flex-col items-center justify-between gap-1 rounded-[14px] border border-line bg-surface px-1.5 py-3">
-      <span className="max-w-full break-words px-1 text-center text-sm font-bold leading-tight">{label}</span>
+    <div role="group" aria-label={t('result.goalsOf', { name: label })} className="flex min-w-0 flex-col items-center justify-between gap-1 rounded-xl border border-line bg-surface px-1.5 py-3">
+      <span className="max-w-full break-words px-1 text-center text-sm font-semibold leading-tight">{label}</span>
       <div className="flex items-center">
         {onChange && (
-          <button type="button" aria-label={t('result.less')} disabled={value <= 0} onClick={() => onChange(value - 1)} className={step}>
+          <button type="button" aria-label={t('result.less')} disabled={value <= 0} onClick={() => onChange(value - 1)} className={stepClass}>
             <IconMinus />
           </button>
         )}
-        <span aria-live="polite" className="min-w-12 text-center font-display text-[44px] font-bold leading-none">
+        <span aria-live="polite" className="min-w-12 text-center font-display text-2xl font-bold leading-none">
           {value}
         </span>
         {onChange && (
-          <button type="button" aria-label={t('result.more')} disabled={value >= 99} onClick={() => onChange(value + 1)} className={step}>
+          <button type="button" aria-label={t('result.more')} disabled={value >= 99} onClick={() => onChange(value + 1)} className={stepClass}>
             <IconPlus />
           </button>
         )}
@@ -216,21 +213,21 @@ function PlayerGoals({ name, goals, full, onChange }: { name: string; goals: num
   const { t } = useTranslation()
   const played = goals !== null
   return (
-    <li className={`flex min-h-12 items-center gap-1 rounded-xl border bg-surface pl-3 pr-1 ${played ? 'border-muted' : 'border-line'}`}>
+    <li className="flex min-h-14 items-center gap-1 pl-3.5 pr-1">
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5">
-        <input type="checkbox" checked={played} onChange={(e) => onChange(e.target.checked ? 0 : null)} className="h-5 w-5 shrink-0 accent-[#C8F03C]" />
-        <span className={`min-w-0 break-words text-[15px] font-semibold ${played ? '' : 'text-muted'}`}>{name}</span>
+        <input type="checkbox" checked={played} onChange={(e) => onChange(e.target.checked ? 0 : null)} className="h-5 w-5 shrink-0 accent-accent" />
+        <span className={`min-w-0 break-words text-base ${played ? '' : 'text-muted'}`}>{name}</span>
       </label>
       <div role="group" aria-label={t('result.goalsOf', { name })} className="flex shrink-0 items-center">
         {goals !== null && goals > 0 && (
           <>
-            <button type="button" aria-label={t('result.less')} onClick={() => onChange(goals - 1)} className={step}>
+            <button type="button" aria-label={t('result.less')} onClick={() => onChange(goals - 1)} className={stepClass}>
               <IconMinus size={16} />
             </button>
-            <span className="text-[13px] font-semibold">{t('result.goals', { count: goals })}</span>
+            <span className="text-sm">{t('result.goals', { count: goals })}</span>
           </>
         )}
-        <button type="button" aria-label={t('result.more')} disabled={full || (goals ?? 0) >= 99} onClick={() => onChange((goals ?? 0) + 1)} className={goals ? step : `${step} w-auto! gap-0.5 px-2.5 text-xs font-semibold`}>
+        <button type="button" aria-label={t('result.more')} disabled={full || (goals ?? 0) >= 99} onClick={() => onChange((goals ?? 0) + 1)} className={goals ? stepClass : `${stepClass} w-auto! gap-0.5 px-2.5 text-sm`}>
           <IconPlus size={16} />
           {!goals && t('result.goal')}
         </button>

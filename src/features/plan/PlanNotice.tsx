@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { DetailScreen, Notice, PageHeader } from '@/components/bits'
+import { DetailScreen, Notice, PageHeader, RowText } from '@/components/bits'
 import { IconChevron } from '@/components/icons'
 import { addDays, daysLeft, EXTRA_DAYS, planState, type TeamPlanVM } from '@/data/plan'
 import { useTeamPlan } from '@/data/queries'
@@ -33,11 +33,8 @@ export function PlanNotice({ teamId, onlyPaused = false }: { teamId: string; onl
   const notice = useNotice(plan)
   if (!plan || !notice || (onlyPaused && planState(plan) !== 'paused')) return null
   return (
-    <Link to="/plano/$teamId" params={{ teamId }} className="flex items-center gap-3 rounded-xl border border-warn-line bg-warn-bg px-3.5 py-3 text-warn-ink hover:border-warn">
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold leading-snug">{notice.title}</span>
-        {notice.text && <span className="mt-0.5 block text-[13px] leading-snug">{notice.text}</span>}
-      </span>
+    <Link to="/plano/$teamId" params={{ teamId }} className="flex min-h-14 items-center gap-3 rounded-xl border border-warn-line bg-warn-bg px-3.5 py-2 text-warn-ink hover:border-warn">
+      <RowText title={notice.title}>{notice.text && <span className="text-warn-ink">{notice.text}</span>}</RowText>
       <IconChevron className="shrink-0" />
     </Link>
   )

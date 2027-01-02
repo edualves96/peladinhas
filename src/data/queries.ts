@@ -1,3 +1,4 @@
+import { ask } from '@/components/ask'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { getDemoApi, type DemoApi } from '@/demo/api'
@@ -666,6 +667,6 @@ export async function resetDemo() {
 }
 
 /** Asks first, then resets. */
-export function confirmAndResetDemo(question: string) {
-  if (window.confirm(question)) void resetDemo()
+export async function confirmAndResetDemo(question: string, action: string) {
+  if (await ask(question, action)) void resetDemo()
 }

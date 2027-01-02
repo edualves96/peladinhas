@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { ask } from '@/components/ask'
 import { ErrorNotice } from '@/components/ErrorNotice'
-import { IconCheck, IconPlus } from '@/components/icons'
-import { SecondaryButton } from '@/components/ui'
+import { quietLinkClass, smallClass, textLinkClass } from '@/components/ui'
 import { linkTeam } from '@/data/liveTournaments'
 import { useMyTeams } from '@/data/queries'
 import { isBeforeEnd, type MyEntryVM, type TournamentSummary } from '@/data/tournaments'
@@ -32,17 +32,19 @@ function MyEntry({ tournament, entry, alone }: { tournament: TournamentSummary; 
   // Someone who only plays in a team can't put the games there. Offering a new team would leave them with two.
   const choice = linked || !open || !teams ? null : mine.length > 0 ? 'link' : teams.length === 0 ? 'create' : run.length === 0 ? 'ask' : null
   const busy = !online || link.isPending
+  async function takeOut() {
+    if (await ask(t('tournament.entry.confirmTakeOut', { name: tournament.name }), t('tournament.entry.unlink'))) link.mutate(null)
+  }
   if (!linked && !choice && !entry.cents && !entry.paid) return null
   return (
-    <section aria-label={t('tournament.entry.label', { team: entry.name })} className="-mt-1 mb-1 flex flex-col gap-2.5 rounded-xl border border-line bg-surface-2 p-3">
-      {!alone && <h3 className="m-0 break-words text-[15px] font-semibold leading-snug">{entry.name}</h3>}
+    <section aria-label={t('tournament.entry.label', { team: entry.name })} className="mx-3.5 flex flex-col gap-2 border-t border-line py-3">
+      {!alone && <h3 className="m-0 break-words text-base font-semibold">{entry.name}</h3>}
       <EntryLine cents={entry.cents} paid={entry.paid} />
       {linked ? (
         <div className="flex items-center gap-2">
-          <IconCheck size={16} className="shrink-0 text-accent" />
-          <p className="m-0 min-w-0 flex-1 break-words text-[13px] leading-snug text-soft">{t(tournament.code || !open ? 'tournament.entry.linked' : 'tournament.entry.linkedWait', { team: linked.name })}</p>
+          <p className="m-0 min-w-0 flex-1 break-words text-sm text-soft">{t(tournament.code || !open ? 'tournament.entry.linked' : 'tournament.entry.linkedWait', { team: linked.name })}</p>
           {open && (
-            <button type="button" disabled={busy} onClick={() => window.confirm(t('tournament.entry.confirmTakeOut', { name: tournament.name })) && link.mutate(null)} className="-my-2 -mr-1 h-11 shrink-0 px-2 text-[13px] font-semibold text-soft underline-offset-4 hover:text-ink hover:underline disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => void takeOut()} className={`${quietLinkClass} -my-2 shrink-0`}>
               {t('tournament.entry.unlink')}
             </button>
           )}
@@ -50,19 +52,18 @@ function MyEntry({ tournament, entry, alone }: { tournament: TournamentSummary; 
       ) : (
         choice && (
           <>
-            <p className="m-0 text-[13px] leading-snug text-soft">{t(`tournament.entry.${choice}Text`)}</p>
+            <p className="m-0 text-sm text-soft">{t(`tournament.entry.${choice}Text`)}</p>
             {choice === 'link' && (
               <div className="flex flex-wrap gap-2">
                 {mine.map((team) => (
-                  <SecondaryButton key={team.id} type="button" disabled={busy} onClick={() => link.mutate(team.id)} className="max-w-full px-4 leading-tight">
+                  <button key={team.id} type="button" disabled={busy} onClick={() => link.mutate(team.id)} className={`${smallClass} max-w-full`}>
                     {t('tournament.entry.linkTo', { team: team.name })}
-                  </SecondaryButton>
+                  </button>
                 ))}
               </div>
             )}
             {choice === 'create' && (
-              <Link to="/equipa/nova" className="flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
-                <IconPlus size={16} />
+              <Link to="/equipa/nova" className={`${textLinkClass} -my-2 self-start`}>
                 {t('noTeam.create')}
               </Link>
             )}

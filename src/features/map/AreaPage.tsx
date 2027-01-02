@@ -1,11 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { backLinkClass, BackIcon, DetailScreen, LoadingScreen, PageHeader } from '@/components/bits'
 import { ErrorNotice } from '@/components/ErrorNotice'
+import { useField } from '@/components/fields'
 import { IconPin } from '@/components/icons'
-import { ErrorText, PrimaryButton, TextInput } from '@/components/ui'
+import { ErrorText, PrimaryButton, TextInput, textLinkClass } from '@/components/ui'
 import { roundArea, type Point } from '@/data/players'
 import { useMatchSettings, usePlayersAction } from '@/data/queries'
 import { IS_DEMO } from '@/lib/demoMode'
@@ -56,6 +57,8 @@ export function ChooseArea({ saved, header, texts, saving, onSave }: ChooseAreaP
   const [point, setPoint] = useState<Point | null>(saved?.point ?? null)
   const [name, setName] = useState(saved?.area ?? '')
   const [missingName, setMissingName] = useState(false)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const field = useField(missingName && t('areaMap.nameError'))
   // Rounded straight away: the exact place isn't shown, kept or sent.
   const choose = (at: Point) => setPoint(roundArea(at))
   const locate = useMutation({
@@ -67,7 +70,8 @@ export function ChooseArea({ saved, header, texts, saving, onSave }: ChooseAreaP
   function submit() {
     const short = name.trim().length < 2
     setMissingName(short)
-    if (point && !short) onSave(name.trim(), point)
+    if (short) nameInput.current?.focus()
+    else if (point) onSave(name.trim(), point)
   }
 
   return (
@@ -83,7 +87,7 @@ export function ChooseArea({ saved, header, texts, saving, onSave }: ChooseAreaP
         </div>
       }
     >
-      <p className="m-0 text-sm leading-snug text-soft">{texts.intro}</p>
+      <p className="m-0 text-sm text-muted">{texts.intro}</p>
       {!IS_DEMO && (
         <PlaceSearch
           label={t('areaMap.searchLabel')}
@@ -97,19 +101,21 @@ export function ChooseArea({ saved, header, texts, saving, onSave }: ChooseAreaP
         />
       )}
       {'geolocation' in navigator && (
-        <button type="button" disabled={locate.isPending} onClick={() => locate.mutate()} className="inline-flex h-9 items-center gap-1.5 self-start text-[13px] font-semibold text-accent hover:text-accent-hover disabled:opacity-50">
+        <button type="button" disabled={locate.isPending} onClick={() => locate.mutate()} className={`${textLinkClass} -my-2 self-start`}>
           <IconPin size={16} />
           {t(locate.isPending ? 'areaMap.locating' : 'areaMap.locate')}
         </button>
       )}
       {locate.isError && <ErrorText>{t('areaMap.locateFailed')}</ErrorText>}
       <LazyMap point={point} center={LISBON} zoom={point ? 12.5 : 10} area onPick={choose} label={texts.map} />
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-soft">
-        {texts.name}
-        <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={t('areaMap.namePlaceholder')} maxLength={60} autoComplete="off" aria-invalid={missingName} />
-      </label>
-      {missingName && <ErrorText>{t('areaMap.nameError')}</ErrorText>}
-      <p className="m-0 text-xs leading-relaxed text-muted">{texts.privacy}</p>
+      <div className="flex flex-col gap-2">
+        <label className="flex flex-col gap-2 text-sm font-semibold text-soft">
+          {texts.name}
+          <TextInput ref={nameInput} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('areaMap.namePlaceholder')} maxLength={60} autoComplete="off" {...field.input} />
+        </label>
+        {field.error}
+      </div>
+      <p className="m-0 text-sm text-muted">{texts.privacy}</p>
     </DetailScreen>
   )
 }

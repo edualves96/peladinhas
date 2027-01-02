@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { List } from '@/components/bits'
 import type { LogEntry, ManagerRole } from '@/data/managers'
 import { planText } from '@/features/plan/text'
 import { euros, relativeDay, time } from '@/lib/format'
@@ -27,16 +28,16 @@ function logText(t: TFunction, entry: LogEntry): string {
 /** Who did what, the latest first. */
 export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; withTeam?: boolean }) {
   const { t } = useTranslation()
-  if (entries.length === 0) return <p className="m-0 py-2 text-sm text-muted">{t('gestor.logEmpty')}</p>
+  if (entries.length === 0) return <p className="m-0 text-sm text-muted">{t('gestor.logEmpty')}</p>
   return (
-    <ul className="m-0 flex list-none flex-col p-0">
+    <List as="ul">
       {entries.map((entry) => (
-        <li key={entry.id} className="border-t border-line py-2.5 first:border-t-0">
+        <li key={entry.id} className="px-3.5 py-2.5">
           <div className="text-sm font-semibold">
             {withTeam && entry.team && (
               <>
                 {entry.teamId ? (
-                  <Link to="/gestor/equipas/$teamId" params={{ teamId: entry.teamId }} className="text-accent hover:text-accent-hover">
+                  <Link to="/gestor/equipas/$teamId" params={{ teamId: entry.teamId }} className="py-2 text-accent hover:text-accent-hover">
                     {entry.team}
                   </Link>
                 ) : (
@@ -48,7 +49,7 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
             {withTeam && entry.tournament && (
               <>
                 {entry.tournamentId ? (
-                  <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="text-accent hover:text-accent-hover">
+                  <Link to="/gestor/torneios/$id" params={{ id: entry.tournamentId }} className="py-2 text-accent hover:text-accent-hover">
                     {entry.tournament}
                   </Link>
                 ) : (
@@ -59,12 +60,12 @@ export function LogList({ entries, withTeam = false }: { entries: LogEntry[]; wi
             )}
             {logText(t, entry)}
           </div>
-          {entry.note && <div className="mt-0.5 break-words text-[13px] text-soft">“{entry.note}”</div>}
-          <div className="mt-0.5 text-xs text-muted">
+          {entry.note && <div className="mt-0.5 break-words text-sm text-soft">“{entry.note}”</div>}
+          <div className="mt-0.5 text-sm text-muted">
             {entry.manager} · {relativeDay(entry.at)}, {time(entry.at)}
           </div>
         </li>
       ))}
-    </ul>
+    </List>
   )
 }

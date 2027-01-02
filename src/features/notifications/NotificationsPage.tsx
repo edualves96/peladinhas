@@ -1,8 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackIcon, backLinkClass, DetailScreen, LoadingScreen, PageHeader } from '@/components/bits'
-import { IconChevron } from '@/components/icons'
+import { BackIcon, backLinkClass, DetailScreen, List, LoadingScreen, PageHeader, plainRowClass, RowArrow, rowClass } from '@/components/bits'
 import { useAlerts, useReadAlerts } from '@/data/queries'
 import type { AlertVM } from '@/data/notifications'
 import { relativeDay, time } from '@/lib/format'
@@ -33,15 +32,15 @@ export function NotificationsPage() {
     <DetailScreen header={header}>
       <PushSettings hideWhenOn />
       {alerts.data.length === 0 ? (
-        <p className="m-0 py-6 text-center text-sm text-muted">{t('alerts.empty')}</p>
+        <p className="m-0 py-6 text-center text-base text-muted">{t('alerts.empty')}</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <List as="ul">
           {alerts.data.map((alert) => (
             <li key={alert.id}>
               <Alert alert={alert} isNew={fresh.includes(alert.id)} />
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </DetailScreen>
   )
@@ -49,28 +48,29 @@ export function NotificationsPage() {
 
 function Alert({ alert, isNew }: { alert: AlertVM; isNew: boolean }) {
   const { t } = useTranslation()
-  const look = 'flex items-start gap-3 rounded-xl border border-line bg-surface px-3 py-2.5'
   const content = (
-    <>
-      <span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${isNew ? 'bg-accent' : 'bg-transparent'}`} />
-      <span className="min-w-0 flex-1">
-        <span className={`block break-words text-[15px] leading-snug ${isNew ? 'font-bold' : 'font-semibold'}`}>
-          {isNew && <span className="sr-only">{t('alerts.new')} </span>}
-          {alert.title}
-        </span>
-        <span className="mt-0.5 block break-words text-[13px] leading-snug text-soft">{alert.body}</span>
-        <span className="mt-1 block text-xs text-muted">
-          {relativeDay(alert.createdAt)}, {time(alert.createdAt)}
-        </span>
+    <span className="min-w-0 flex-1">
+      <span className="block break-words text-base font-semibold leading-snug">
+        {isNew && (
+          <>
+            <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
+            <span className="sr-only">{t('alerts.new')} </span>
+          </>
+        )}
+        {alert.title}
       </span>
-    </>
+      <span className="mt-0.5 block break-words text-sm text-soft">{alert.body}</span>
+      <span className="mt-0.5 block text-sm text-muted">
+        {relativeDay(alert.createdAt)}, {time(alert.createdAt)}
+      </span>
+    </span>
   )
   const link = {
-    className: `${look} hover:border-muted`,
+    className: rowClass,
     children: (
       <>
         {content}
-        <IconChevron className="shrink-0 self-center text-muted" />
+        <RowArrow />
       </>
     ),
   }
@@ -85,5 +85,5 @@ function Alert({ alert, isNew }: { alert: AlertVM; isNew: boolean }) {
   // A captain's opens the page everyone sees. The organiser's and a helper's, where they write.
   if (alert.page) return <Link to="/torneio/$code" params={{ code: alert.page }} {...link} />
   if (alert.tournament) return <Link to="/torneios/$id" params={{ id: alert.tournament }} {...link} />
-  return <div className={look}>{content}</div>
+  return <div className={plainRowClass}>{content}</div>
 }

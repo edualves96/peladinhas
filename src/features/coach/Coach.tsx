@@ -74,10 +74,10 @@ function Dialog({ userId }: { userId: string }) {
             <IconWhistle size={24} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="coach" className="m-0 text-base font-semibold leading-tight">
+            <h2 id="coach" className="m-0 text-base font-semibold">
               {t('coach.name')}
             </h2>
-            <p className="m-0 text-xs text-muted">{t('coach.isAi')}</p>
+            <p className="m-0 text-sm text-muted">{t('coach.isAi')}</p>
           </div>
           <button type="button" onClick={close} aria-label={t('coach.close')} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-soft hover:bg-surface hover:text-ink">
             <IconClose />

@@ -9,7 +9,7 @@ const MapView = lazy(() => import('./MapView'))
 export function LazyMap(props: Omit<MapViewProps, 'onFail'>) {
   const { t } = useTranslation()
   return (
-    <div className="flex h-[46dvh] min-h-[280px] flex-col overflow-hidden rounded-[14px] border border-line bg-surface">
+    <div className="flex h-[46dvh] min-h-[280px] flex-col overflow-hidden rounded-xl border border-line bg-surface">
       <LazyPart loading={t('map.loading')} failed={t('map.failed')}>
         {(onFail) => <MapView {...props} onFail={onFail} />}
       </LazyPart>

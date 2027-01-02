@@ -18,13 +18,13 @@ export function PositionPicker({ value, onChange }: { value: Position | null; on
         aria-label={t(`profile.positions.${p}`)}
         className="peer sr-only"
       />
-      <span className="flex h-12 cursor-pointer flex-col items-center justify-center rounded-xl border border-line bg-surface-2 px-1 text-center text-[15px] font-semibold leading-tight text-ink hover:border-muted peer-checked:border-accent peer-checked:bg-accent peer-checked:text-bg peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+      <span className="flex h-12 cursor-pointer flex-col items-center justify-center rounded-xl border border-edge px-1 text-center text-sm font-semibold leading-tight text-ink hover:bg-surface-2 peer-checked:border-accent peer-checked:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
         {p === 'any' ? t('profile.anyPosition') : t(`profile.positions.${p}`)}
-        {note && <span className="text-[11px] font-medium opacity-80">{note}</span>}
+        {note && <span className="text-xs font-normal">{note}</span>}
       </span>
     </label>
   )
-  const heading = 'mb-1.5 mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted'
+  const heading = 'mb-2 mt-4 text-sm text-muted'
 
   return (
     <fieldset className="m-0 border-0 p-0">
