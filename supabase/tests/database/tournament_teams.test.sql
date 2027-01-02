@@ -59,6 +59,9 @@ begin
   perform pg_temp.act_as(1);
 end $$;
 create function pg_temp.mine(p_key text) returns jsonb language sql as $$ select public.my_tournament(pg_temp.id(p_key)) $$;
+/* What it says without the random ids, which now and then have any four digits in them by chance. */
+create function pg_temp.words(x jsonb) returns text language sql immutable as
+  $$ select regexp_replace(x::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') $$;
 create function pg_temp.page(p_key text) returns jsonb language plpgsql as $$
 declare v_role text := current_setting('role'); v_claims text := current_setting('request.jwt.claims'); v jsonb;
 begin
@@ -603,9 +606,9 @@ select public.accept_tournament_help(current_setting('test.help'));
 select is((select x ? 'entry_cents' or x ? 'paid' from pg_temp.mine('p') x), false, 'a helper sees nothing about it');
 select throws_ok($$ select public.mark_tournament_paid(pg_temp.team('p', 'A1'), false) $$, 'P0001', 'tournament_changed', 'and can''t change it');
 select is((select jsonb_array_length(x -> 'entries') from jsonb_array_elements(public.my_tournaments()) x), 0, 'nor is there anything about it in their list');
-select is((select x ? 'entry_cents' or x ? 'paid' or x::text ~ '4000' from pg_temp.page('p') x), false, 'the public page says nothing');
+select is((select x ? 'entry_cents' or x ? 'paid' or pg_temp.words(x) ~ '4000' from pg_temp.page('p') x), false, 'the public page says nothing');
 select pg_temp.act_as(6);
-select is((select x ? 'entry_cents' or x ? 'paid' or x::text ~ '4000' from public.manager_tournament(pg_temp.id('p')) x), false, 'and neither does the Gestores'' record');
+select is((select x ? 'entry_cents' or x ? 'paid' or pg_temp.words(x) ~ '4000' from public.manager_tournament(pg_temp.id('p')) x), false, 'and neither does the Gestores'' record');
 select throws_ok($$ select public.mark_tournament_paid(pg_temp.team('p', 'A1'), false) $$, 'P0001', 'tournament_changed', 'who can''t change it either');
 select pg_temp.act_as(2);
 select is(pg_temp.info('q', '2037-02-07') -> 'entry', jsonb_build_object('id', pg_temp.team('p', 'A1'), 'cents', 4000, 'paid', true), 'the captain sees it in the game');

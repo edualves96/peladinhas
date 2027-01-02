@@ -93,7 +93,7 @@ ${start('Criar a minha equipa')}
 `,
   questions: [
     { q: 'O sorteio de equipas é grátis?', a: 'É. Não precisas de conta, e não há limite de sorteios.' },
-    { q: 'Posso colar a lista do WhatsApp?', a: 'Podes. O sorteio tira os números, os traços e os emojis do início de cada linha, e ignora os títulos que acabam em dois pontos.' },
+    { q: 'Posso colar a lista do WhatsApp?', a: 'Podes. O sorteio tira os números, os traços e os emojis do início de cada linha, e deixa de fora os títulos mais comuns, como «Quinta 21h». Antes do sorteio, confirma o número de jogadores por baixo da lista.' },
     { q: 'Quantos jogadores posso pôr?', a: 'Até 40, em 2, 3 ou 4 equipas. Dá para futebol 5, futebol 7, futsal ou futebol 11.' },
     { q: 'E se houver dois jogadores com o mesmo nome?', a: 'Não há problema: contam como duas pessoas. Para os distinguires nas equipas, junta o apelido.' },
     { q: 'Como faço equipas equilibradas?', a: 'Abre «Equilibrar por nível» e dá um nível de 1 a 5 a cada jogador. O sorteio separa os guarda-redes e procura a divisão em que as médias ficam mais próximas.' },

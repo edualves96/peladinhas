@@ -2,6 +2,7 @@ import { initials } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import type { GameKind } from './games'
 import { done, me, must, pickTeam, secondsSince } from './live'
+import { GIVE_UP_AFTER_MS } from './outbox'
 import { byMeName, latestFirst, UNPAID_FOR_MS, type MoneyApi, type PaymentVM, type ShareStatus } from './money'
 import { RefusedError, roleOf } from './teams'
 
@@ -99,7 +100,7 @@ export const liveMoney: MoneyApi = {
 
   async claim(paymentId, paid, tappedAt) {
     const claim = { p_expense_id: paymentId, p_paid: paid, p_age_seconds: await secondsSince(tappedAt) }
-    return must(await supabase.rpc('claim_share', claim).abortSignal(AbortSignal.timeout(10_000))) as ShareStatus
+    return must(await supabase.rpc('claim_share', claim).abortSignal(AbortSignal.timeout(GIVE_UP_AFTER_MS))) as ShareStatus
   },
 
   settle: async (shareId, action) => done(await supabase.rpc('settle_share', { p_share_id: shareId, p_action: action })),
