@@ -6,10 +6,20 @@ import type { RsvpStatus } from './games'
 // here, with or without signal: it's saved on the device first, shown at once, and deleted when the
 // server has it. Only the latest answer about each game, poll or payment is kept.
 
+/** How long an answer's request may take before the app gives up on it and tries again later. */
+export const GIVE_UP_AFTER_MS = 10_000
+
 export interface Vote {
   userId: string
   /** When they tapped, by this device's clock. Only ever compared with this same clock. */
   tappedAt: number
+  /**
+   * Only for an answer tapped while the one before it was still on its way: the time to send it with. The server dates
+   * an answer by its tap plus the trip there, so after a slow trip the first would look newer than a quick second.
+   * No trip is longer than GIVE_UP_AFTER_MS, so that much after the tap is always enough, and an answer that goes out
+   * hours later still doesn't look new.
+   */
+  countsFrom?: number
 }
 
 export interface GameVote extends Vote {
@@ -43,7 +53,7 @@ interface OutboxOptions<V extends Vote, TAnswer> {
   /** Which game, poll or payment it's about. */
   about(vote: V): string
   storage: OutboxStorage<V>
-  /** Returns the answer that counts now. */
+  /** Sends it with `tappedAt` as the time it counts from. Returns the answer that counts now. */
   send(vote: V): Promise<TAnswer>
   /** Called before the vote is dropped, so the screen never flickers back to the old answer. */
   onSent(vote: V, answer: TAnswer): void | Promise<void>
@@ -68,6 +78,7 @@ export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, on
   let pending: ReadonlyMap<string, Pending<V>> = new Map()
   let userId: string | null = null
   let running: Promise<void> | null = null
+  let onItsWay: string | null = null
   let again = false
   let retry: ReturnType<typeof setTimeout> | undefined
 
@@ -93,8 +104,9 @@ export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, on
 
   async function sendOne(vote: V) {
     const slow = setTimeout(() => markWaiting(vote), slowAfterMs)
+    onItsWay = keyOf(vote)
     try {
-      const answer = await send(vote)
+      const answer = await send({ ...vote, tappedAt: vote.countsFrom ?? vote.tappedAt })
       await onSent(vote, answer)
       drop(vote)
     } catch (error) {
@@ -106,6 +118,7 @@ export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, on
         markWaiting(vote)
       }
     } finally {
+      onItsWay = null
       clearTimeout(slow)
     }
   }
@@ -157,8 +170,9 @@ export function createOutbox<V extends Vote, TAnswer>({ about, storage, send, on
       userId = null
       clearTimeout(retry)
     },
-    async add(vote: V) {
-      const key = keyOf(vote)
+    async add(tapped: V) {
+      const key = keyOf(tapped)
+      const vote: V = onItsWay === key ? { ...tapped, countsFrom: tapped.tappedAt + GIVE_UP_AFTER_MS } : tapped
       votes.set(key, vote)
       refusals.delete(key)
       if (online()) waiting.delete(key)
@@ -200,7 +214,7 @@ function deviceStorage<V extends Vote>(database: string, about: (vote: V) => str
 const aboutGame = (vote: GameVote) => vote.gameId
 const aboutPoll = (vote: PollVote) => vote.pollId
 const aboutPayment = (claim: PaidClaim) => claim.paymentId
-/** Where each kind is kept. Phones may have unsent answers in here: never change a name or what's inside. */
+/** Where each kind is kept. Phones may have unsent answers in here: never change a name or what's inside. Something new has to be optional. */
 export const gameVotes = () => ({ about: aboutGame, storage: deviceStorage('5aside-outbox', aboutGame) })
 export const pollVotes = () => ({ about: aboutPoll, storage: deviceStorage('5aside-outbox-polls', aboutPoll) })
 export const paidClaims = () => ({ about: aboutPayment, storage: deviceStorage('5aside-outbox-payments', aboutPayment) })

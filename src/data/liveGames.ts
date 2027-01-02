@@ -3,6 +3,7 @@ import { toPosition } from '@/lib/positions'
 import { supabase } from '@/lib/supabase'
 import { byMeCaptainName, type GameInput, type GamesApi, type GameVM, type PlayerVM, type RsvpStatus } from './games'
 import { done, me, must, pickTeam, secondsSince } from './live'
+import { GIVE_UP_AFTER_MS } from './outbox'
 import { toMatch, type MatchVM } from './matches'
 import type { InviteStatus } from './players'
 import type { Side } from './sides'
@@ -156,7 +157,7 @@ export const liveGames: GamesApi = {
   async setRsvp(gameId, status, tappedAt) {
     // The generated types don't know that an empty status is allowed: it takes the answer back.
     const vote = { p_event_id: gameId, p_status: status as string, p_age_seconds: await secondsSince(tappedAt) }
-    const [answer] = must(await supabase.rpc('set_rsvp', vote).abortSignal(AbortSignal.timeout(10_000)))
+    const [answer] = must(await supabase.rpc('set_rsvp', vote).abortSignal(AbortSignal.timeout(GIVE_UP_AFTER_MS)))
     if (!answer) throw new Error('set_rsvp returned nothing')
     return { status: answer.status as RsvpStatus | null, late: answer.late }
   },

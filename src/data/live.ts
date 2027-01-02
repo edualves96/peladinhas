@@ -56,7 +56,7 @@ export function me(): string {
 /**
  * How long ago an answer was tapped, for sending it. First renews the login if it's due, however long
  * that takes, so the time is worked out after any wait. The server's clock does the rest. Whoever calls
- * this gives the request itself 10 seconds: with one bar of signal it can hang for minutes, and it's
+ * this gives the request itself 10 seconds (GIVE_UP_AFTER_MS): with one bar of signal it can hang for minutes, and it's
  * better to say so and try again.
  */
 export async function secondsSince(tappedAt: number): Promise<number> {
