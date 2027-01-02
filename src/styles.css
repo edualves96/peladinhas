@@ -139,7 +139,7 @@
 }
 
 /* The map's own buttons, as big as ours. */
-.maplibregl-ctrl-group button {
+.maplibregl-ctrl.maplibregl-ctrl-group button {
   width: 44px;
   height: 44px;
 }
